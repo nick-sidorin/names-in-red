@@ -351,8 +351,10 @@ is superseded and closed without a second merge. GitHub 2.0.0 publication is ver
    corroborated earlier ally even if first seen directly as a corpse, retain
    later linked reinforcements, and keep roster evidence separate from score
    and death attribution. See product spec sections 3–4 and validation notes.
-   Runtime implementation/replay remains pending. Diagnostic storage budget
-   optimization is a separate discussion, not part of this fix.
+   The connected-intervention preview passes the reconstructed 2×3 replay.
+   The attached archive lacks the matching rolling window and retains its
+   existing 1×3 card. Live acceptance is pending. Diagnostic storage budget
+   optimization remains separate.
    The approved behavior is in [product spec section 10](docs/skirmish-product-spec.md#10-approved-post-200-polish).
    Larger ideas, including target menu and ally profiles, stay deferred in
    docs/future-ideas.md.

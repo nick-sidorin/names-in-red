@@ -2463,5 +2463,43 @@ observations bounded, event-driven and session/area scoped; no indiscriminate
 worldwide tracking. Add a sanitized regression derived from the exact private
 window, plus negative cases for unrelated combat, target-only spectators,
 old corpses, stale/reused tokens, restricted data, gaps, mixed PvE and reload.
-No raw SavedVariables, character names or GUIDs should be committed. This is
-an approved product correction, not an implemented or live-tested fix yet.
+No raw SavedVariables, character names or GUIDs should be committed. This report describes the released behavior and the basis for the correction.
+
+#### Connected-intervention preview
+
+The attached SavedVariables retained the 1×3 card and the direct non-feign
+corpse observation at +16.636 seconds. The rolling log was already at
+session 89, with no rows from session 81. The permanent unit-state stream
+retains the life observation. The two hostiles' linked targeting rows are
+absent. The preview leaves that exact archive unchanged. Two private
+replays retained the same card, Victory, two rival wins and 2 HK / 11 honor.
+
+The sanitized fixture preserves the battle layout, confirmed kill offsets,
+corpse observation and awards. It reconstructs the missing targeting rows
+from the findings above. With the matching diagnostic window present,
+`Ledger.Open` repairs the original card in place. Recovery requires a unique
+segment owner, the same session and combat sequence, local player, zone,
+open-world scope, segment times and matching monotonic duration. Repeated
+reload with or without those diagnostic rows preserves one 2×3 card. The
+ally's death entry stores when the corpse was observed, with the killer,
+server death time and PvP attribution unavailable. Both personal rival wins,
+the third rival's zero credit and earned rewards stay intact.
+
+Live capture keeps up to 32 transient samples of tracked, readable and
+PvP-flagged units on existing target, flags and nameplate events. It consults
+at most eight seconds before local combat and clears the buffer on a zone
+boundary or reset. It records qualifying early focus as a signed observation
+offset distinct from the local join time. The preview adds two paths for
+admission alongside the established World:27 fallback. A reciprocal combat
+focus near the join can retain an ally who later leaves or dies. Two locally
+linked hostiles focusing the same ally near the join require a repeated focus
+and corroboration from combat state or a timely non-feign corpse. Both paths
+require readable identity and an already established local encounter. The
+approved settlement and score evaluators continue to run on separate evidence.
+
+The issue report includes aliased accepted witnesses and aggregate rejection
+counts under its existing size budget. Raw pre-combat observations stay in
+memory. The live-event mock covers a departing ally and a witnessed fight
+without local participation. Repeat those checks in Forever, then confirm
+a 2×3 intervention with mixed PvE, an allied casualty and a later opponent
+with zero personal credit. [Forever unit events and identity APIs](https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua)

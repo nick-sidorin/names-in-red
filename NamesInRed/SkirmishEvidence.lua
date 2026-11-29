@@ -203,3 +203,170 @@ function Evidence:ApplySourceTotalLinks(links)
         end
     end
 end
+
+local interventionLead = 8
+local interventionOpening = 4
+
+local function ContactSamples(contact)
+    local samples = {}
+    if contact.initial then samples[1] = contact.initial end
+    for _, sample in ipairs(contact.changes or {}) do samples[#samples + 1] = sample end
+    if contact.latest then samples[#samples + 1] = contact.latest end
+    return samples
+end
+
+local function VerifiedContact(sample, id, faction, hostile)
+    local status = sample.status or {}
+    return sample.guid == id and status.guid == "readable" and sample.isPlayer == true
+        and status.isPlayer == "readable" and status.faction == "readable"
+        and status.opponent == "readable" and sample.opponent == hostile
+        and (sample.faction == "Alliance" or sample.faction == "Horde")
+        and (sample.faction ~= faction) == hostile and type(sample.uptime) == "number"
+end
+
+local function ActiveFocus(sample)
+    local status = sample.status
+    return sample.dead == false and status.dead == "readable" and sample.inCombat == true
+        and status.inCombat == "readable" and status.targetGUID == "readable" and sample.targetGUID
+end
+
+-- Roster evidence is scoped to an already proven local encounter. In
+-- particular, these observations never create attack or contribution links.
+function addon.RecordInterventionRoster(battle, segment, index, contacts, early, start, finish, joinOffset)
+    if battle.origin == "battleground" or battle.manual
+        or type(start) ~= "number" or type(finish) ~= "number" then return end
+    local localPlayer = battle.allies[1]
+    local localContact = localPlayer and contacts[localPlayer.id]
+    local player = localContact and localContact.initial
+    local faction = player and player.faction
+    if (faction ~= "Alliance" and faction ~= "Horde")
+        or not VerifiedContact(player, localPlayer.id, faction, false)
+        or player.uptime < start or player.uptime > start + interventionOpening then return end
+    local base = addon.SkirmishDeathEvidence.SegmentStart(battle, segment)
+    if not base then return end
+    base = base + (joinOffset or 0)
+    local directlyLinked = {}
+    local function Link(action)
+        if action.actorID == localPlayer.id and action.targetID then directlyLinked[action.targetID] = true end
+        if action.targetID == localPlayer.id and action.actorID then directlyLinked[action.actorID] = true end
+    end
+    for _, event in ipairs(battle.events) do
+        if event.kind == "kill" and type(event.offset) == "number"
+            and event.offset >= base and event.offset <= base + finish - start then Link(event) end
+    end
+    for _, action in ipairs(segment.actions or {}) do Link(action) end
+    for _, link in ipairs(segment.contributionLinks or {}) do
+        if not link.corroborated then Link(link) end
+    end
+    local samplesByID = {}
+    for id, contact in pairs(contacts) do samplesByID[id] = ContactSamples(contact) end
+    for _, sample in ipairs(early or {}) do
+        if type(sample.guid) == "string" then
+            local samples = samplesByID[sample.guid] or {}
+            samples[#samples + 1] = sample
+            samplesByID[sample.guid] = samples
+        end
+    end
+    local focus, roster = {}, {}
+    for _, ally in ipairs(battle.allies) do roster[ally.id] = true end
+    for _, enemy in ipairs(battle.enemies) do
+        roster[enemy.id] = true
+        local samples = samplesByID[enemy.id] or {}
+        local anchored
+        for _, sample in ipairs(samples) do
+            if directlyLinked[enemy.id] and VerifiedContact(sample, enemy.id, faction, true) and sample.uptime >= start
+                and sample.uptime <= math.min(finish, start + interventionOpening)
+                and sample.inCombat == true and sample.status.inCombat == "readable" then anchored = true end
+        end
+        if anchored then
+            for _, sample in ipairs(samples) do
+                if VerifiedContact(sample, enemy.id, faction, true) and ActiveFocus(sample)
+                    and sample.uptime >= start - interventionLead and sample.uptime <= finish then
+                    local id = sample.targetGUID
+                    local list = focus[id] or {}
+                    list[#list + 1] = { id = enemy.id, uptime = sample.uptime }
+                    focus[id] = list
+                end
+            end
+        end
+    end
+    local accepted, rejected = {}, {}
+    for id, observations in pairs(focus) do
+        if type(id) == "string" and id:match("^Player%-.+") and not roster[id] then
+            local identity, corpse, active, reciprocal, first, repeated, two, conflict
+            for _, ally in ipairs(samplesByID[id] or {}) do
+                if ally.status and ally.status.guid == "readable" and ally.guid ~= id then conflict = true end
+                if VerifiedContact(ally, id, faction, false) and ally.pvp == true and ally.status.pvp == "readable"
+                    and ally.uptime >= start - interventionLead and ally.uptime <= finish then
+                    local name = addon.CombatContactName(ally)
+                    if name and (not identity or ally.uptime > identity.uptime) then identity = ally end
+                    if ally.dead == true and ally.feign == false and ally.status.dead == "readable"
+                        and ally.status.feign == "readable" and ally.uptime <= start + 20
+                        and (not corpse or ally.uptime < corpse) then corpse = ally.uptime end
+                    for _, observation in ipairs(observations) do
+                        if observation.uptime <= start + interventionOpening and ActiveFocus(ally) == observation.id
+                            and math.abs(ally.uptime - observation.uptime) <= 2 then
+                            if not reciprocal or observation.uptime < reciprocal.uptime then reciprocal = observation end
+                        end
+                    end
+                    if ally.uptime <= start + interventionOpening and ally.inCombat == true
+                        and ally.dead == false and ally.status.inCombat == "readable"
+                        and ally.status.dead == "readable" then active = true end
+                end
+            end
+            for _, observation in ipairs(observations) do
+                if observation.uptime >= start and observation.uptime <= start + interventionOpening
+                    and (not first or observation.uptime < first.uptime
+                        or (observation.uptime == first.uptime and observation.id < first.id)) then first = observation end
+            end
+            if first then
+                if corpse and corpse < first.uptime and not reciprocal then corpse = nil end
+                for _, observation in ipairs(observations) do
+                    local gap = observation.uptime - first.uptime
+                    if gap <= 2 and gap >= 0 and observation.id ~= first.id then two = true end
+                    if gap >= 0.2 and gap <= 16 and (not corpse or observation.uptime <= corpse) then repeated = true end
+                end
+            end
+            local witness = reciprocal or (first and two and repeated and (active or corpse) and first)
+            if identity and witness and not conflict then
+                if corpse and corpse < witness.uptime then corpse = nil end
+                accepted[#accepted + 1] = { guid = id, name = addon.CombatContactName(identity), player = identity,
+                    opponentID = witness.id, focusOffset = witness.uptime - start,
+                    corpseOffset = corpse and corpse - start, basis = reciprocal and "reciprocal-combat-focus" or "repeated-hostile-focus" }
+            else
+                local reason = conflict and "conflicting-contact-identity"
+                    or (identity and "insufficient-connected-focus" or "friendly-identity-unverified")
+                rejected[reason] = (rejected[reason] or 0) + 1
+            end
+        end
+    end
+    if next(rejected) or not segment.interventionRoster then
+        segment.interventionRejected = next(rejected) and rejected or nil
+    end
+    if #accepted == 0 then return end
+    table.sort(accepted, function(a, b) return a.guid < b.guid end)
+    segment.interventionRoster = segment.interventionRoster or {}
+    for _, entry in ipairs(accepted) do
+        addon.RecordWorldMeterParticipant(battle, entry, faction)
+        segment.interventionRoster[#segment.interventionRoster + 1] = {
+            allyID = entry.guid, opponentID = entry.opponentID, focusOffset = entry.focusOffset,
+            corpseOffset = entry.corpseOffset, basis = entry.basis,
+        }
+        if entry.corpseOffset and base + entry.corpseOffset >= 0 then
+            local offset = base + entry.corpseOffset
+            local stamp = { offset = offset }
+            if not addon.Ledger.IndicatesDeath(addon.Ledger.LatestParticipantLife(battle, entry.guid, stamp)) then
+                local at = #battle.events + 1
+                while at > 1 and addon.Ledger.LaterBattleEvent(battle.events[at - 1], stamp) do at = at - 1 end
+                local recaps = battle.recoveredDeathRecaps
+                if recaps then
+                    for j = #battle.events, at, -1 do recaps[j + 1] = recaps[j] end
+                    recaps[at] = nil
+                end
+                table.insert(battle.events, at, { kind = "death", targetID = entry.guid, offset = offset,
+                    source = "intervention-corpse-observed", observedDead = true, pvpLinked = false, segmentIndex = index })
+            end
+        end
+    end
+    return true
+end

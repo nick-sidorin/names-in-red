@@ -639,11 +639,15 @@ function addon.BindCombatDiagnostics(window, capture)
     if window.record then addon.AttachCombatDiagnostics(window.record.battle, capture) end
 end
 
-function addon.SnapshotWorldContacts(window, contacts)
+function addon.SnapshotWorldContacts(window, contacts, early)
     if not Valid(window) or not window.record then return end
     local snapshots = {}
     local record = window.record
     local battle, changed = record.battle, false
+    if early ~= false and window.area == area and addon.RecordInterventionRoster then
+        changed = addon.RecordInterventionRoster(battle, window.segment, window.segmentIndex,
+            contacts, early, window.localStart, window.ended, window.localStart and window.localStart - window.began)
+    end
     for _, side in ipairs({ battle.allies, battle.enemies }) do
         for _, player in ipairs(side) do
             local contact = contacts[player.id]

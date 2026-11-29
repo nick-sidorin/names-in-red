@@ -2255,3 +2255,37 @@ if not arg[1] or arg[1] == "outgoing-capture" then
     end
     print("Live outgoing-only capture starts a battle with or without a corpse and moves the same-window award once")
 end
+
+if not arg[1] or arg[1] == "intervention" then
+    for _, joined in ipairs({ false, true }) do
+        Reset()
+        units.party1 = nil
+        units.target, units.targettarget = first, friend
+        units.nameplate1, units.nameplate1target = friend, first
+        first.active, friend.active = true, true
+        Fire("PLAYER_TARGET_CHANGED")
+        Fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+        Advance(2)
+        Fire("NAME_PLATE_UNIT_REMOVED", "nameplate1")
+        units.nameplate1, units.nameplate1target, units.targettarget = nil, nil, localPlayer
+        assert(not addon.db.skirmishes)
+        Begin()
+        if joined then
+            Advance(1)
+            first.dead = true
+            Fire("PARTY_KILL", me, one)
+        end
+        End()
+        Advance(14)
+        if joined then
+            local battle = assert(addon.db.skirmishes["world:1"])
+            local proof = assert(battle.observation.segments[1].interventionRoster)[1]
+            assert(#battle.allies == 2 and proof.allyID == ally and proof.focusOffset == -2)
+            assert(#battle.events == 1 and not next(addon.db.skirmishes, "world:1"))
+        else
+            assert(not addon.db.skirmishes)
+        end
+        units.targettarget, first.active, friend.active = nil, nil, nil
+    end
+    print("Event-driven pre-combat evidence survives the ally leaving and requires local participation")
+end

@@ -267,6 +267,12 @@ used by cards, profile, tooltip and nameplate.
   Treat the displayed roster warning as a projection of roster evidence
   independent of the evaluator's duel-specific `rosterComplete` flag.
 
+- Keep pre-engagement observations bounded and scoped to the current area.
+  Apply them only after verified local participation. Keep roster witnesses
+  and directly sampled corpse states independent of PvP death attribution,
+  contribution and reward evidence. Preserve accepted witnesses across
+  diagnostic pruning.
+
 - Let the native GameTooltip wrap and size authored stat text. Set its wrap
   argument on the primary text and appended history lines. Preserve the
   localized strings, including their punctuation.

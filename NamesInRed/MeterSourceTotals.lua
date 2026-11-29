@@ -393,6 +393,33 @@ function addon.IndexMeterSourceTotalWindows(diagnostics, skirmishes)
     return windows
 end
 
+function addon.RestoreInterventionRoster(battle, windows)
+    if battle.origin == "battleground" or battle.manual then return end
+    local localPlayer = battle.allies[1]
+    if not localPlayer or not localPlayer.isSelf then return end
+    local changed
+    for index, segment in ipairs(battle.observation and battle.observation.segments or {}) do
+        local report = segment.reportMeter
+        local session = report and windows[report.session]
+        local window = session and session[report.combatSequence]
+        local start, finish
+        if window and window.owner == segment then start, finish = window.start, window.finish end
+        if start and finish and not segment.interventionRoster and not finish.areaChanged and type(finish.contacts) == "table"
+            and start.instanceType == "none" and finish.instanceType == "none"
+            and start.zone == battle.zone and finish.zone == start.zone
+            and start.player and finish.player and start.player.guid == localPlayer.id
+            and finish.player.guid == localPlayer.id and start.player.faction == finish.player.faction
+            and Number(start.uptime) and Number(finish.uptime) and Number(segment.duration)
+            and finish.uptime > start.uptime and math.abs(finish.uptime - start.uptime - segment.duration) <= 0.05
+            and start.time == (segment.localCombatAt or segment.startedAt) and finish.time == segment.endedAt
+            and report.uptime == finish.uptime and report.time == finish.time then
+            changed = addon.RecordInterventionRoster(battle, segment, index,
+                finish.contacts, nil, start.uptime, finish.uptime) or changed
+        end
+    end
+    return changed
+end
+
 local function RecoveredWindow(window, battles, me)
     local start, finish = window.start, window.finish
     if window.owner ~= nil or not start or not finish or not Number(start.time) or not Number(finish.time)

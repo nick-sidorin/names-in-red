@@ -154,10 +154,12 @@ function Ledger.Open(saved, diagnostics)
                 if IsSkirmish(battle) then
                     RestoreMeterAggregates(battle)
                     local meterChanged = meterWindows and addon.RestoreMeterSourceTotals(battle, meterWindows, saved.recoveredMeterWindows)
+                    local rosterChanged = meterWindows and addon.RestoreInterventionRoster
+                        and addon.RestoreInterventionRoster(battle, meterWindows)
                     UpdateWorldRoster(id, battle)
                     if addon.RestoreRivalContributionEvidence then addon.RestoreRivalContributionEvidence(battle) end
                     if addon.RefreshPersonalSkirmish then
-                        addon.RefreshPersonalSkirmish(battle, true, meterChanged or (changed and changed[battle]))
+                        addon.RefreshPersonalSkirmish(battle, true, rosterChanged or meterChanged or (changed and changed[battle]))
                     end
                 end
             end
