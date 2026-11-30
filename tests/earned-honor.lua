@@ -78,6 +78,7 @@ ledger.Open(migrate)
 Check(22)
 assert(ledger.MoveUnassignedRewards(migrate, migrate.skirmishes.known, 0, 7, "Player-test"))
 Check(22)
+assert(ledger.InitializeHonorBalance(migrate, 0)) -- Existing award regressions run after initialization.
 
 Currency(20, 7) -- initialization before the player enters the world
 Fire("QUEST_TURNED_IN", 2)
@@ -162,4 +163,75 @@ Advance(3)
 Check(0)
 assert(not next(migrate.rivals) and not migrate.skirmishes)
 assert(ledger.Open(migrate).recordedHonor == 0)
+
+local function LoadForBalance(saved, wallet)
+    Fire("PLAYER_LEAVING_WORLD")
+    addon.db, balance = ledger.Open(saved), wallet
+    Fire("PLAYER_ENTERING_WORLD")
+end
+for _, example in ipairs({
+    { history = 209, wallet = 341, expected = 341 },
+    { history = 500, wallet = 341, expected = 500 },
+    { history = 0, wallet = 341, expected = 341 },
+    { recorded = 209, wallet = 341, expected = 341 },
+    { recorded = 500, wallet = 341, expected = 500 },
+    { recorded = 209, wallet = 0, expected = 209 },
+}) do
+    local saved = { version = 1, rivals = {}, unassignedRewards = { honor = example.history }, recordedHonor = example.recorded }
+    LoadForBalance(saved, example.wallet)
+    assert(ledger.NeedsHonorBalance(saved))
+    Advance(3)
+    Check(example.expected)
+    assert(not ledger.NeedsHonorBalance(saved))
+    LoadForBalance(saved, 700)
+    Advance(3)
+    Check(example.expected)
+end
+LoadForBalance(nil, secret)
+Advance(3)
+assert(ledger.NeedsHonorBalance(addon.db))
+CombatText(9)
+Advance(3)
+Check(9)
+assert(ledger.NeedsHonorBalance(addon.db))
+balance = 330
+Fire("PLAYER_REGEN_ENABLED")
+Currency(11, 5)
+CombatText(11)
+Chat(11, 100)
+Advance(3)
+Check(341)
+Currency(6, 5)
+CombatText(6)
+Advance(3)
+Check(347)
+Currency(-100, nil, 4)
+ledger.RecalculateOverview(addon.db)
+Advance(3)
+Check(347)
+
+-- A grant can be in the wallet before the login callback reads it.
+Fire("PLAYER_LEAVING_WORLD")
+addon.db, balance = ledger.Open({ version = 1, rivals = {}, recordedHonor = 209 }), 341
+CombatText(11)
+Fire("PLAYER_ENTERING_WORLD")
+Chat(11, 101)
+Advance(3)
+Check(341)
+LoadForBalance({ version = 1, rivals = {}, recordedHonor = 500 }, 341)
+Currency(11, 5)
+CombatText(11)
+Advance(3)
+Check(511)
+LoadForBalance(nil, 341)
+addon.ResetData() -- Clear even while the first readable balance is pending.
+Advance(3)
+Check(0)
+LoadForBalance(addon.db, 341)
+Advance(3)
+Check(0)
+Currency(5, 5)
+CombatText(5)
+Advance(3)
+Check(5)
 print("Global Honor awards, matching, caps, scope, migration and resets passed")

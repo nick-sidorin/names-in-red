@@ -393,8 +393,14 @@ Use focused tests and preview acceptance for the actual fixes; avoid changing th
   tooltip. Count separately observed grants once each when signals agree.
   Unexplained changes to the wallet do not establish an award. Keep skirmish
   and rival attribution independent of this total.
-- Seed Honor once from unique historical reward records after migrations.
-  Spending, season changes, reload, attribution changes and overview
-  recalculation leave the cumulative total intact. The confirmed full journal
-  reset clears it. Battleground match statistics and HUD artwork are separate
-  ideas.
+- Initialize Honor once from the greater of the existing recorded total
+  and the readable character wallet for currency 1792. Seed a missing
+  recorded total from unique historical reward records after recovery.
+  Settle observed awards before applying the wallet floor. Preserve any
+  higher recorded total and defer the migration while the wallet is
+  unreadable. Spending, season changes, reload, attribution changes and
+  overview recalculation leave the cumulative total intact. The confirmed
+  full journal reset clears the total and completes initialization so the
+  wallet cannot restore cleared statistics. This metric can omit Honor
+  earned before observation. Official match and character statistics remain
+  separate from Character POV results.

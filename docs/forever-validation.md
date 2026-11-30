@@ -2634,8 +2634,8 @@ character-specific wallet ID and do not provide lifetime earned Honor.
   the turn-in and its expected currency amounts. A nearby unused positive
   1792 delta corroborates an exact reward, or a uniquely compatible partial
   reward when the observed balance reaches a readable cap. A quest preview
-  alone does not establish a grant. A balance snapshot is only used to
-  qualify changes and never seeds the counter.
+  alone does not establish a grant. A balance snapshot qualifies changes
+  and supplies the one-time floor described below.
 - Match nearby complementary signals one-to-one. Repeated same-source
   awards remain distinct. The interfaces expose no common award ID, so
   indistinguishable equal awards from different channels or signals outside
@@ -2643,12 +2643,19 @@ character-specific wallet ID and do not provide lifetime earned Honor.
   amounts come from the client signal. A capped quest uses the corroborated
   applied change and does not infer a lost overflow amount. A currency
   change with no readable supporting reward remains uncounted.
-- The persistent total is initialized once from unique historical reward
-  owners after recovery, excluding demo records and rival references to
-  shared cards. Global evidence feeds that total without assigning new
-  combat attribution. Transfers between reward buckets, removal of a
-  historical card, overview recalculation and reload do not re-seed it.
-  The confirmed full reset clears it and cancels outstanding global writes.
+- After recovery, a missing recorded total is seeded from unique reward
+  owners. Demo records and rival references to shared cards are excluded.
+  Version 1 of the wallet migration also applies to the earlier preview
+  that already stored `recordedHonor`. At the first readable wallet
+  settlement in-world, compare the recorded total, including the settled
+  grant batch, against the readable 1792 wallet. Keep the larger value
+  without adding the wallet. A valid initial wallet observation is retained
+  through the short settlement interval if spending lowers the current
+  balance. Restricted or missing reads leave migration pending. World
+  entry, a wallet update or leaving combat can retry it. Zero is a valid
+  balance. A full reset clears the total, cancels pending writes and marks
+  the migration complete. Global evidence remains separate from combat
+  attribution and no routine refresh re-seeds the total.
 
 Live follow-up on this preview should compare an ordinary world PvP reward,
 a quest with Honor, and a battleground reward with skirmish tracking disabled.
@@ -2659,3 +2666,40 @@ source code values have been inferred from the source snapshot.
 The existing bounded local diagnostics retain the readable 1792 event fields
 and field statuses as `HONOR_CURRENCY_UPDATE` for that comparison, including
 when skirmish tracking is disabled.
+
+#### Native character Statistics catalog
+
+In Forever 1.60.1 build 71091 the Camelot
+[StatisticsFrame.lua](https://github.com/Gethe/wow-ui-source/blob/c01a87b549bbc19e0f284c1616d18654c91297de/Interface/AddOns/Blizzard_Statistics/Camelot/StatisticsFrame.lua)
+builds its tree from `GetStatisticsCategoryList()` and
+`GetCategoryInfo(categoryID)`. The latter returns the localized name and
+parent category ID, with `-1` for a root. For each category, the first
+return from `GetCategoryNumAchievements(categoryID)` bounds the index.
+The actual call is `GetStatistic(categoryID, statIndex)`, returning raw
+quantity, skip flag and statistic ID. The second return of
+`GetAchievementInfo(statID)` supplies the localized name. The visible
+native pane rebuilds on `CRITERIA_UPDATE`.
+
+The Lua source contains no catalog of statistic IDs or a mapping of metric
+names to categories. The frame suppresses skipped rows and displays `--`
+when a raw value is zero or cannot be parsed as a positive number. That
+rendered string cannot establish whether a counter is unavailable. Even a
+readable counter with a promising label needs a live scope check.
+
+| Requested metric | What the build's sources establish |
+| --- | --- |
+| Lifetime Honor earned | No verified lifetime total. The wallet fields and ranking progress have different semantics. A matching catalog entry, if present, still needs a controlled earn/spend check before it can replace the add-on total. |
+| World HK and battleground HK | `GetPVPLifetimeStats()` supplies lifetime HK overall, independent of the catalog. No split by activity is established from the frame source. |
+| Killing blows | `PvpInfoDocumentation.lua` exposes `killingBlows` in the current PvP scoreboard. The character-lifetime statistic ID and scope require catalog evidence. |
+| Battleground matches, wins and losses, including individual maps | Match state and scoreboard data describe the current match. Lifetime totals and map-specific categories or IDs require catalog evidence. |
+| Duel wins and losses | No verified catalog IDs, or evidence that a row includes both duel modes. |
+| Deaths to players and to the opposite faction | No verified catalog IDs or scope. These would be official death counters, independent of the add-on's encounter outcomes. |
+
+With the preview in Forever, `/nirdebug stats` captures the catalog on demand.
+The latest `NATIVE_STATISTICS` row in the local `NamesInRedDebugDB` keeps the
+category ID, parent, localized name, index, statistic ID, skip flag, raw
+quantity and readability statuses. It preserves zero and nonnumeric values
+as returned. A second command replaces that snapshot. To persist it, run
+`/reload` afterwards. The command does not touch the character ledger, ask
+the server for new statistics or subscribe to native refresh events. No
+catalog-derived number enters the Overview or affects Character POV.

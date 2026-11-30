@@ -104,13 +104,13 @@ local function Call(result, key, fn, ...)
         result.status[key] = "unavailable"
         return
     end
-    local ok, value, second = pcall(fn, ...)
+    local ok, value, second, third = pcall(fn, ...)
     if not ok then
         result.status[key] = "error"
         return
     end
     Capture(result, key, value)
-    return second
+    return second, third
 end
 
 local function Unit(unit)
@@ -1438,6 +1438,52 @@ function addon.CancelDiagnosticCombat()
     deathSequence = deathSequence + 1
 end
 
+local function CaptureNativeStatistics()
+    -- Keep only the latest explicit snapshot in the bounded local log.
+    for index = #db.rows, 1, -1 do
+        if db.rows[index].kind == "NATIVE_STATISTICS" then table.remove(db.rows, index) end
+    end
+    local snapshot = Add("NATIVE_STATISTICS")
+    Call(snapshot, "locale", GetLocale)
+    local ok, source = pcall(GetStatisticsCategoryList)
+    local accessible, status = AccessibleTable(source)
+    snapshot.status.catalog = ok and (accessible and "readable" or status)
+        or (GetStatisticsCategoryList and "error" or "unavailable")
+    if not ok or not accessible then return end
+
+    local ordered = {}
+    for key, id in pairs(source) do
+        key, id = Value(key), Value(id)
+        if type(key) == "number" and type(id) == "number" then ordered[#ordered + 1] = { key = key, id = id } end
+    end
+    table.sort(ordered, function(a, b) return a.key < b.key end)
+    snapshot.categories = {}
+    local seen = {}
+    for _, entry in ipairs(ordered) do
+        local id = entry.id
+        if not seen[id] then
+            seen[id] = true
+            local category = { id = id, status = {}, statistics = {} }
+            snapshot.categories[#snapshot.categories + 1] = category
+            local parent = Call(category, "name", GetCategoryInfo, id)
+            Capture(category, "parentID", parent)
+            Call(category, "count", GetCategoryNumAchievements, id)
+            if type(category.count) == "number" and category.count >= 0 and category.count < math.huge then
+                for index = 1, category.count do
+                    local stat = { index = index, status = {} }
+                    local skip, statID = Call(stat, "quantity", GetStatistic, id, index)
+                    Capture(stat, "skip", skip)
+                    Capture(stat, "id", statID)
+                    if type(stat.id) == "number" and type(GetAchievementInfo) == "function" then
+                        Call(stat, "name", function() return select(2, GetAchievementInfo(stat.id)) end)
+                    end
+                    category.statistics[index] = stat
+                end
+            end
+        end
+    end
+end
+
 frame:RegisterEvent("ADDON_LOADED")
 frame:SetScript("OnEvent", function(self, event, ...)
     if event ~= "ADDON_LOADED" then
@@ -1493,6 +1539,8 @@ frame:SetScript("OnEvent", function(self, event, ...)
         end
         if message == "sample" then
             Sample(Add("MANUAL_SAMPLE"))
+        elseif message == "stats" then
+            CaptureNativeStatistics()
         end
         print(addon.title, L.debugStatus:format(#db.rows, db.dropped, db.session))
     end

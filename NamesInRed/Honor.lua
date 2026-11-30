@@ -22,6 +22,11 @@ local function HonorCurrency()
     if Accessible(info) then return info end
 end
 
+local function CurrencyBalance()
+    local info = HonorCurrency()
+    return info and Balance(Readable(info.quantity))
+end
+
 local function Nearby(first, second)
     return math.abs(first.at - second.at) <= windowSeconds
 end
@@ -60,7 +65,7 @@ local function MergeCappedQuest(awards, currency, expected)
     end
 end
 
-local function FlushEarned(batch)
+local function FlushEarned(batch, deferBalance)
     if earned ~= batch then return end
     earned = nil
     if addon.db ~= batch.db then return end
@@ -95,8 +100,18 @@ local function FlushEarned(batch)
     end
     local total = 0
     for _, award in ipairs(awards) do total = total + award.amount end
-    if total > 0 then
-        addon.Ledger.RecordEarnedHonor(batch.db, total)
+    local ledger = addon.Ledger
+    if total > 0 then ledger.RecordEarnedHonor(batch.db, total) end
+    local initialized
+    if not deferBalance and currencyReady and ledger.NeedsHonorBalance(batch.db) then
+        local balance = CurrencyBalance()
+        if balance then
+            -- The wallet can already include the grants just settled above.
+            -- Set a floor after settling, rather than adding the wallet first.
+            initialized = ledger.InitializeHonorBalance(batch.db, math.max(balance, batch.balanceFloor or 0))
+        end
+    end
+    if total > 0 or initialized then
         if addon.RefreshBook then addon.RefreshBook() end
     end
 end
@@ -111,16 +126,34 @@ local function FinishEarnedWhenQuiet(batch)
     end
 end
 
-local function EarnedWitness(kind, value)
+local function EarnedBatch()
     local now = GetTime()
-    if earned and (earned.db ~= addon.db or now >= earned.deadline) then FlushEarned(earned) end
+    local balanceFloor
+    if earned and (earned.db ~= addon.db or now >= earned.deadline) then
+        if earned.db == addon.db then balanceFloor = earned.balanceFloor end
+        -- An arriving event can already be reflected in the live wallet.
+        FlushEarned(earned, true)
+    end
     if not earned then
-        local batch = { db = addon.db, deadline = now + windowSeconds, chat = {}, text = {}, quests = {}, currency = {} }
+        local batch = { db = addon.db, deadline = now + windowSeconds, balanceFloor = balanceFloor,
+            chat = {}, text = {}, quests = {}, currency = {} }
         earned = batch
         C_Timer.After(windowSeconds, function() FinishEarnedWhenQuiet(batch) end)
     end
-    value.at, earned.deadline = now, now + windowSeconds
-    table.insert(earned[kind], value)
+    earned.deadline = now + windowSeconds
+    return earned, now
+end
+
+local function EarnedWitness(kind, value)
+    local batch, now = EarnedBatch()
+    value.at = now
+    table.insert(batch[kind], value)
+end
+
+local function ScheduleHonorBalance(balance)
+    if not currencyReady or not addon.Ledger.NeedsHonorBalance(addon.db) then return end
+    local batch = EarnedBatch()
+    if balance then batch.balanceFloor = math.max(batch.balanceFloor or 0, balance) end
 end
 
 function addon.ResetEarnedHonorTracking()
@@ -266,9 +299,13 @@ local handlers = {}
 
 function handlers.PLAYER_ENTERING_WORLD()
     addon.ResetHonorTracking()
-    local info = HonorCurrency()
-    lastBalance = info and Balance(Readable(info.quantity))
+    lastBalance = CurrencyBalance()
     currencyReady = true
+    ScheduleHonorBalance(lastBalance)
+end
+
+function handlers.PLAYER_REGEN_ENABLED()
+    ScheduleHonorBalance()
 end
 
 function addon.CloseHonorTracking()
@@ -356,6 +393,7 @@ function handlers.CURRENCY_DISPLAY_UPDATE(currencyID, quantity, change, gainSour
     local balance = Balance(quantity)
     local amount = Amount(change)
     if currencyID == addon.characterHonorCurrencyID and currencyReady then
+        ScheduleHonorBalance(balance)
         local before = lastBalance
         lastBalance = balance
         if amount and not destroyReason and (not before or not balance or balance - before == amount) then

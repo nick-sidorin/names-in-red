@@ -65,6 +65,7 @@ Enter these commands in the in-game chat box.
 | `/nirreset` | Opens **Reset data**. Confirm to delete the current character's rivals, skirmishes, manual entries, demo data and diagnostic log. Display preferences and the minimap icon position are kept. |
 | `/nirdebug` | Prints the number of retained and dropped diagnostic records and the session number. |
 | `/nirdebug sample` | Adds a diagnostic snapshot of the current target, mouseover, honorable kill totals and available PvP scoreboard data. |
+| `/nirdebug stats` | Captures the native character Statistics catalog to the local diagnostic history for research. |
 | `/nirdebug seed` | Adds or refreshes the demo rivals and skirmishes for screenshots. |
 | `/nirdebug clear-seed` | Removes the demo rivals and skirmishes. Recorded and manually added entries are kept. |
 | `/nirdebug faction alliance` | Replaces the demo data with an Alliance playthrough. |

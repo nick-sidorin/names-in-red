@@ -129,7 +129,9 @@ release is explicitly deferred. The owner approved the functional
 iteration after PRs #67–68. The preview uses native rank inputs, lifetime HK
 with a journal fallback, a persistent observed-Honor total and a shared
 in-memory ledger index. Honor includes independently confirmed non-skirmish
-grants and is seeded once from unique historical rewards.
+grants. A versioned initialization takes the greater of unique recorded
+rewards and the readable character Honor wallet. The native Statistics
+catalog is captured separately for investigation.
 The live Forever review will validate layout and proportions before a separate
 artwork iteration. See [Forever API and layout validation](docs/forever-validation.md#character-pvp-overview).
 

@@ -5,6 +5,7 @@ local skirmishIndexes = setmetatable({}, { __mode = "k" })
 local legacyIndexes = setmetatable({}, { __mode = "k" })
 local UpdateIndex
 local UpdateLegacyOverview
+local honorBalanceVersion = 1
 
 local recapDamageEvents = { SWING_DAMAGE = true, RANGE_DAMAGE = true, SPELL_DAMAGE = true, SPELL_PERIODIC_DAMAGE = true }
 
@@ -180,6 +181,7 @@ function Ledger.Clear(db)
     db.lastDeathTimestamp = nil
     db.unassignedRewards = nil
     db.recordedHonor = 0
+    db.honorBalanceVersion = honorBalanceVersion
     db.recoveredMeterWindows = nil
     if addon.RestoreCombatDiagnostics then addon.RestoreCombatDiagnostics(db) end
     skirmishIndexes[db], legacyIndexes[db] = nil, nil
@@ -673,6 +675,17 @@ end
 
 function Ledger.RecordEarnedHonor(db, amount)
     if amount > 0 then db.recordedHonor = Ledger.RecordedHonor(db) + amount end
+end
+
+function Ledger.NeedsHonorBalance(db)
+    return type(db.honorBalanceVersion) ~= "number" or db.honorBalanceVersion < honorBalanceVersion
+end
+
+function Ledger.InitializeHonorBalance(db, balance)
+    if not Ledger.NeedsHonorBalance(db) then return end
+    db.recordedHonor = math.max(Ledger.RecordedHonor(db), balance)
+    db.honorBalanceVersion = honorBalanceVersion
+    return true
 end
 
 local function RivalSkirmishIndex(db, id)
