@@ -47,7 +47,7 @@ GameTooltip = {
 
 NamesInRedDB = { version = 1, rivals = {}, minimapAngle = 139 }
 SlashCmdList = {}
-for _, file in ipairs({ "Locale", "Ledger", "Encounter", "Core", "Portraits", "Book", "Settings" }) do
+for _, file in ipairs({ "Locale", "Ledger", "Encounter", "Core", "Portraits", "Overview", "Book", "Settings" }) do
     assert(loadfile("NamesInRed/" .. file .. ".lua"))("NamesInRed", addon)
 end
 Event("ADDON_LOADED", "NamesInRed")
@@ -78,18 +78,26 @@ Settings = {
         opened = opened + 1
     end,
 }
-function CreateSettingsButtonInitializer(_, label, click) return { label = label, click = click } end
+function CreateSettingsButtonInitializer(_, label, click)
+    return { label = label, click = click, InitFrame = Noop, Resetter = Noop }
+end
+function hooksecurefunc(object, key, hook)
+    local original = object[key]
+    object[key] = function(...)
+        original(...)
+        hook(...)
+    end
+end
 
-local badgeRefreshes, tooltipRefreshes, journalRefreshes = 0, 0, 0
+local badgeRefreshes, tooltipRefreshes, journalRefreshes, overviewRefreshes = 0, 0, 0, 0
 function addon.RefreshNameplates() badgeRefreshes = badgeRefreshes + 1 end
 function addon.RefreshUnitTooltip() tooltipRefreshes = tooltipRefreshes + 1 end
 function addon.RefreshBook(resetSearch)
-    assert(resetSearch)
-    journalRefreshes = journalRefreshes + 1
+    if resetSearch then journalRefreshes = journalRefreshes + 1 else overviewRefreshes = overviewRefreshes + 1 end
 end
 
 Event("PLAYER_LOGIN")
-assert(registered == 1 and #rows == 5 and opened == 0)
+assert(registered == 1 and #rows == 6 and opened == 0)
 assert(rows[1].label == addon.L.showNameplateIcons and rows[2].label == addon.L.showUnitTooltip)
 assert(rows[1].get() and rows[2].get())
 rows[1].set(false)
@@ -129,6 +137,24 @@ assert(rows[3].label == addon.L.trackBattlegrounds and rows[3].get())
 rows[3].set(false)
 assert(not rows[3].get())
 assert(rows[4].label == addon.L.resetData and rows[5].label == "Сообщить о проблеме")
+assert(rows[6].label == "Пересчитать статистику обзора")
+local buttonWidth = 200
+local element = { Button = {
+    GetWidth = function() return buttonWidth end,
+    GetTextWidth = function() return 201 end,
+    SetWidth = function(_, width) buttonWidth = width end,
+} }
+rows[6]:InitFrame(element)
+assert(buttonWidth == 241)
+rows[6]:Resetter(element)
+assert(buttonWidth == 200)
+local originalBattle = db.skirmishes.one
+assert(addon.Ledger.Overview(db).totalWins == 1)
+originalBattle.personalOutcome = { lifecycle = "finalized", outcome = "draw" }
+assert(addon.Ledger.Overview(db).totalWins == 1)
+rows[6].click()
+assert(db.skirmishes.one == originalBattle and addon.Ledger.Overview(db).totalDraws == 1)
+assert(db.encounterSequence == 7 and db.lastDeathTimestamp == 20 and not rows[3].get() and overviewRefreshes == 1)
 local resetCommand = SlashCmdList.NAMESINREDRESET
 assert(SLASH_NAMESINREDRESET1 == "/nirreset" and resetCommand == rows[4].click)
 assert(SLASH_NAMESINREDOPEN1 == "/nir" and type(SlashCmdList.NAMESINREDOPEN) == "function")

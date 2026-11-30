@@ -2563,3 +2563,43 @@ opponents remain dead. A revival by the exit supersedes the prior death
 unless the opponent dies again. The regression also checks separate
 records, a pending continuation and late revival with and without renewed
 hostility. Version 6 projections are recalculated on load.
+
+### Character PvP overview
+
+The source reference is Forever 1.60.1 build 71091, the Camelot UI at
+[Gethe/wow-ui-source c01a87b](https://github.com/Gethe/wow-ui-source/tree/c01a87b549bbc19e0f284c1616d18654c91297de/Interface/AddOns).
+The first preview implements the layout and the data flow. Rank art, the
+broken-shield motif and other decoration are a separate pass after the owner
+checks proportions in the client.
+
+| Display | Source and limits |
+| --- | --- |
+| Current official rank | `Camelot/PVPRankFrame.lua` in `Blizzard_UIPanels_Game` reads `C_MajorFactions.GetMajorFactionProgressionInfo(2800)`. Use `renownLevel`, `renownReputationEarned` and `renownLevelThreshold`. The rank name follows Blizzard’s `Enum.PvPRanks.Rank_1` title key, faction, gender and `GetText`, or `PVP_RANK_0_NAME` at zero. The faction and numeric emblems use the same `UI-Character-Info-Honor-Icon-*` atlases when available. |
+| Max or unavailable progress | `MajorFactionsDocumentation.lua` identifies `maxLevel` separately from weekly caps. Equal current and positive max rank gets a filled bar and maximum-rank tooltip. Show exact current/required values only with readable valid inputs. The tooltip reports unavailable progress when inputs cannot be established. |
+| Lifetime HK | `PlayerScriptDocumentation.lua` declares `GetPVPLifetimeStats()` with lifetime HK first and lifetime maximum PvP rank second. Only the first return feeds the overview. The recorded journal HK total is the fallback. A readable native zero is valid. |
+| Earned Honor | The generated lifetime API has no Honor field. `CurrencyInfoDocumentation.lua` exposes `quantity` and `totalEarned`. `Blizzard_FrameXMLUtil/CurrencyContainer.lua` uses the latter in a cap check and `Blizzard_FrameXML/PVPUITemplates.lua` uses it for capped currency progress. This does not establish character-lifetime earned Honor for Forever. `UnitHonor` / `UnitHonorMax` serve honor-level progress in the native PvP UI, and arena season data is separate. Use recorded Honor and identify that scope in the tooltip. |
+| Wins, losses and total | Derived from the complete character journal after migration. Each completed card contributes one outcome through `Ledger.JournalOutcome`. Standalone manual and legacy entries use their existing result semantics. Shared references and debug seed records contribute no additional count or reward. Draws and unknown results count toward the total. Win rate is wins divided by wins plus losses. |
+
+`Book.lua` shares its full-width `Pane`, native `common-insideframe` trim
+and `LargeSideTabButtonTemplate` navigation. The native rank frame has
+a radial cooldown, detail pane and a countdown ticker tied to the character
+window. For the requested horizontal bar, the preview uses Camelot
+`ColoredProgressBarTemplate` from `Blizzard_SharedXML`, with a plain
+`StatusBar` fallback when the template cannot be created. The horizontal
+divider reuses the asset used by `MenuVariants.CreateDivider`. The settings
+action uses `CreateSettingsButtonInitializer`. Its own initializer fits the
+native button to long translations and restores the width on control release.
+Layout and tooltip behavior
+are tested with UI mocks. Native atlas availability, proportions, and final
+localized label fit still require in-client review.
+
+Rank and lifetime HK refresh when the visible page opens and on the native
+faction, renown, rank and PvP kill events. Entering the world and leaving combat
+can refresh inputs that were previously unavailable. Reads guard secret values
+before inspection, table accessibility before field access, and each individual
+numeric field. There is no timer. The ledger index uses immutable numeric
+contributions per shared battle and standalone-rival totals. Replacements
+subtract the old contribution first. The character’s unassigned reward bucket
+is read directly, and per-battle rewards use the same `Ledger.SkirmishRewards`
+helper as `Ledger.JournalRewards`. An explicit rebuild or storage reload
+recreates the index from history without persisting new fields.

@@ -4,10 +4,12 @@ A personal PvP journal for World of Warcraft: Forever. Remember who you fought,
 what happened, and where you last met. Every rival has a story.
 
 Names in Red targets Forever 1.60.1 (interface 16001). Click the crossed swords
-on the minimap or enter `/nir` to browse rivals. The first opening after login
-or `/reload` selects a rival from the latest encounter with an available profile.
-The list stays alphabetical and scrolls to the selected rival. Later openings
-in the same session restore your current view. Information shows your skirmish
+on the minimap or enter `/nir` to open the journal. The first opening after
+login or `/reload` shows **Overview** with the character’s official PvP rank,
+completed skirmish results and rewards. Hover a metric to see its details
+and source. On the first visit to **Opponents**, the alphabetical list
+scrolls to the latest encounter’s eligible rival. Later openings in the
+same session restore your current view. Information shows your skirmish
 stats and the latest skirmish. The Skirmishes tab lists that rival's recorded history, newest
 first. Both card layouts show portraits with class and recorded level badges.
 Full names can wrap to two lines. Both layouts show a circular result badge
@@ -50,6 +52,8 @@ character's rivals, skirmishes and diagnostic logs. Display preferences and
 the minimap icon position are kept. **Track Battleground Skirmishes** is on
 by default. Turn it off to stop recording new battleground activity while
 keeping previous records and recognizing familiar rivals.
+**Recalculate overview statistics** rebuilds the derived totals from existing
+journal history.
 
 ## Chat commands
 

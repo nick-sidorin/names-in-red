@@ -14,6 +14,7 @@ local function SafeRead(fn, ...)
         end
     end
 end
+addon.SafeRead = SafeRead
 
 function addon.PreviewRevision()
     local revision = SafeRead(C_AddOns and C_AddOns.GetAddOnMetadata, addonName, "X-Preview-Revision")
@@ -298,7 +299,7 @@ function addon.RecordEncounter(guid, name, direction, context, appearance)
     context.sequence = addon.db.encounterSequence
     if not context.time then context.recordedAt = SafeRead(GetServerTime) end
     table.insert(rival.encounters, 1, context)
-    addon.Ledger.InvalidateRivalHistory(addon.db, guid)
+    addon.Ledger.InvalidateRivalHistory(addon.db, guid, context)
     RefreshRivals()
 end
 

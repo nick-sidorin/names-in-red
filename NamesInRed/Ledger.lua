@@ -4,6 +4,7 @@ addon.Ledger = Ledger
 local skirmishIndexes = setmetatable({}, { __mode = "k" })
 local legacyIndexes = setmetatable({}, { __mode = "k" })
 local UpdateIndex
+local UpdateLegacyOverview
 
 local recapDamageEvents = { SWING_DAMAGE = true, RANGE_DAMAGE = true, SPELL_DAMAGE = true, SPELL_PERIODIC_DAMAGE = true }
 
@@ -200,9 +201,10 @@ function Ledger.Add(db, id, displayName)
     return db.rivals[id]
 end
 
-function Ledger.InvalidateRivalHistory(db, id)
+function Ledger.InvalidateRivalHistory(db, id, addedEncounter)
     local index = legacyIndexes[db]
     if index then index[id] = nil end
+    if skirmishIndexes[db] then UpdateLegacyOverview(skirmishIndexes[db], db, id, addedEncounter) end
 end
 
 function Ledger.MergeManualRival(db, manualID, guid)
@@ -570,22 +572,92 @@ local function ApplySummaries(index, battleID, record, sign)
     end
 end
 
+local outcomeFields = { win = "totalWins", loss = "totalLosses", draw = "totalDraws", unknown = "totalUnknown" }
+local overviewFields = { "totalSkirmishes", "totalWins", "totalLosses", "totalDraws", "totalUnknown", "honorableKills", "honor" }
+
+local function AddOutcome(totals, outcome)
+    local field = outcomeFields[outcome]
+    if not field then return end
+    totals.totalSkirmishes = (totals.totalSkirmishes or 0) + 1
+    totals[field] = (totals[field] or 0) + 1
+end
+
+local function ApplyOverview(totals, record, sign)
+    for _, field in ipairs(overviewFields) do
+        totals[field] = (totals[field] or 0) + sign * (record[field] or 0)
+    end
+end
+
+local function AddLegacyOverview(totals, encounter, id)
+    -- A shared card owns its outcome and rewards. A rival-list reference
+    -- is only another way to reach that card.
+    if encounter.skirmishID then return end
+    local outcome = Ledger.EncounterOutcome(encounter) or Ledger.LegacyContribution(encounter, id)
+    AddOutcome(totals, outcome or (encounter.outcome == "draw" and "draw" or "unknown"))
+    totals.honorableKills = (totals.honorableKills or 0) + (encounter.honorableKills or 0)
+    totals.honor = (totals.honor or 0) + (encounter.honor or 0)
+end
+
+UpdateLegacyOverview = function(index, db, id, addedEncounter)
+    local previous = index.legacyOverview[id]
+    if previous then ApplyOverview(index.overview, previous, -1) end
+    local rival = db.rivals[id]
+    local current
+    if rival and rival.encounters and not rival.demoFaction then
+        current = addedEncounter and previous or {}
+        if addedEncounter then
+            AddLegacyOverview(current, addedEncounter, id)
+        else
+            for _, encounter in ipairs(rival.encounters) do AddLegacyOverview(current, encounter, id) end
+        end
+        ApplyOverview(index.overview, current, 1)
+    end
+    index.legacyOverview[id] = current
+end
+
 UpdateIndex = function(index, id, battle)
     local previous = index.battles[id]
-    if previous then ApplySummaries(index, id, previous, -1) end
+    if previous then
+        ApplySummaries(index, id, previous, -1)
+        ApplyOverview(index.overview, previous.overview, -1)
+    end
     local record = IsSkirmish(battle) and SummarizeSkirmish(id, battle) or nil
     index.battles[id] = record
-    if record then ApplySummaries(index, id, record, 1) end
+    if record then
+        record.overview = {}
+        if not battle.demoFaction then
+            record.overview.honorableKills, record.overview.honor = Ledger.SkirmishRewards(battle)
+            AddOutcome(record.overview, Ledger.JournalOutcome(battle))
+        end
+        ApplySummaries(index, id, record, 1)
+        ApplyOverview(index.overview, record.overview, 1)
+    end
+end
+
+local function RebuildSkirmishIndex(db)
+    local index = { battles = {}, rivals = {}, overview = {}, legacyOverview = {} }
+    for id, battle in pairs(db.skirmishes or {}) do UpdateIndex(index, id, battle) end
+    for id in pairs(db.rivals) do UpdateLegacyOverview(index, db, id) end
+    skirmishIndexes[db] = index
+    return index
+end
+
+function Ledger.RecalculateOverview(db)
+    RebuildSkirmishIndex(db)
+end
+
+function Ledger.Overview(db)
+    local index = skirmishIndexes[db] or RebuildSkirmishIndex(db)
+    local totals = {}
+    for _, field in ipairs(overviewFields) do totals[field] = index.overview[field] or 0 end
+    local unassigned = db.unassignedRewards or {}
+    totals.honorableKills = totals.honorableKills + (unassigned.honorableKills or 0)
+    totals.honor = totals.honor + (unassigned.honor or 0)
+    return totals
 end
 
 local function RivalSkirmishIndex(db, id)
-    local index = skirmishIndexes[db]
-    if not index then
-        index = { battles = {}, rivals = {} }
-        for battleID, battle in pairs(db.skirmishes or {}) do UpdateIndex(index, battleID, battle) end
-        skirmishIndexes[db] = index
-    end
-    return index.rivals[id]
+    return (skirmishIndexes[db] or RebuildSkirmishIndex(db)).rivals[id]
 end
 
 function Ledger.SkirmishContributionEvidence(db, id, battle)

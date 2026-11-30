@@ -7,10 +7,10 @@ local honorIcon
 local deletePopup = "NAMES_IN_RED_DELETE_RIVAL"
 local lower = strlower or string.lower
 local sideTabs = {}
-local rivalsPage, recentPage, recentList, recentEmpty
+local overviewPage, rivalsPage, recentPage, recentList, recentEmpty
 local battlePage, battleList, selectedSkirmishID
-local rivalsView, recentView, battleView = 1, 2, 3
-local activeView = rivalsView
+local overviewView, rivalsView, recentView, battleView = 1, 2, 3, 4
+local activeView, firstRivalsVisit = overviewView, true
 local recentLimit = 100
 local infoTab, historyTab = 1, 2
 local cardGap = 8
@@ -256,12 +256,14 @@ local recentReportRefs
 
 local function SetBookView(view)
     activeView = view
+    overviewPage:SetShown(view == overviewView)
     rivalsPage:SetShown(view == rivalsView)
     recentPage:SetShown(view == recentView)
     battlePage:SetShown(view == battleView)
     if view ~= battleView then selectedSkirmishID = nil end
     local sideView = view == battleView and rivalsView or view
     for index, tab in ipairs(sideTabs) do tab:SetChecked(index == sideView) end
+    if view == overviewView and window:IsShown() then overviewPage:RefreshCharacter() end
 end
 
 function addon.RefreshBook(resetSearch)
@@ -270,6 +272,10 @@ function addon.RefreshBook(resetSearch)
         return
     end
     if not window or not window:IsShown() then
+        return
+    end
+    if activeView == overviewView then
+        overviewPage:Refresh()
         return
     end
     if activeView == battleView then
@@ -289,6 +295,14 @@ function addon.RefreshBook(resetSearch)
         recentList:SetEntries(entries)
         return
     end
+    local initialRival
+    if firstRivalsVisit then
+        firstRivalsVisit = false
+        if not selected then
+            initialRival = addon.LatestRival(addon.db)
+            selected = initialRival
+        end
+    end
     local query = lower(search:GetText():match("^%s*(.-)%s*$"))
     local entries, selectionVisible = {}, false
     for guid, rival in pairs(addon.db.rivals) do
@@ -307,6 +321,7 @@ function addon.RefreshBook(resetSearch)
     end
     empty:SetText(query ~= "" and L.noMatches or L.empty)
     names:SetRivals(entries, selected)
+    if initialRival and selected == initialRival then names:ScrollToRival(initialRival) end
     ShowDetails()
 end
 
@@ -358,6 +373,12 @@ local function ListBackground(parent, tint, x, y, width, height)
     if tint then texture:SetVertexColor(tint, tint, tint) end
 end
 
+local function InsideTrim(parent)
+    local trim = parent:CreateTexture(nil, "BORDER")
+    trim:SetAllPoints()
+    addon.ApplyAtlas(trim, "common-insideframe")
+end
+
 local function BattlefieldBackground(parent, fullWidth)
     if fullWidth then ListBackground(parent, detailBackgroundTint) end
     local size = math.min(parent:GetWidth() * (fullWidth and 0.52 or 0.58),
@@ -369,9 +390,7 @@ local function BattlefieldBackground(parent, fullWidth)
     if fullWidth then illustration:SetPoint("CENTER")
     else illustration:SetPoint("BOTTOMRIGHT", -9, 13) end
 
-    local trim = parent:CreateTexture(nil, "BORDER")
-    trim:SetAllPoints()
-    addon.ApplyAtlas(trim, "common-insideframe")
+    InsideTrim(parent)
 end
 
 local function MakeDraggable(frame)
@@ -438,9 +457,8 @@ local function FullSkirmishList(pane, bind, initiallyExpanded)
 end
 
 local function CreateSideTabs()
-    local icons = { "Interface\\Icons\\Achievement_GuildPerk_EverybodysFriend", "Interface\\Icons\\INV_Misc_Book_09" }
-    local labels = { L.rivalsView, L.recentView }
-    for view, icon in ipairs(icons) do
+    local labels = { L.overviewView, L.rivalsView, L.historyTab }
+    for view, icon in ipairs(addon.overviewTabIcons) do
         local tab = CreateFrame("Frame", nil, window, "LargeSideTabButtonTemplate")
         tab:EnableMouse(true)
         if view > 1 then
@@ -466,7 +484,6 @@ end
 
 local function OpenBook()
     if not addon.db or (window and window:IsShown()) then return end
-    local initialRival
     if not window then
         window = CreateFrame("Frame", "NamesInRedRivalBook", UIParent, "PortraitFrameTemplate")
         window:Hide()
@@ -503,6 +520,10 @@ local function OpenBook()
         local paneRightInset = 7
         local fullPaneWidth = window:GetWidth() - 5 - paneRightInset
         local bodyHeight = window:GetHeight() - contentTop - 5
+        overviewPage = Pane(window, 5, -contentTop, fullPaneWidth, bodyHeight)
+        ListBackground(overviewPage, detailBackgroundTint)
+        InsideTrim(overviewPage)
+        addon.CreateOverviewPage(overviewPage)
         local leftX = 5
         local rightX = leftX + addon.rivalListWidth + 2
         local rightWidth = window:GetWidth() - rightX - paneRightInset
@@ -737,14 +758,9 @@ local function OpenBook()
             search:ClearFocus()
             StaticPopup_Hide(deletePopup)
         end)
-        if activeView == rivalsView and not selected then
-            initialRival = addon.LatestRival(addon.db)
-            selected = initialRival
-        end
     end
     window:Show()
-    addon.RefreshBook()
-    if initialRival and selected == initialRival then names:ScrollToRival(initialRival) end
+    if activeView == overviewView then overviewPage:RefreshCharacter() else addon.RefreshBook() end
 end
 
 SLASH_NAMESINREDOPEN1 = "/nir"

@@ -43,7 +43,7 @@ retroactively change score semantics.
 
 ### Character PvP overview extensions
 
-The initial overview direction is now in the [product specification](skirmish-product-spec.md#character-pvp-overview-approved-direction-not-implemented).
+The initial overview direction is now in the [product specification](skirmish-product-spec.md#character-pvp-overview).
 Optional later extensions include independent journal achievements, faction-specific
 rank decoration, and an opt-in cosmetic overlay around the native player HUD
 portrait. Preserve native controls, health/power, combat safety, Edit Mode and

@@ -122,6 +122,7 @@ assert(loadfile("NamesInRed/Encounter.lua"))("NamesInRed", addon)
 assert(loadfile("NamesInRed/Portraits.lua"))("NamesInRed", addon)
 assert(loadfile("NamesInRed/EncounterCards.lua"))("NamesInRed", addon)
 assert(loadfile("NamesInRed/Core.lua"))("NamesInRed", addon)
+assert(loadfile("NamesInRed/Overview.lua"))("NamesInRed", addon)
 assert(addon.HonorIconTexture("Alliance") == 463450 and addon.HonorIconTexture("Horde") == 463451)
 Constants = { CurrencyConsts = { CLASSIC_HONOR_CURRENCY_ID = 1901 } }
 local listedHonorIcon = 900101
@@ -341,6 +342,7 @@ local function MockRegion(parent)
     function region:SetSnapToPixelGrid(enabled) self.snapToGrid = enabled end
     function region:SetTexelSnappingBias(bias) self.texelBias = bias end
     function region:GetStringWidth() return #(tostring(self.text or "")) * 6 end
+    region.GetUnboundedStringWidth = region.GetStringWidth
     function region:GetStringHeight()
         local lines = self.width and math.ceil(self:GetStringWidth() / self.width) or 1
         return 10 * math.min(math.max(1, lines), self.maxLines or 1)
@@ -1116,6 +1118,12 @@ local function CheckBookLifecycle()
     local createFrame = CreateFrame
     local book, shortcut, openProfile, sideTabs, rivalList, query, profileTabs
     local scrollFrames, reveals, opened, closed, settingsOpened = {}, 0, 0, 0, 0
+    local rankProgress, lifetime = { renownLevel = 0, maxLevel = 14, renownReputationEarned = 40,
+        renownLevelThreshold = 100 }, 121
+    PVP_RANK_0_NAME = "Unranked"
+    C_MajorFactions = { GetMajorFactionProgressionInfo = function() return rankProgress end }
+    function GetPVPLifetimeStats() return lifetime end
+    ColoredProgressBarMixin = {}
     UIParent, Minimap = MockRegion(), MockRegion()
     Minimap:SetSize(120, 120)
     function Minimap:GetFrameLevel() return 1 end
@@ -1200,7 +1208,11 @@ local function CheckBookLifecycle()
         if template == "LargeSideTabButtonTemplate" then
             frame.Icon = MockRegion(frame)
             frame.SetCustomOnMouseUpHandler = frame.SetOnClickHandler
+            function frame:SetChecked(checked) self.checked = checked end
             sideTabs[#sideTabs + 1] = frame
+        end
+        if template == "ColoredProgressBarTemplate" then
+            function frame:SetFillPercent(fill) self.fill = fill end
         end
         if frameName == "NamesInRedMinimapButton" then shortcut = frame end
         if frameName == "NamesInRedRivalBook" then
@@ -1233,6 +1245,35 @@ local function CheckBookLifecycle()
     slash("")
     local openedBook = book
     assert(book:IsShown() and opened == 1 and closed == 0)
+    assert(#sideTabs == 3 and sideTabs[1].checked and sideTabs[1].tooltipText == addon.L.overviewView)
+    assert(sideTabs[2].tooltipText == addon.L.rivalsView and sideTabs[3].tooltipText == addon.L.historyTab)
+    assert(sideTabs[2].anchor[2] == sideTabs[1] and sideTabs[3].anchor[2] == sideTabs[2])
+    assert(reveals == 0 and FindText(book, addon.L.overviewTotal).parent:IsVisible())
+    local overview = FindText(book, addon.L.overviewTotal).parent.parent
+    assert(book:GetWidth() == 810 and book:GetHeight() == 640)
+    assert(overview:GetWidth() == 798 and overview:GetHeight() == 570)
+    assert(FindText(overview, "Unranked") and FindText(overview, "121"))
+    local progress = assert(FindRegion(overview, "template", "ColoredProgressBarTemplate"))
+    assert(progress.fill == 0.4 and not progress.text)
+    progress.scripts.OnEnter(progress)
+    assert(GameTooltip.title == addon.L.overviewRankProgress and tooltipLines[#tooltipLines] == "40 / 100")
+    progress.scripts.OnLeave(progress)
+    lifetime, rankProgress.maxLevel, rankProgress.renownLevel = 122, 14, 14
+    overview.scripts.OnEvent(overview, "PLAYER_PVP_KILLS_CHANGED", "target")
+    assert(FindText(overview, "121"))
+    overview.scripts.OnEvent(overview, "PLAYER_PVP_KILLS_CHANGED", "player")
+    assert(FindText(overview, "122") and progress.fill == 1)
+    progress.scripts.OnEnter(progress)
+    assert(tooltipLines[#tooltipLines] == addon.L.overviewMaxRank)
+    progress.scripts.OnLeave(progress)
+    local wins = FindText(overview, addon.L.wins).parent
+    wins.scripts.OnEnter(wins)
+    local tally = addon.Ledger.Overview(addon.db)
+    assert(tooltipLines[#tooltipLines] == addon.L.overviewWinRate:format(100 * tally.totalWins / (tally.totalWins + tally.totalLosses)))
+    wins.scripts.OnLeave(wins)
+    slash("")
+    assert(sideTabs[1].checked and reveals == 0 and opened == 1)
+    sideTabs[2].scripts.OnClick(sideTabs[2], "LeftButton", true)
     assert(rivalList.selected == duelGUID and reveals == 1 and rivalList.scroll > 40)
     assert(rivalList.entries[1].name == "Alpha Row 01" and FindText(book, "Reciprocal Rival"))
     slash("")
@@ -1273,7 +1314,7 @@ local function CheckBookLifecycle()
     slash("")
     assert(rivalList.selected == duelGUID and rivalList.scroll == 33 and reveals == 1)
     addon.db.unassignedRewards = { honorableKills = 1, honor = 4 }
-    local journalTab = sideTabs[2]
+    local journalTab = sideTabs[3]
     journalTab.scripts.OnClick(journalTab, "LeftButton", true)
     local legacyHeading = "Rewards without a skirmish"
     local function HasLegacyHeading(region)
@@ -1285,6 +1326,8 @@ local function CheckBookLifecycle()
     assert(totals.unassignedHK == 1 and totals.unassignedHonor == 4)
     addon.db.unassignedRewards = nil
     sideTabs[1].scripts.OnClick(sideTabs[1], "LeftButton", true)
+    assert(sideTabs[1].checked and not rivalList:IsVisible())
+    sideTabs[2].scripts.OnClick(sideTabs[2], "LeftButton", true)
     openProfile(duelGUID)
     local function ProfileStat(label, value)
         assert(FindText(book, addon.L.statValue:format(label, value)))
@@ -1471,11 +1514,19 @@ local function CheckBookLifecycle()
         SlashCmdList.NAMESINREDOPEN("")
     end
     Rebuild()
-    assert(book ~= openedBook and book:IsShown() and FindText(book, addon.L.empty) and reveals == 1)
+    assert(book ~= openedBook and book:IsShown() and sideTabs[1].checked and reveals == 1)
+    local noWins = FindText(book, addon.L.wins).parent
+    noWins.scripts.OnEnter(noWins)
+    assert(tooltipLines[#tooltipLines] == addon.L.overviewWinRateUnavailable)
+    noWins.scripts.OnLeave(noWins)
+    sideTabs[2].scripts.OnClick(sideTabs[2], "LeftButton", true)
+    assert(FindText(book, addon.L.empty))
     addon.Ledger.Add(addon.db, "Player-a", "Alpha Rival")
     local last = addon.Ledger.Add(addon.db, "manual:typed rival", "Typed Rival")
     last.encounters = { { recordedAt = 123, manual = true, outcome = "win" } }
     Rebuild()
+    assert(sideTabs[1].checked and reveals == 1)
+    sideTabs[2].scripts.OnClick(sideTabs[2], "LeftButton", true)
     assert(book:IsShown() and rivalList.selected == "manual:typed rival" and FindText(book, "Typed Rival"))
     assert(reveals == 2 and rivalList.entries[1].name == "Alpha Rival")
 end

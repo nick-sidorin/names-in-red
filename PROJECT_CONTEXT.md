@@ -124,10 +124,12 @@ posthumous opponent death while preserving the main Defeat. The
 [private replay findings](docs/forever-validation.md#late-november-world-pvp-replay)
 describe the evidence limits. The owner accepted all six live-client checks
 on preview `44a2e77`, including reload. PR #66 was squash-merged at `1bcf39f`;
-release is explicitly deferred. The owner agreed the initial character PvP overview hierarchy and requested a
-layout-first mockup before implementation. See the [approved overview direction](docs/skirmish-product-spec.md#character-pvp-overview-approved-direction-not-implemented).
-Current concept images need layout correction; API capability and asset design
-remain open. No implementation handoff or release has been authorized yet.
+release is explicitly deferred. The owner approved the functional
+[Character PvP overview](docs/skirmish-product-spec.md#character-pvp-overview)
+iteration after PRs #67–68. The preview uses native rank inputs, lifetime HK
+with a journal fallback, recorded Honor, and a shared in-memory ledger index.
+The live Forever review will validate layout and proportions before a separate
+artwork iteration. See [Forever API and layout validation](docs/forever-validation.md#character-pvp-overview).
 
 The 23 November side-outcome model attempted to infer which local side won
 the whole connected confrontation, with survivors/withdrawal/terminal samples.
