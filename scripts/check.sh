@@ -18,6 +18,7 @@ lua5.1 tests/kills.lua
 lua5.1 tests/deaths.lua
 lua5.1 tests/book.lua
 lua5.1 tests/overview.lua
+lua5.1 tests/earned-honor.lua
 lua5.1 tests/waypoints.lua
 lua5.1 tests/nameplates.lua
 lua5.1 tests/settings.lua

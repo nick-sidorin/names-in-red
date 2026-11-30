@@ -384,11 +384,17 @@ Use focused tests and preview acceptance for the actual fixes; avoid changing th
   Keep explicit standalone manual and legacy encounters under
   their existing outcome semantics. A reference to a shared card contributes
   through that card alone. Demo records are outside character totals.
-- Verify matching Forever APIs for current official rank, progress, lifetime HK
-  and lifetime earned Honor. Never substitute spendable currency or incomplete
-  recorded totals for lifetime earned Honor without an explicit scope label.
-  Use the journal scope for earned Honor and for HK when the lifetime API is
-  unavailable. Explain the source in the metric tooltip. A verified maximum
-  rank fills the bar and has a maximum-rank tooltip. Missing progress gets
-  an unavailable tooltip. Keep native awards and journal outcomes independent.
-  Battleground match statistics and HUD artwork are separate ideas.
+- Use Forever’s official rank and progress and lifetime HK. Use recorded HK
+  when the lifetime API is unavailable. A verified maximum rank fills the bar
+  and has a maximum-rank tooltip. Missing progress gets an unavailable tooltip.
+- Show a persistent per-character total of verified Honor grants observed by
+  Names in Red, including independently confirmed rewards outside skirmishes
+  and when battleground recording is disabled. Explain its coverage in the
+  tooltip. Count separately observed grants once each when signals agree.
+  Unexplained changes to the wallet do not establish an award. Keep skirmish
+  and rival attribution independent of this total.
+- Seed Honor once from unique historical reward records after migrations.
+  Spending, season changes, reload, attribution changes and overview
+  recalculation leave the cumulative total intact. The confirmed full journal
+  reset clears it. Battleground match statistics and HUD artwork are separate
+  ideas.

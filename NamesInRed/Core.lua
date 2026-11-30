@@ -8,11 +8,12 @@ addon.honorableKillIconPath = artPath .. "HonorableKill.tga"
 addon.battlefieldArtPath = artPath .. "Battlefield.tga"
 addon.levelBadgePath = artPath .. "LevelBadge.tga"
 addon.smallSwordsInset = 22
+addon.characterHonorCurrencyID = 1792
 
 function addon.IsHonorCurrency(id)
     local currencies = Constants and Constants.CurrencyConsts
-    return currencies and type(id) == "number" and (id == currencies.CLASSIC_HONOR_CURRENCY_ID
-        or id == currencies.HONOR_CURRENCY_ID or id == currencies.ACCOUNT_WIDE_HONOR_CURRENCY_ID)
+    return id == addon.characterHonorCurrencyID or (currencies and type(id) == "number" and (id == currencies.CLASSIC_HONOR_CURRENCY_ID
+        or id == currencies.HONOR_CURRENCY_ID or id == currencies.ACCOUNT_WIDE_HONOR_CURRENCY_ID))
 end
 
 local function CurrencyIcon(info, fromList)
@@ -59,6 +60,7 @@ function addon.ResetData()
     if addon.CancelPendingDeath then addon.CancelPendingDeath() end
     if addon.ResetWorldTracking then addon.ResetWorldTracking() end
     if addon.ResetHonorTracking then addon.ResetHonorTracking() end
+    if addon.ResetEarnedHonorTracking then addon.ResetEarnedHonorTracking() end
     addon.Ledger.Clear(addon.db)
     if addon.ClearDiagnostics then addon.ClearDiagnostics() end
     if addon.RefreshBook then addon.RefreshBook(true) end

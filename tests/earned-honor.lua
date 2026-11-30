@@ -1,0 +1,165 @@
+local addon, frames, timers = {}, {}, {}
+local now, balance, cap = 0, 100, 25000
+local combatAmount, pvp, battleground, tracking = nil, false, false, true
+local secret, restricted = {}, {}
+function issecretvalue(value) return value == secret end
+function canaccesstable(value) return value ~= restricted end
+function CreateFrame()
+    local frame = { events = {} }
+    function frame:RegisterEvent(event) self.events[event] = true end
+    function frame:SetScript(_, handler) self.dispatch = handler end
+    frames[#frames + 1] = frame
+    return frame
+end
+function GetTime() return now end
+C_Timer = { After = function(delay, callback) timers[#timers + 1] = { when = now + delay, callback = callback } end }
+C_CurrencyInfo = { GetCurrencyInfo = function(id)
+    assert(id == 1792)
+    return { quantity = balance, maxQuantity = cap }
+end }
+C_CombatText = { GetCurrentEventInfo = function() return combatAmount end }
+C_QuestLog = { GetQuestRewardCurrencies = function(id)
+    if id == 10 then return restricted end
+    if id == 11 then return { { currencyID = 1792, totalRewardAmount = secret } } end
+    return { { currencyID = 1792, totalRewardAmount = 20 } }
+end }
+for _, file in ipairs({ "Ledger", "Encounter", "Core", "Honor" }) do
+    assert(loadfile("NamesInRed/" .. file .. ".lua"))("NamesInRed", addon)
+end
+function addon.RecordingPvPOrigin()
+    if battleground then return tracking and "battleground" or nil end
+    return pvp and "world" or nil
+end
+local function Fire(event, ...)
+    for _, frame in ipairs(frames) do
+        if frame.events[event] then frame.dispatch(frame, event, ...) end
+    end
+end
+local function Advance(delta)
+    local finish = now + delta
+    while #timers > 0 do
+        table.sort(timers, function(a, b) return a.when < b.when end)
+        if timers[1].when > finish then break end
+        local timer = table.remove(timers, 1)
+        now = timer.when
+        timer.callback()
+    end
+    now = finish
+end
+local function Currency(delta, source, destroy)
+    balance = balance + delta
+    Fire("CURRENCY_DISPLAY_UPDATE", 1792, balance, delta, source, destroy)
+end
+local function CombatText(value)
+    combatAmount = value
+    Fire("COMBAT_TEXT_UPDATE", "HONOR_GAINED")
+end
+local function Chat(amount, line)
+    Fire("CHAT_MSG_COMBAT_HONOR_GAIN", ("You have been awarded %d honor points."):format(amount),
+        nil, nil, nil, nil, nil, nil, nil, nil, nil, line)
+end
+local ledger = addon.Ledger
+local migrate = {
+    rivals = { ["Player-test"] = { encounters = { { honor = 5 }, { honor = 5, skirmishID = "known" } } } },
+    version = 1, unassignedRewards = { honor = 7 },
+    skirmishes = {
+        known = { allies = {}, enemies = {}, events = {}, unassignedRewards = { honor = 4 },
+            rewards = { ["Player-test"] = { honor = 6 } } },
+        demo = { allies = {}, enemies = {}, events = {}, unassignedRewards = { honor = 99 }, demoFaction = "Alliance" },
+    },
+}
+addon.db = ledger.Open(migrate)
+local function Check(expected)
+    assert(ledger.RecordedHonor(addon.db) == expected, "expected " .. expected .. ", got " .. ledger.RecordedHonor(addon.db))
+end
+Check(22)
+assert(ledger.Overview(addon.db).honor == 22)
+ledger.Open(migrate)
+Check(22)
+assert(ledger.MoveUnassignedRewards(migrate, migrate.skirmishes.known, 0, 7, "Player-test"))
+Check(22)
+
+Currency(20, 7) -- initialization before the player enters the world
+Fire("QUEST_TURNED_IN", 2)
+Advance(3)
+Fire("PLAYER_ENTERING_WORLD")
+Check(22)
+Currency(20, 6, 4)
+Fire("QUEST_TURNED_IN", 2)
+Currency(5, 6) -- unverified positive delta, including possible refunds
+Currency(-2, nil, 4) -- spending
+Fire("CURRENCY_DISPLAY_UPDATE", 1792, balance, nil)
+Advance(3)
+Check(22)
+
+-- Earned rewards outside a combat record and with BG recording disabled.
+Chat(9, 1)
+CombatText(9)
+Chat(9, 1) -- duplicate line
+Advance(0.1)
+Chat(9, 2)
+CombatText("9")
+Currency(9, 5)
+Advance(3)
+Check(40)
+battleground, tracking = true, false
+CombatText(13)
+Currency(13, 9)
+CombatText(-2)
+Advance(3)
+Check(53)
+assert(not addon.db.skirmishes["world:1"] and addon.db.skirmishes.known.rewards["Player-test"].honor == 13)
+
+-- Two rapid quest turn-ins. The matching currency signal can arrive
+-- before or after the turn-in, and matching combat text remains one grant.
+Currency(20, 2)
+Fire("QUEST_TURNED_IN", 3)
+Advance(0.2)
+Fire("QUEST_TURNED_IN", 4)
+Currency(20, 2)
+CombatText(20)
+Advance(3)
+Check(93)
+
+-- At the cap a quest preview does not prove that the whole reward landed.
+balance = cap - 7
+Fire("PLAYER_LEAVING_WORLD")
+Fire("PLAYER_ENTERING_WORLD")
+Fire("QUEST_TURNED_IN", 5)
+Currency(7, 2)
+Chat(20, 7)
+CombatText(7)
+Fire("CURRENCY_DISPLAY_UPDATE", 1792, balance, 0, 2)
+Advance(3)
+Check(100)
+Fire("QUEST_TURNED_IN", 6)
+Fire("CURRENCY_DISPLAY_UPDATE", 1792, balance, 0, 2)
+Advance(3)
+Check(100)
+
+CombatText(secret)
+Fire("QUEST_TURNED_IN", 10)
+Fire("QUEST_TURNED_IN", 11)
+Fire("CURRENCY_DISPLAY_UPDATE", 1792, secret, 20, 1)
+Fire("CURRENCY_DISPLAY_UPDATE", 1792, balance, secret, 1)
+Fire("CURRENCY_DISPLAY_UPDATE", 1792, balance, 20, secret)
+Fire("CURRENCY_DISPLAY_UPDATE", 1792, balance, 20, 1, secret)
+Advance(3)
+Check(100)
+CombatText(4)
+Fire("PLAYER_LEAVING_WORLD")
+Fire("PLAYER_ENTERING_WORLD")
+Chat(4, 3)
+Fire("PLAYER_LOGOUT")
+Check(104)
+ledger.RecalculateOverview(migrate)
+ledger.Open(migrate)
+ledger.Open(migrate)
+Check(104)
+CombatText(50)
+addon.ResetData()
+Advance(3)
+Check(0)
+assert(not next(migrate.rivals) and not migrate.skirmishes)
+assert(ledger.Open(migrate).recordedHonor == 0)
+print("Global Honor awards, matching, caps, scope, migration and resets passed")

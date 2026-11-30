@@ -127,7 +127,9 @@ on preview `44a2e77`, including reload. PR #66 was squash-merged at `1bcf39f`;
 release is explicitly deferred. The owner approved the functional
 [Character PvP overview](docs/skirmish-product-spec.md#character-pvp-overview)
 iteration after PRs #67–68. The preview uses native rank inputs, lifetime HK
-with a journal fallback, recorded Honor, and a shared in-memory ledger index.
+with a journal fallback, a persistent observed-Honor total and a shared
+in-memory ledger index. Honor includes independently confirmed non-skirmish
+grants and is seeded once from unique historical rewards.
 The live Forever review will validate layout and proportions before a separate
 artwork iteration. See [Forever API and layout validation](docs/forever-validation.md#character-pvp-overview).
 

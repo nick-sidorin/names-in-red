@@ -1422,6 +1422,16 @@ function addon.NotePvPDiagnostic(reason)
     end
 end
 
+function addon.ObserveHonorCurrencyUpdate(id, quantity, change, gainSource, destroyReason)
+    if not db then return end
+    local row = Add("HONOR_CURRENCY_UPDATE")
+    row.currencyID = id
+    Capture(row, "quantity", quantity)
+    Capture(row, "quantityChange", change)
+    Capture(row, "quantityGainSource", gainSource)
+    Capture(row, "destroyReason", destroyReason)
+end
+
 function addon.CancelDiagnosticCombat()
     combat, settling, passive, lastCombatEnd = nil, nil, nil, nil
     earlyContacts = {}

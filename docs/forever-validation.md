@@ -2577,7 +2577,7 @@ checks proportions in the client.
 | Current official rank | `Camelot/PVPRankFrame.lua` in `Blizzard_UIPanels_Game` reads `C_MajorFactions.GetMajorFactionProgressionInfo(2800)`. Use `renownLevel`, `renownReputationEarned` and `renownLevelThreshold`. The rank name follows Blizzard’s `Enum.PvPRanks.Rank_1` title key, faction, gender and `GetText`, or `PVP_RANK_0_NAME` at zero. The faction and numeric emblems use the same `UI-Character-Info-Honor-Icon-*` atlases when available. |
 | Max or unavailable progress | `MajorFactionsDocumentation.lua` identifies `maxLevel` separately from weekly caps. Equal current and positive max rank gets a filled bar and maximum-rank tooltip. Show exact current/required values only with readable valid inputs. The tooltip reports unavailable progress when inputs cannot be established. |
 | Lifetime HK | `PlayerScriptDocumentation.lua` declares `GetPVPLifetimeStats()` with lifetime HK first and lifetime maximum PvP rank second. Only the first return feeds the overview. The recorded journal HK total is the fallback. A readable native zero is valid. |
-| Earned Honor | The generated lifetime API has no Honor field. `CurrencyInfoDocumentation.lua` exposes `quantity` and `totalEarned`. `Blizzard_FrameXMLUtil/CurrencyContainer.lua` uses the latter in a cap check and `Blizzard_FrameXML/PVPUITemplates.lua` uses it for capped currency progress. This does not establish character-lifetime earned Honor for Forever. `UnitHonor` / `UnitHonorMax` serve honor-level progress in the native PvP UI, and arena season data is separate. Use recorded Honor and identify that scope in the tooltip. |
+| Earned Honor | The generated lifetime API has no Honor field. `CurrencyInfoDocumentation.lua` exposes `quantity` and `totalEarned`. `Blizzard_FrameXMLUtil/CurrencyContainer.lua` uses the latter in a cap check and `Blizzard_FrameXML/PVPUITemplates.lua` uses it for capped currency progress. This does not establish character-lifetime earned Honor for Forever. `UnitHonor` / `UnitHonorMax` serve honor-level progress in the native PvP UI, and arena season data is separate. Use the separate cumulative recorded Honor total described below. |
 | Wins, losses and total | Derived from the complete character journal after migration. Each completed card contributes one outcome through `Ledger.JournalOutcome`. Standalone manual and legacy entries use their existing result semantics. Shared references and debug seed records contribute no additional count or reward. Draws and unknown results count toward the total. Win rate is wins divided by wins plus losses. |
 
 `Book.lua` shares its full-width `Pane`, native `common-insideframe` trim
@@ -2603,3 +2603,59 @@ subtract the old contribution first. The character’s unassigned reward bucket
 is read directly, and per-battle rewards use the same `Ledger.SkirmishRewards`
 helper as `Ledger.JournalRewards`. An explicit rebuild or storage reload
 recreates the index from history without persisting new fields.
+
+#### Cumulative Honor in the Overview
+
+The owner verified in live Forever that `GetPVPLifetimeStats()` returned
+`71, 0` and that `C_MajorFactions.GetMajorFactionProgressionInfo(2800)`
+returned rank 0, progress 0 / 750 and maximum rank 14.
+`C_CurrencyInfo.GetCurrencyInfo(Constants.CurrencyConsts.CLASSIC_HONOR_CURRENCY_ID)`
+returned no entry. The entry for 1792 (`HONOR_CURRENCY_ID` in
+`CurrencyConstantsDocumentation.lua`) returned quantity 341, totalEarned 0,
+quantityEarnedThisWeek 0, maxQuantity 25000 and false for isAccountWide,
+useTotalEarnedForMaxQty and canEarnPerWeek. These live values support the
+character-specific wallet ID and do not provide lifetime earned Honor.
+
+- `CurrencyInfoDocumentation.lua` lists currency ID, balance, signed change,
+  gain source and destruction reason as independently nullable on
+  `CURRENCY_DISPLAY_UPDATE`. Camelot Token UI uses the event to redraw.
+  `Blizzard_CurrencyTransfer.lua` unpacks the source and reason but does not
+  interpret them. The generated definitions do not map the event's numeric
+  gain source to reward or refund categories. `CurrencyGainFlags` is a
+  separate enum. A raw positive delta, an initialization event, an ambiguous
+  source and the current wallet balance supply no independent award evidence.
+- `Blizzard_CombatText/Shared/CombatText.lua` reads
+  `C_CombatText.GetCurrentEventInfo()` synchronously for
+  `COMBAT_TEXT_UPDATE`. A readable positive `HONOR_GAINED` amount is an
+  explicit, language-independent award signal. Delivery and restrictions can
+  vary in Forever. The existing recognized combat Honor messages also
+  provide explicit evidence, with chat line ID deduplication.
+- `QUEST_TURNED_IN` and `C_QuestLog.GetQuestRewardCurrencies(questID)` provide
+  the turn-in and its expected currency amounts. A nearby unused positive
+  1792 delta corroborates an exact reward, or a uniquely compatible partial
+  reward when the observed balance reaches a readable cap. A quest preview
+  alone does not establish a grant. A balance snapshot is only used to
+  qualify changes and never seeds the counter.
+- Match nearby complementary signals one-to-one. Repeated same-source
+  awards remain distinct. The interfaces expose no common award ID, so
+  indistinguishable equal awards from different channels or signals outside
+  the correlation interval cannot always be resolved. Explicit combat award
+  amounts come from the client signal. A capped quest uses the corroborated
+  applied change and does not infer a lost overflow amount. A currency
+  change with no readable supporting reward remains uncounted.
+- The persistent total is initialized once from unique historical reward
+  owners after recovery, excluding demo records and rival references to
+  shared cards. Global evidence feeds that total without assigning new
+  combat attribution. Transfers between reward buckets, removal of a
+  historical card, overview recalculation and reload do not re-seed it.
+  The confirmed full reset clears it and cancels outstanding global writes.
+
+Live follow-up on this preview should compare an ordinary world PvP reward,
+a quest with Honor, and a battleground reward with skirmish tracking disabled.
+Check whether each delivers readable combat text, chat and currency fields,
+whether combat signals show credited or nominal points at the cap, and which
+payloads distinguish non-combat rewards from refunds. No additional reward
+source code values have been inferred from the source snapshot.
+The existing bounded local diagnostics retain the readable 1792 event fields
+and field statuses as `HONOR_CURRENCY_UPDATE` for that comparison, including
+when skirmish tracking is disabled.

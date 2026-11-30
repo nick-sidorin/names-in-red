@@ -1,8 +1,131 @@
 local _, addon = ...
-local Readable = addon.Readable
+local Readable, SafeRead = addon.Readable, addon.SafeRead
 local windowSeconds, lineLimit = 2, 256
 local pending, lastHK
 local lines, lineOrder, lineIndex = {}, {}, 0
+local earned, currencyReady, lastBalance
+
+local function Amount(value)
+    if type(value) == "number" and value >= 1 and value < math.huge then return math.floor(value) end
+end
+
+local function Balance(value)
+    if type(value) == "number" and value >= 0 and value < math.huge then return value end
+end
+
+local function Accessible(value)
+    return type(value) == "table" and (not canaccesstable or canaccesstable(value))
+end
+
+local function HonorCurrency()
+    local info = SafeRead(C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo, addon.characterHonorCurrencyID)
+    if Accessible(info) then return info end
+end
+
+local function Nearby(first, second)
+    return math.abs(first.at - second.at) <= windowSeconds
+end
+
+local function MergeWitness(awards, witness, kind)
+    local amount = witness.amount
+    for _, award in ipairs(awards) do
+        if not award[kind] and Nearby(award, witness) and award.amount == amount then
+            award[kind] = true
+            award.amount = amount
+            return
+        end
+    end
+    awards[#awards + 1] = { [kind] = true, amount = amount, at = witness.at }
+end
+
+local function MergeCappedQuest(awards, currency, expected)
+    local nominal, applied, nominalIndex, ambiguous
+    for index, award in ipairs(awards) do
+        if not award.quest and Nearby(award, currency) then
+            if award.amount == expected then
+                if nominal then ambiguous = true else nominal, nominalIndex = award, index end
+            elseif award.amount == currency.amount then
+                if applied then ambiguous = true else applied = award end
+            end
+        end
+    end
+    if not nominal then
+        MergeWitness(awards, currency, "quest")
+    elseif not ambiguous and applied and Nearby(nominal, applied)
+        and not (nominal.chat and applied.chat) and not (nominal.text and applied.text) then
+        applied.chat, applied.text, applied.quest = applied.chat or nominal.chat, applied.text or nominal.text, true
+        table.remove(awards, nominalIndex)
+    else
+        nominal.amount, nominal.quest = currency.amount, true
+    end
+end
+
+local function FlushEarned(batch)
+    if earned ~= batch then return end
+    earned = nil
+    if addon.db ~= batch.db then return end
+    local awards = {}
+    for _, witness in ipairs(batch.chat) do MergeWitness(awards, witness, "chat") end
+    for _, witness in ipairs(batch.text) do MergeWitness(awards, witness, "text") end
+    -- Match exact deltas first. Two same-sized turn-ins can consume two
+    -- separate currency events, even when the notifications interleave.
+    for index, quest in ipairs(batch.quests) do
+        for _, currency in ipairs(batch.currency) do
+            if not currency.used and currency.amount == quest.amount and Nearby(quest, currency) then
+                batch.quests[index], currency.used = false, true
+                MergeWitness(awards, currency, "quest")
+                break
+            end
+        end
+    end
+    for _, currency in ipairs(batch.currency) do
+        if currency.capped and not currency.used then
+            local matched
+            for index, quest in ipairs(batch.quests) do
+                if quest and quest.amount > currency.amount and Nearby(quest, currency) then
+                    if matched then matched = nil; break end
+                    matched = index
+                end
+            end
+            if matched then
+                MergeCappedQuest(awards, currency, batch.quests[matched].amount)
+                batch.quests[matched] = false
+            end
+        end
+    end
+    local total = 0
+    for _, award in ipairs(awards) do total = total + award.amount end
+    if total > 0 then
+        addon.Ledger.RecordEarnedHonor(batch.db, total)
+        if addon.RefreshBook then addon.RefreshBook() end
+    end
+end
+
+local function FinishEarnedWhenQuiet(batch)
+    if earned ~= batch then return end
+    local remaining = batch.deadline - GetTime()
+    if remaining > 0 then
+        C_Timer.After(remaining, function() FinishEarnedWhenQuiet(batch) end)
+    else
+        FlushEarned(batch)
+    end
+end
+
+local function EarnedWitness(kind, value)
+    local now = GetTime()
+    if earned and (earned.db ~= addon.db or now >= earned.deadline) then FlushEarned(earned) end
+    if not earned then
+        local batch = { db = addon.db, deadline = now + windowSeconds, chat = {}, text = {}, quests = {}, currency = {} }
+        earned = batch
+        C_Timer.After(windowSeconds, function() FinishEarnedWhenQuiet(batch) end)
+    end
+    value.at, earned.deadline = now, now + windowSeconds
+    table.insert(earned[kind], value)
+end
+
+function addon.ResetEarnedHonorTracking()
+    earned = nil
+end
 
 local function SessionHK()
     local count = GetPVPSessionStats and Readable(GetPVPSessionStats())
@@ -139,15 +262,29 @@ function addon.HonorFromChat(message)
         or message:match("^You have been awarded (%d+) honor points?%.$")))
 end
 
-local handlers = { PLAYER_ENTERING_WORLD = addon.ResetHonorTracking }
+local handlers = {}
+
+function handlers.PLAYER_ENTERING_WORLD()
+    addon.ResetHonorTracking()
+    local info = HonorCurrency()
+    lastBalance = info and Balance(Readable(info.quantity))
+    currencyReady = true
+end
 
 function addon.CloseHonorTracking()
     if pending then Save(pending) end
     lastHK = nil
 end
 
-handlers.PLAYER_LEAVING_WORLD = addon.CloseHonorTracking
-handlers.PLAYER_LOGOUT = addon.CloseHonorTracking
+function handlers.PLAYER_LEAVING_WORLD()
+    currencyReady, lastBalance = nil, nil
+    addon.CloseHonorTracking()
+end
+
+function handlers.PLAYER_LOGOUT()
+    addon.CloseHonorTracking()
+    if earned then FlushEarned(earned) end
+end
 
 function handlers.PLAYER_PVP_KILLS_CHANGED(unit)
     unit = Readable(unit)
@@ -173,27 +310,74 @@ function handlers.CHAT_MSG_COMBAT_HONOR_GAIN(message, _, _, _, _, _, _, _, _, _,
         if previous then lines[previous] = nil end
         lineOrder[lineIndex], lines[lineID] = lineID, true
     end
+    local amount = Amount(addon.HonorFromChat(Readable(message)))
+    if amount then EarnedWitness("chat", { amount = amount }) end
+    if not addon.RecordingPvPOrigin() then return end
     local batch = CurrentBatch()
     batch.messages = batch.messages + 1
     if not batch.currentWindow and not batch.battle then batch.unscopedReward = true end
-    local amount = addon.HonorFromChat(Readable(message))
     batch.chatHonor = batch.chatHonor + (amount or 0)
     if amount and amount > 0 and type(lineID) == "number" and lineID > 0 then batch.honorAt = GetTime() end
 end
 
-function handlers.CURRENCY_DISPLAY_UPDATE(currencyID, _, change)
-    currencyID, change = Readable(currencyID), Readable(change)
-    if not addon.IsHonorCurrency(currencyID) or type(change) ~= "number" or change <= 0 then return end
+function handlers.COMBAT_TEXT_UPDATE(kind)
+    if Readable(kind) ~= "HONOR_GAINED" then return end
+    local value = SafeRead(C_CombatText and C_CombatText.GetCurrentEventInfo)
+    local amount = Amount((type(value) == "string" and tonumber(value)) or value)
+    if amount then EarnedWitness("text", { amount = amount }) end
+end
+
+function handlers.QUEST_TURNED_IN(questID)
+    questID = Readable(questID)
+    if not Amount(questID) then return end
+    local rows = SafeRead(C_QuestLog and C_QuestLog.GetQuestRewardCurrencies, questID)
+    if not Accessible(rows) then return end
+    local total = 0
+    for _, row in ipairs(rows) do
+        row = Readable(row)
+        if not Accessible(row) then return end
+        if Readable(row.currencyID) == addon.characterHonorCurrencyID then
+            local amount = Amount(Readable(row.totalRewardAmount))
+            if not amount then return end
+            total = total + amount
+        end
+    end
+    if total > 0 then EarnedWitness("quests", { amount = total }) end
+end
+
+function handlers.CURRENCY_DISPLAY_UPDATE(currencyID, quantity, change, gainSource, destroyReason)
+    currencyID = Readable(currencyID)
+    if not addon.IsHonorCurrency(currencyID) then return end
+    if currencyID == addon.characterHonorCurrencyID and addon.ObserveHonorCurrencyUpdate then
+        addon.ObserveHonorCurrencyUpdate(currencyID, quantity, change, gainSource, destroyReason)
+    end
+    if issecretvalue and (issecretvalue(quantity) or issecretvalue(gainSource) or issecretvalue(destroyReason)) then return end
+    change = Readable(change)
+    local balance = Balance(quantity)
+    local amount = Amount(change)
+    if currencyID == addon.characterHonorCurrencyID and currencyReady then
+        local before = lastBalance
+        lastBalance = balance
+        if amount and not destroyReason and (not before or not balance or balance - before == amount) then
+            local info = balance and HonorCurrency()
+            local cap = info and Amount(Readable(info.maxQuantity))
+            -- The generated event exposes a numeric source but its values
+            -- are undocumented. Only a separate reward witness can use it.
+            EarnedWitness("currency", { amount = amount, capped = cap ~= nil and balance == cap })
+        end
+    end
+    -- Preserve the existing local combat corroboration. A currency-only
+    -- update never assigns an award to a combat window on its own.
+    if not amount or destroyReason or not addon.RecordingPvPOrigin() then return end
     local batch = CurrentBatch()
     batch.currencyUpdates = batch.currencyUpdates + 1
-    batch.currencyHonor = change
+    batch.currencyHonor = amount
 end
 
 local frame = CreateFrame("Frame")
 for event in pairs(handlers) do pcall(frame.RegisterEvent, frame, event) end
 frame:SetScript("OnEvent", function(_, event, ...)
     if not addon.db then return end
-    if event ~= "PLAYER_ENTERING_WORLD" and event ~= "PLAYER_LEAVING_WORLD" and event ~= "PLAYER_LOGOUT"
-        and not addon.RecordingPvPOrigin() then return end
+    if event == "PLAYER_PVP_KILLS_CHANGED" and not addon.RecordingPvPOrigin() then return end
     handlers[event](...)
 end)

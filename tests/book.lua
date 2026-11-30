@@ -1253,6 +1253,13 @@ local function CheckBookLifecycle()
     assert(book:GetWidth() == 810 and book:GetHeight() == 640)
     assert(overview:GetWidth() == 798 and overview:GetHeight() == 570)
     assert(FindText(overview, "Unranked") and FindText(overview, "121"))
+    addon.db.recordedHonor = 54321
+    addon.RefreshBook()
+    local honorMetric = FindText(overview, addon.L.overviewHonor).parent
+    assert(FindText(honorMetric, "54321"))
+    honorMetric.scripts.OnEnter(honorMetric)
+    assert(tooltipLines[#tooltipLines] == addon.L.overviewRecordedHonor)
+    honorMetric.scripts.OnLeave(honorMetric)
     local progress = assert(FindRegion(overview, "template", "ColoredProgressBarTemplate"))
     assert(progress.fill == 0.4 and not progress.text)
     progress.scripts.OnEnter(progress)

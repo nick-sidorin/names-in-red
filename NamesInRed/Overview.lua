@@ -144,7 +144,7 @@ function addon.CreateOverviewPage(page)
     local losses = Metric(page, width * 5 / 6, 75, true, L.losses, addon.defeatStatIconPath, function()
         return L.lossesDescription
     end)
-    local honor = Metric(page, width / 6, 366, false, L.overviewHonor, nil, function() return L.overviewJournalRewards end)
+    local honor = Metric(page, width / 6, 366, false, L.overviewHonor, nil, function() return L.overviewRecordedHonor end)
     local hk = Metric(page, width / 2, 366, false, L.honorableKills, addon.honorableKillIconPath, function()
         return data.lifetimeHK ~= nil and L.overviewLifetimeHK or L.overviewJournalRewards
     end)
@@ -157,7 +157,7 @@ function addon.CreateOverviewPage(page)
         totals = addon.Ledger.Overview(addon.db)
         wins(totals.totalWins)
         losses(totals.totalLosses)
-        honor(totals.honor, honorTexture)
+        honor(addon.Ledger.RecordedHonor(addon.db), honorTexture)
         hk(data.lifetimeHK or totals.honorableKills)
         skirmishes(totals.totalSkirmishes)
     end

@@ -140,7 +140,7 @@ end
 
 function Ledger.Open(saved, diagnostics)
     if saved == nil then
-        return { version = 1, rivals = {} }
+        return { version = 1, rivals = {}, recordedHonor = 0 }
     end
     if type(saved) == "table" and saved.version == 1 and type(saved.rivals) == "table" then
         local changed
@@ -168,6 +168,7 @@ function Ledger.Open(saved, diagnostics)
         if addon.ReconcileManualRivals then addon.ReconcileManualRivals(saved) end
         if addon.RestoreCombatDiagnostics then addon.RestoreCombatDiagnostics(saved) end
         skirmishIndexes[saved], legacyIndexes[saved] = nil, nil
+        Ledger.RecordedHonor(saved)
         return saved
     end
 end
@@ -178,6 +179,7 @@ function Ledger.Clear(db)
     db.encounterSequence = nil
     db.lastDeathTimestamp = nil
     db.unassignedRewards = nil
+    db.recordedHonor = 0
     db.recoveredMeterWindows = nil
     if addon.RestoreCombatDiagnostics then addon.RestoreCombatDiagnostics(db) end
     skirmishIndexes[db], legacyIndexes[db] = nil, nil
@@ -429,20 +431,24 @@ function Ledger.SkirmishRewards(battle)
     return honorableKills, honor
 end
 
-function Ledger.JournalRewards(db)
+function Ledger.JournalRewards(db, uniqueHistory)
     local unassigned = db.unassignedRewards or {}
     local total = {
         honorableKills = unassigned.honorableKills or 0, honor = unassigned.honor or 0,
         unassignedHK = unassigned.honorableKills or 0, unassignedHonor = unassigned.honor or 0,
     }
     for _, battle in pairs(db.skirmishes or {}) do
-        local hk, honor = Ledger.SkirmishRewards(battle)
-        total.honorableKills, total.honor = total.honorableKills + hk, total.honor + honor
+        if not uniqueHistory or not battle.demoFaction then
+            local hk, honor = Ledger.SkirmishRewards(battle)
+            total.honorableKills, total.honor = total.honorableKills + hk, total.honor + honor
+        end
     end
     for _, rival in pairs(db.rivals) do
         for _, encounter in ipairs(rival.encounters or {}) do
-            total.honorableKills = total.honorableKills + (encounter.honorableKills or 0)
-            total.honor = total.honor + (encounter.honor or 0)
+            if not uniqueHistory or (not rival.demoFaction and not encounter.skirmishID) then
+                total.honorableKills = total.honorableKills + (encounter.honorableKills or 0)
+                total.honor = total.honor + (encounter.honor or 0)
+            end
         end
     end
     return total
@@ -654,6 +660,19 @@ function Ledger.Overview(db)
     totals.honorableKills = totals.honorableKills + (unassigned.honorableKills or 0)
     totals.honor = totals.honor + (unassigned.honor or 0)
     return totals
+end
+
+function Ledger.RecordedHonor(db)
+    if db.recordedHonor == nil then
+        -- Seed once from the same unique reward owners the overview used.
+        -- This runs after historical repairs and does not read the wallet.
+        db.recordedHonor = Ledger.JournalRewards(db, true).honor
+    end
+    return db.recordedHonor
+end
+
+function Ledger.RecordEarnedHonor(db, amount)
+    if amount > 0 then db.recordedHonor = Ledger.RecordedHonor(db) + amount end
 end
 
 local function RivalSkirmishIndex(db, id)
