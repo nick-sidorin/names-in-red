@@ -97,6 +97,7 @@ Separate a real local PvP episode from the client's combat flag. A lull, stealth
 - The character beginning an unrelated PvE fight in a different place/time, resuming ordinary travel or engaging an independent fight is positive evidence that the previous PvP participation ended. An NPC attack during the same mixed PvE/PvP episode is not by itself a boundary.
 - A change in localized zone name or map within the open world is not a sufficient hard boundary: opponents can chase one another across a border. Distinguish true instance/match changes, loading/disconnect and incompatible context from ordinary zone transitions. Preserve any already supported personal result if observation genuinely ends.
 - Once an encounter is genuinely finalized, later revenge against the same opponents is a new skirmish, even near the same location. For example, the party is killed, regroups, searches for the opponents and fights them again roughly five minutes later: two encounters, not one continuing record. The example is not a literal five-minute timeout.
+- A recorded enemy elimination and verified living combat exit can establish the ending before the journal's settling timer expires. For example, two allies defeat an opponent and leave combat. The opponent revives out of combat, then briefly exchanges damage with only the local character and both disengage. Record the first fight as a Victory with the defeated opponent's casualty and the second as a separate Draw, if the evidence establishes both endings. The later revival does not rewrite the first fight. If activity instead links the revived opponent to the continuing confrontation, keep the revival and subsequent activity in the same record.
 - Keep late evidence reconciliation distinct from reopening participation. A late readable kill or meter sample can update its exact earlier episode without merging a new fight. Reject stale callbacks and ambiguous links.
 - A short combat gap caused by control or movement can connect two local windows when the exit, entry and renewed PvP activity independently link the same live confrontation. For example, an opponent keeps targeting the local player through a trap and brief retreat. The resumed fight ends in the local player's death. Record one Defeat with both segments and one rival loss. A previous settled Victory against that opponent remains a separate meeting.
 
@@ -235,6 +236,10 @@ Examples:
 - I fight a mage, both of us leave alive: preserve the meeting and its context; do not invent a kill-based rival victory. Non-lethal opponent-specific wins/losses are excluded from this milestone's death-linked rival score. An observed non-elimination ending uses the casualty balance for the primary skirmish outcome.
 
 **Approved counting unit:** one credit per rival, per genuine death episode, per direction. Repeated signals, overlapping categories, late reads and replay of the same death do not add another credit. A confirmed revival followed by another relevant death is another episode: helping defeat the same mage twice earns two rival victories. The character's own two deaths may likewise earn two losses against a qualifying rival even if they belong to one skirmish. The skirmish itself has one final personal outcome, independent of those counts. A confirmed death plus reliably linked participation is enough even if the finisher is unknown.
+
+A death shortly after the local character dies can still earn credit when the
+opponent's death and the local character's contribution belong to the same
+combat window and lives. Evaluate the main Character POV result independently.
 
 Count every explicit manual win or loss once in the visible personal rival
 score. Keep the manual provenance in the ledger and the card label. Manual

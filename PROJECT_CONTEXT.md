@@ -1,6 +1,6 @@
 # Names in Red — Project context and conversation handoff
 
-**Snapshot: 26 November 2026.** Read this first when starting a fresh ChatGPT,
+**Snapshot: 30 November 2026.** Read this first when starting a fresh ChatGPT,
 Codex or other coding session. This is a compact record of decisions, evidence
 and status, not a raw chat transcript. Verify live repository and release state
 before acting. The authoritative target behavior is
@@ -114,6 +114,15 @@ potential Evercanon pattern, not a change to that separate repository.
   time were not independently smoke-tested in the chat. Automated tests passed.
 
 ## Product evolution and next approved direction
+
+PR #66 extends connected intervention and reconciles three related findings
+from the 28–30 November 2.0.1 archive. A verified living exit can settle enemy
+elimination despite a fast switch to PvE or a later off-episode revival.
+Only a corroborated victim row may carry over from a successor's cumulative
+meter read. A proven final-life damage contribution can qualify a nearby
+posthumous opponent death while preserving the main Defeat. The
+[private replay findings](docs/forever-validation.md#late-november-world-pvp-replay)
+describe the evidence limits. The preview awaits a live Forever check.
 
 The 23 November side-outcome model attempted to infer which local side won
 the whole connected confrontation, with survivors/withdrawal/terminal samples.
@@ -351,8 +360,10 @@ is superseded and closed without a second merge. GitHub 2.0.0 publication is ver
    corroborated earlier ally even if first seen directly as a corpse, retain
    later linked reinforcements, and keep roster evidence separate from score
    and death attribution. See product spec sections 3–4 and validation notes.
-   Runtime implementation/replay remains pending. Diagnostic storage budget
-   optimization is a separate discussion, not part of this fix.
+   The connected-intervention preview passes the reconstructed 2×3 replay.
+   The attached archive lacks the matching rolling window and retains its
+   existing 1×3 card. Live acceptance is pending. Diagnostic storage budget
+   optimization remains separate.
    The approved behavior is in [product spec section 10](docs/skirmish-product-spec.md#10-approved-post-200-polish).
    Larger ideas, including target menu and ally profiles, stay deferred in
    docs/future-ideas.md.

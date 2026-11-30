@@ -605,6 +605,8 @@ local function Close(window, place, reason)
         local record = window.record
         if reason == "local-combat-ended" then
             record.endingContact = SampleEnding(record, nil, nil, true).units
+            local player = record.endingContact[window.self]
+            window.segment.localExitAlive = player and player.dead == false and player.combat == false or nil
         end
         local life = record.battle.observation.playerState
         local preserveDeadline = record.quietUntil and (life == "dead" or life == "ghost")
@@ -639,11 +641,15 @@ function addon.BindCombatDiagnostics(window, capture)
     if window.record then addon.AttachCombatDiagnostics(window.record.battle, capture) end
 end
 
-function addon.SnapshotWorldContacts(window, contacts)
+function addon.SnapshotWorldContacts(window, contacts, early)
     if not Valid(window) or not window.record then return end
     local snapshots = {}
     local record = window.record
     local battle, changed = record.battle, false
+    if early ~= false and window.area == area and addon.RecordInterventionRoster then
+        changed = addon.RecordInterventionRoster(battle, window.segment, window.segmentIndex,
+            contacts, early, window.localStart, window.ended, window.localStart and window.localStart - window.began)
+    end
     for _, side in ipairs({ battle.allies, battle.enemies }) do
         for _, player in ipairs(side) do
             local contact = contacts[player.id]
@@ -775,6 +781,15 @@ function addon.WorldMeterContext(window, row)
         for _, player in ipairs(battle.enemies) do anchors[player.id], enemies[player.id] = true, true end
     end
     return window, anchors, faction, enemies
+end
+
+function addon.ReconcileSupersededMeter(window, start, finish, nextStart, row, previousEnd)
+    if not Valid(window) or window.area ~= area or not window.record then return end
+    local record = window.record
+    if record.lastWindow ~= window then return end
+    if addon.RestoreSupersededMeter(record.battle, window.segment, start, finish, nextStart, row, previousEnd) then
+        Save(record, window)
+    end
 end
 
 function addon.RecordWorldMeterParticipant(battle, entry, faction)

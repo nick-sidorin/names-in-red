@@ -154,10 +154,12 @@ function Ledger.Open(saved, diagnostics)
                 if IsSkirmish(battle) then
                     RestoreMeterAggregates(battle)
                     local meterChanged = meterWindows and addon.RestoreMeterSourceTotals(battle, meterWindows, saved.recoveredMeterWindows)
+                    local rosterChanged = meterWindows and addon.RestoreInterventionRoster
+                        and addon.RestoreInterventionRoster(battle, meterWindows)
                     UpdateWorldRoster(id, battle)
                     if addon.RestoreRivalContributionEvidence then addon.RestoreRivalContributionEvidence(battle) end
                     if addon.RefreshPersonalSkirmish then
-                        addon.RefreshPersonalSkirmish(battle, true, meterChanged or (changed and changed[battle]))
+                        addon.RefreshPersonalSkirmish(battle, true, rosterChanged or meterChanged or (changed and changed[battle]))
                     end
                 end
             end
@@ -321,8 +323,17 @@ end
 
 function Ledger.ParticipantLife(battle, cutoff)
     local life = {}
+    local settled = not cutoff and battle.personalOutcome and battle.personalOutcome.lifeCutoff
+    local enemies = {}
+    if settled then
+        for _, rival in ipairs(battle.enemies) do
+            if rival.id then enemies[rival.id] = true end
+        end
+    end
     for _, event in ipairs(battle.events) do
-        if IsLifeEvent(event) and (not cutoff or not Ledger.LaterBattleEvent(event, cutoff)) then
+        local laterRevival = settled and enemies[event.targetID] and event.kind == "revive"
+            and type(event.offset) == "number" and event.offset > settled
+        if IsLifeEvent(event) and not laterRevival and (not cutoff or not Ledger.LaterBattleEvent(event, cutoff)) then
             life[event.targetID] = event
         end
     end

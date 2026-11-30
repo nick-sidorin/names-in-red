@@ -5,6 +5,7 @@ local db
 local deathSequence = 0
 local combatSequence = 0
 local combat, settling, passive, lastCombatEnd
+local earlyContacts = {}
 local limit = 1000
 local plateTokens = {}
 local diagnosticRegistration, diagnosticBuild
@@ -632,8 +633,40 @@ local function CheckOwner(ownerUnit, owner, petUnit, pet)
     end
 end
 
+local function ObserveEarly(unit)
+    if not addon.RecordingPvPOrigin or addon.RecordingPvPOrigin() ~= "world"
+        or Value(InCombatLockdown and InCombatLockdown()) ~= false
+        or ReadIdentity(UnitIsPVP, unit) ~= true then return end
+    local now = Value(GetTime())
+    if not now then return end
+    local guid = ReadIdentity(UnitGUID, unit)
+    if type(guid) ~= "string" or not guid:match("^Player%-.+") then return end
+    for index = #earlyContacts, 1, -1 do
+        local prior = earlyContacts[index]
+        if now - prior.uptime >= 0.2 then break end
+        if prior.guid == guid then return end
+    end
+    local sample = Unit(unit)
+    if sample.guid ~= guid then return end
+    Call(sample, "targetGUID", UnitGUID, unit .. "target")
+    Call(sample, "inCombat", UnitAffectingCombat, unit)
+    Call(sample, "dead", UnitIsDeadOrGhost, unit)
+    Call(sample, "feign", UnitIsFeignDeath, unit)
+    Call(sample, "pvp", UnitIsPVP, unit)
+    Capture(sample, "race", Call(sample, "raceName", UnitRace, unit))
+    Call(sample, "sex", UnitSex, unit)
+    if ReadIdentity(UnitGUID, unit) ~= guid then return end
+    sample.uptime = now
+    if #earlyContacts == 32 then table.remove(earlyContacts, 1) end
+    earlyContacts[#earlyContacts + 1] = sample
+end
+
 local function Observe(unit, reason)
-    if not combat or type(unit) ~= "string" then return end
+    if type(unit) ~= "string" then return end
+    if not combat then
+        if reason ~= "nameplate-removed" and reason ~= "pet" then ObserveEarly(unit) end
+        return
+    end
     local isPlayer = ReadIdentity(UnitIsPlayer, unit)
     local guid, status = ReadIdentity(UnitGUID, unit)
     local oldPlayer, oldPet = combat.playerTokens[unit], combat.petTokens[unit]
@@ -745,6 +778,8 @@ end
 
 function handlers.PLAYER_REGEN_DISABLED()
     passive = nil
+    local previous = settling and { start = settling.startRow, finish = settling.endRow,
+        window = settling.worldWindow, previousEnd = settling.previousEnd }
     local previousPending = settling ~= nil
     settling = nil
     combatSequence = combatSequence + 1
@@ -762,11 +797,14 @@ function handlers.PLAYER_REGEN_DISABLED()
         baseline = baseline, contacts = {}, contactSamples = {}, unresolved = {}, previousPending = previousPending,
         startedAt = row.time, startedUptime = row.uptime, startInstanceType = row.instanceType, previousEnd = lastCombatEnd,
         startInstanceMapID = row.instanceMapID,
+        earlyContacts = earlyContacts,
         auraUpdates = {}, auraSignals = {}, currentUpdates = {},
         petOwners = {}, petSamples = {}, petCount = 0, petChecks = 0, petSignals = {},
         playerTokens = {}, petTokens = {}, contactCount = 0, meterUpdates = {}, meterUpdateCount = 0,
         groupChanges = {}, groupChangeCount = 0, restrictedKills = 0,
+        startRow = row, superseded = previous,
     }
+    earlyContacts = {}
     if addon.NewCombatDiagnostics and addon.RecordingPvPOrigin() then
         combat.primary = addon.NewCombatDiagnostics(row.uptime, row.time, diagnosticBuild, diagnosticRegistration)
         if world then addon.BindCombatDiagnostics(world, combat.primary) end
@@ -920,10 +958,12 @@ function handlers.PLAYER_REGEN_ENABLED()
     CopyGroup(row)
     ObserveCurrent(row, "combat-end")
     local finished = combat
+    finished.endRow = row
     lastCombatEnd = row.uptime
     if addon.WorldCombatWindow then
         finished.worldWindow = addon.WorldCombatWindow(finished.startedUptime)
-        addon.SnapshotWorldContacts(finished.worldWindow, finished.contacts)
+        addon.SnapshotWorldContacts(finished.worldWindow, finished.contacts,
+            not finished.areaChanged and finished.earlyContacts or false)
     end
     if finished.primary then
         if not finished.areaChanged then addon.EndCombatDiagnostics(finished.primary, "combat-end") end
@@ -1032,14 +1072,23 @@ function handlers.PLAYER_REGEN_ENABLED()
             end
             addon.ApplyWorldMeterEvidence(context, additions, faction, row, links, finished.contacts, probe,
                 evidence:ContributionLinks(reached), evidence.localNpcDamage, sourceTotals, outgoing)
-            addon.SnapshotWorldContacts(context, finished.contacts)
+            addon.SnapshotWorldContacts(context, finished.contacts, finished.earlyContacts)
             BeginPassiveMeter(context, row, finished, evidence, reached)
         end
         if context then
+            local hadRecord = context.record ~= nil
             addon.ResolveStagedWorldKills(context, finished.contacts)
+            if not hadRecord and context.record then
+                addon.SnapshotWorldContacts(context, finished.contacts, finished.earlyContacts)
+            end
             if not context.record and not row.status.meterWindow then row.status.meterWindow = "no-linked-pvp" end
         end
         AttachReport()
+        local predecessor = finished.superseded
+        if predecessor and not finished.hadPartyKill and (not context or not context.record) and addon.ReconcileSupersededMeter then
+            addon.ReconcileSupersededMeter(predecessor.window, predecessor.start, predecessor.finish,
+                finished.startRow, row, predecessor.previousEnd)
+        end
     end
     if C_Timer and C_Timer.After then C_Timer.After(0.5, function() ReadMeter(false) end) else ReadMeter(true) end
 end
@@ -1129,12 +1178,12 @@ end
 
 function handlers.UNIT_FLAGS(unit)
     unit = Value(unit)
-    if combat and IsTracked(unit) then Observe(unit, "flags") end
+    if IsTracked(unit) then Observe(unit, "flags") end
 end
 
 function handlers.UNIT_TARGET(unit)
     unit = Value(unit)
-    if combat and IsTracked(unit) then Observe(unit, "unit-target") end
+    if IsTracked(unit) then Observe(unit, "unit-target") end
 end
 
 function handlers.UNIT_PET(unit)
@@ -1195,6 +1244,7 @@ end
 
 local function AreaChanged(event)
     passive, lastCombatEnd = nil, nil
+    earlyContacts = {}
     if combat and combat.primary and not combat.areaChanged then addon.EndCombatDiagnostics(combat.primary, "area-changed") end
     local window = combat or settling
     if window then window.areaChanged = true end
@@ -1209,6 +1259,7 @@ local function CompatibleCombatScope(window)
 end
 
 function handlers.ZONE_CHANGED_NEW_AREA()
+    earlyContacts = {}
     local window = combat or settling
     if (window and not CompatibleCombatScope(window))
         or (passive and not addon.WorldCanObserveMeter(passive.window)) then
@@ -1250,6 +1301,7 @@ function handlers.PARTY_KILL(attacker, victim)
         or guid:match("^Pet%-")) then
         return
     end
+    if combat then combat.hadPartyKill = true end
     if combat and combat.primary and not combat.areaChanged then addon.ObserveCombatPartyKill(combat.primary, attacker, victim) end
     if combat and not guid and not Value(attacker) then
         combat.restrictedKills = combat.restrictedKills + 1
@@ -1372,6 +1424,7 @@ end
 
 function addon.CancelDiagnosticCombat()
     combat, settling, passive, lastCombatEnd = nil, nil, nil, nil
+    earlyContacts = {}
     deathSequence = deathSequence + 1
 end
 

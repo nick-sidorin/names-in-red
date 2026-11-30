@@ -605,6 +605,13 @@ local function BuildIssueReport(db, debugDB, battleID, legacy, budget)
             witness.evidence = "corroborated-targeting"
             write("engagedAlly", witness)
         end
+        each(segment.interventionRoster, function(entry)
+            local witness = Fields(entry, "basis", "focusOffset corpseOffset")
+            witness.ally, witness.opponent, witness.segment = Alias(entry.allyID), Alias(entry.opponentID), index
+            write("interventionRoster", witness)
+        end)
+        local rejected = Reasons(segment.interventionRejected)
+        if next(rejected) then write("interventionRejected", { segment = index, counts = rejected }) end
         local decisions = Reasons(segment.rejectedKills)
         if next(decisions) then
             decisions.segment = index

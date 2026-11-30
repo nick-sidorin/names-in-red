@@ -137,9 +137,25 @@ function DeathEvidence.SingleLife(life, id, phase, victimEpisode)
     return true
 end
 
+-- The local character's death at exit can end a single life. Damage from
+-- that life can still corroborate a close, observed post-exit corpse.
+local function LastLocalLife(life, actor, phase, victim)
+    local localLife = life[actor]
+    local death = localLife and localLife.episode and localLife.episode.kill
+    local event = victim.event
+    local contact = phase.evidence.contacts and phase.evidence.contacts[victim.targetID]
+    return death and #localLife.episodes == 1 and death.segmentIndex == phase.index and Number(death.offset)
+        and math.abs(death.offset - phase.finish) <= 0.05
+        and phase.evidence.endReason == "local-combat-ended" and event.observedDead == true
+        and Number(event.offset) and event.offset > phase.finish and event.offset - phase.finish <= lateEvent
+        and contact and contact.signal == "combat-end" and contact.dead == false
+        and contact.deadStatus == "readable" and contact.inCombat == true
+        and Number(contact.last) and math.abs(phase.start + contact.last - phase.finish) <= 0.05
+end
+
 -- A positive directed link is usable only on a unique death window and
 -- one life of each endpoint. The returned proof remains an aggregate.
-function DeathEvidence.MeterForEpisode(segments, sides, life, episode)
+function DeathEvidence.MeterForEpisode(segments, sides, life, episode, me)
     local phase, reason = DeathWindow(segments, episode, episode.first.offset)
     if not phase then return nil, nil, reason end
     if not DeathEvidence.SingleLife(life, episode.targetID, phase, episode) then
@@ -151,7 +167,8 @@ function DeathEvidence.MeterForEpisode(segments, sides, life, episode)
         if link.targetID == episode.targetID and not link.corroborated
             and DeathEvidence.IsHostileMeterLink(link) and DeathEvidence.Opponents(sides, actor, link.targetID)
             and (not attacks[actor] or (meterDamage[link.category] and not meterDamage[attacks[actor].category]))
-            and DeathEvidence.SingleLife(life, actor, phase) then
+            and (DeathEvidence.SingleLife(life, actor, phase)
+                or (actor == me and meterDamage[link.category] and LastLocalLife(life, actor, phase, episode))) then
             attacks[actor] = link
         end
     end

@@ -163,6 +163,10 @@ used by cards, profile, tooltip and nameplate.
   across retries and reload. A failed recap supplies no lethal attribution.
   Keep the terminal read in its owning combat segment when later samples
   replace skirmish-level assessment.
+  A locally dealt damage aggregate may still belong to the local character's
+  only life when a verified PvP death closes that segment. Require the
+  opponent's readable, alive and in-combat exit snapshot and observed corpse
+  in the existing bounded tail. Preserve independent lethal vetoes.
   Validate the derived timing bounds using the resolved offset. Retain an
   absent runtime field in an anonymized regression from a real save. Keep
   the literal pet finisher, verified owner and other recap attackers
@@ -190,6 +194,13 @@ used by cards, profile, tooltip and nameplate.
   reciprocal damage for the joined pair. Keep this proof out of the
   passive strict-detail baseline. A brief generic ally combat flag
   alone cannot override a witnessed elimination.
+- When a new local window supersedes a pending meter read, reconcile only a
+  verified corpse's own row from the immediately following cumulative Current
+  snapshot. Keep the normal duration and selection gates for every other
+  meter read. Require unique diagnostic ownership, readable GUIDs and names,
+  consistent timing and per-source bounds, and consistent corpse observations
+  before and after the boundary. Never project the successor's NPC rows or receipt
+  timestamp into the earlier fight.
 - Keep a corroborated opponent-to-ally target observation separate from
   the directed damage or support used for credit. Cross-check GUID,
   flag readability and same-window combat. An observed, non-feigning corpse
@@ -227,6 +238,10 @@ used by cards, profile, tooltip and nameplate.
   scope and matched evidence across ordinary map/zone borders, and test those
   borders separately from loading, instance or match abandonment. Preserve
   old regressions and test reload and life-episode deduplication when relevant.
+  Resolve verified elimination at a living local exit when the later life
+  evidence belongs outside the fight. Keep original observations, and
+  preserve a real return or ambiguous continuation when later hostile
+  activity contradicts that ending.
 - Hold quiet finalization only for one already opened successor with a
   verified pursuit across the gap. Resolve it with hostility tied to the
   same pair and successor window. Bound the hold from capture and stop
@@ -266,6 +281,12 @@ used by cards, profile, tooltip and nameplate.
   profile, nameplate and unit tooltip while retaining manual provenance.
   Treat the displayed roster warning as a projection of roster evidence
   independent of the evaluator's duel-specific `rosterComplete` flag.
+
+- Keep pre-engagement observations bounded and scoped to the current area.
+  Apply them only after verified local participation. Keep roster witnesses
+  and directly sampled corpse states independent of PvP death attribution,
+  contribution and reward evidence. Preserve accepted witnesses across
+  diagnostic pruning.
 
 - Let the native GameTooltip wrap and size authored stat text. Set its wrap
   argument on the primary text and appended history lines. Preserve the
