@@ -2553,3 +2553,13 @@ PvP contribution or an independently linked local action. Repeated
 offline loads, including a load after removing diagnostic rows, preserved
 the recovered cards and rewards. Current-window behavior and the complete
 and compact card displays still need an in-client smoke test.
+
+Review reproduced a two-segment elimination without paired ending samples.
+The pre-reconciliation code returned Victory, but restricting every death
+to the final segment returned Unknown. The verified living exit now closes
+the whole connected record using each opponent's latest life episode at
+that exit. Earlier confirmed deaths in the record count when those
+opponents remain dead. A revival by the exit supersedes the prior death
+unless the opponent dies again. The regression also checks separate
+records, a pending continuation and late revival with and without renewed
+hostility. Version 6 projections are recalculated on load.

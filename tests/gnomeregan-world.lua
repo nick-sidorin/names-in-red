@@ -1434,7 +1434,7 @@ if not arg[1] or arg[1] == "legacy-pet-recap" then
     local journal, fight, log, rawDeath = LegacyRecap()
     assert(fight.personalOutcome.version == 3)
     addon.Ledger.Open(journal) -- migration can first see an archive without its diagnostics
-    assert(fight.personalOutcome.version == 6 and addon.Ledger.JournalOutcome(fight) == "unknown")
+    assert(fight.personalOutcome.version == 7 and addon.Ledger.JournalOutcome(fight) == "unknown")
     local function Losses(rival)
         local wins, losses = addon.Ledger.RivalContributionScore(journal, rival)
         assert(wins == 0)
@@ -1501,7 +1501,7 @@ if not arg[1] or arg[1] == "world16-original" then
     assert(not battle.rewards and #segment.combatAggregates == 6)
 
     assert(ledger.Open(journal) == journal)
-    assert(battle.personalOutcome ~= old and battle.personalOutcome.version == 6)
+    assert(battle.personalOutcome ~= old and battle.personalOutcome.version == 7)
     assert(ledger.JournalOutcome(battle) == "loss")
     local warm = ledger.SkirmishContributionEvidence(journal, id, battle)
     assert(warm.credits[1].evidence.kind == "meter")
@@ -1587,7 +1587,7 @@ if not arg[1] or arg[1] == "world-join-history" then
         assert(totals[fight.allies[1].id] == expected[number][1] and totals[participant.id] == expected[number][2])
         if fromOriginal then
             assert(fight.events[1] == retained[number][1] and fight.rewards == retained[number][2])
-            assert(fight.personalOutcome.version == 6)
+            assert(fight.personalOutcome.version == 7)
         end
     end
     for number = 19, 21 do Verify(saved, number, true) end

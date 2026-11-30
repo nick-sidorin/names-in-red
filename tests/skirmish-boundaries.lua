@@ -17,6 +17,70 @@ local function Battle()
     return battle, segment, { version = 1, rivals = {}, skirmishes = { ["world:1"] = battle } }
 end
 
+local function LinkedFight()
+    local battle, first, db = Battle()
+    battle.enemies[2] = { id = second, rivalID = second }
+    local last = { offset = 15, duration = 8, endReason = "local-combat-ended", outgoingLocalSurvivor = true,
+        continuation = "observed-combat-gap" }
+    battle.observation.segments = { first, last }
+    battle.events = {
+        { kind = "kill", targetID = enemy, actorID = me, offset = 6, segmentIndex = 1 },
+        { kind = "kill", targetID = second, actorID = me, offset = 20, segmentIndex = 2 },
+    }
+    return battle, last, db
+end
+
+do
+    local battle = LinkedFight()
+    local result = addon.EvaluatePersonalSkirmish(battle)
+    assert(result.outcome == "win", "connected elimination returned " .. tostring(result.outcome))
+    assert(result.reason == "enemy-elimination" and result.casualties.enemy == 2)
+end
+
+-- Further life evidence must agree with the final exit across both segments.
+for _, case in ipairs({ "reload", "revived-during-gap", "killed-again", "later-unlinked-revival",
+    "later-linked-action", "awaiting-continuation", "other-record" }) do
+    local battle, last, db = LinkedFight()
+    local expected = "unknown"
+    if case == "reload" then
+        battle.personalOutcome = { version = 6, lifecycle = "finalized", outcome = "unknown" }
+        expected = "win"
+    elseif case == "revived-during-gap" or case == "killed-again" then
+        table.insert(battle.events, 2, { kind = "revive", targetID = enemy, offset = 14 })
+        if case == "killed-again" then
+            battle.events[4] = { kind = "kill", targetID = enemy, actorID = me, offset = 21, segmentIndex = 2 }
+            expected = "win"
+        end
+    elseif case == "later-unlinked-revival" or case == "later-linked-action" then
+        battle.events[3] = { kind = "revive", targetID = enemy, offset = 24 }
+        if case == "later-unlinked-revival" then
+            expected = "win"
+        else
+            battle.observation.assessment.lastAction = { actorID = enemy, targetID = me, offset = 25 }
+        end
+    elseif case == "other-record" then
+        local earlier = Battle()
+        earlier.startedAt, earlier.time = 1050, 1050
+        earlier.events[1] = table.remove(battle.events, 1)
+        db.skirmishes["world:2"] = earlier
+    else
+        battle.observation.participation.state = "awaiting"
+        local result = addon.EvaluatePersonalSkirmish(battle)
+        assert(result.lifecycle == "awaiting" and not result.outcome)
+    end
+    if case ~= "awaiting-continuation" then
+        for _ = 1, 2 do
+            ledger.Open(db)
+            assert(ledger.JournalOutcome(battle) == expected, case)
+            if case == "killed-again" then assert(battle.personalOutcome.casualties.enemy == 3) end
+            if case == "later-unlinked-revival" then
+                assert(battle.personalOutcome.lifeCutoff == last.offset + last.duration)
+                assert(ledger.ParticipantLife(battle)[enemy].kind == "kill")
+            end
+        end
+    end
+end
+
 local function CheckScore(battle, expectedWin, expectedLoss, expectedKills, expectedDeaths)
     local db = { version = 1, rivals = {}, skirmishes = { ["world:1"] = battle } }
     local summary = assert(ledger.RivalSkirmishes(db, enemy)[1])

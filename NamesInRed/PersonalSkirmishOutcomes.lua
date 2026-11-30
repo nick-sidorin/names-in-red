@@ -1,7 +1,7 @@
 local _, addon = ...
 local Ledger = addon.Ledger
 local DeathEvidence = addon.SkirmishDeathEvidence
-local version = 6
+local version = 7
 local deathLinkAge = DeathEvidence.timedActionAge
 
 local function LastSegment(observation)
@@ -251,12 +251,14 @@ local function ExitElimination(battle, analysis, assessment)
         and math.abs(phase.start + contact.last - finish) <= 0.05
     if not segment.outgoingLocalSurvivor and (segment.endReason ~= "local-combat-ended"
         or not (segment.localExitAlive or readExit)) then return end
+    -- The last segment supplies the exit. Opponents' latest life episodes
+    -- belong to the whole connected record and can begin in earlier segments.
     local firstRevival
     for _, rival in ipairs(battle.enemies) do
         local state = analysis.life[rival.id]
         local episode = state and state.episodes and state.episodes[#state.episodes]
         local death, revival = episode and episode.pvpDeath, episode and episode.revival
-        if not death or not DeathEvidence.IsNumber(death.offset) or death.offset < phase.start or death.offset > finish then return end
+        if not death or not DeathEvidence.IsNumber(death.offset) or death.offset > finish then return end
         if revival then
             if not DeathEvidence.IsNumber(revival.offset) or revival.offset <= finish then return end
             firstRevival = math.min(firstRevival or revival.offset, revival.offset)
