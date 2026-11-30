@@ -778,6 +778,8 @@ end
 
 function handlers.PLAYER_REGEN_DISABLED()
     passive = nil
+    local previous = settling and { start = settling.startRow, finish = settling.endRow,
+        window = settling.worldWindow, previousEnd = settling.previousEnd }
     local previousPending = settling ~= nil
     settling = nil
     combatSequence = combatSequence + 1
@@ -800,6 +802,7 @@ function handlers.PLAYER_REGEN_DISABLED()
         petOwners = {}, petSamples = {}, petCount = 0, petChecks = 0, petSignals = {},
         playerTokens = {}, petTokens = {}, contactCount = 0, meterUpdates = {}, meterUpdateCount = 0,
         groupChanges = {}, groupChangeCount = 0, restrictedKills = 0,
+        startRow = row, superseded = previous,
     }
     earlyContacts = {}
     if addon.NewCombatDiagnostics and addon.RecordingPvPOrigin() then
@@ -955,6 +958,7 @@ function handlers.PLAYER_REGEN_ENABLED()
     CopyGroup(row)
     ObserveCurrent(row, "combat-end")
     local finished = combat
+    finished.endRow = row
     lastCombatEnd = row.uptime
     if addon.WorldCombatWindow then
         finished.worldWindow = addon.WorldCombatWindow(finished.startedUptime)
@@ -1080,6 +1084,11 @@ function handlers.PLAYER_REGEN_ENABLED()
             if not context.record and not row.status.meterWindow then row.status.meterWindow = "no-linked-pvp" end
         end
         AttachReport()
+        local predecessor = finished.superseded
+        if predecessor and not finished.hadPartyKill and (not context or not context.record) and addon.ReconcileSupersededMeter then
+            addon.ReconcileSupersededMeter(predecessor.window, predecessor.start, predecessor.finish,
+                finished.startRow, row, predecessor.previousEnd)
+        end
     end
     if C_Timer and C_Timer.After then C_Timer.After(0.5, function() ReadMeter(false) end) else ReadMeter(true) end
 end
@@ -1292,6 +1301,7 @@ function handlers.PARTY_KILL(attacker, victim)
         or guid:match("^Pet%-")) then
         return
     end
+    if combat then combat.hadPartyKill = true end
     if combat and combat.primary and not combat.areaChanged then addon.ObserveCombatPartyKill(combat.primary, attacker, victim) end
     if combat and not guid and not Value(attacker) then
         combat.restrictedKills = combat.restrictedKills + 1

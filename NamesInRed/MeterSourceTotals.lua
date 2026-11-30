@@ -25,41 +25,54 @@ local function PlayerTotal(source)
         and type(source.sourceGUID) == "string" and source.sourceGUID:match("^Player%-.+")
 end
 
+local function DamageSourceTotals(done)
+    if not CompleteSources(done) then return end
+    local totals, sum = {}, 0
+    for _, source in ipairs(done.sources) do
+        if not PlayerTotal(source) or totals[source.sourceGUID] then return end
+        totals[source.sourceGUID] = source.totalAmount
+        sum = sum + source.totalAmount
+    end
+    if sum == done.totalAmount then return totals end
+end
+
+local function NoSpellAttackers(evidence, source, outgoing)
+    if not PlayerTotal(source) or not ReadableFields(source, "spells")
+        or type(source.spells) ~= "table" or #source.spells ~= source.spellCount then return end
+    local amounts, sum = {}, 0
+    for _, spell in ipairs(source.spells) do
+        local detail = spell.target
+        if not ReadableFields(spell, "row", "spellID", "totalAmount", "creatureName")
+            or spell.spellID ~= 0 or spell.creatureName ~= "" or not Positive(spell.totalAmount)
+            or spell.targetCount ~= 1 or spell.detailStatus ~= "readable"
+            or not ReadableFields(detail, "row", "unitName", "unitClassFilename", "amount", "isMob", "isPet")
+            or detail.unitClassFilename ~= "" or detail.amount ~= 0 or detail.isMob ~= false or detail.isPet ~= false then return end
+        local attacker = evidence.fullNames[detail.unitName]
+        local id = attacker and attacker.guid
+        if not id or attacker.player.faction ~= evidence.faction or not outgoing[id] or amounts[id] then return end
+        amounts[id] = spell.totalAmount
+        sum = sum + spell.totalAmount
+    end
+    if sum == source.totalAmount then return amounts end
+end
+
 -- Forever's EnemyDamageTaken can report a whole contribution as a native
 -- no-spell row. Validate the complete matrix against the GUID-keyed DamageDone
 -- view of the same selection before using any of its name-only endpoints.
 local function MatchedDamageTotals(evidence, done, taken)
-    if not CompleteSources(done) or not CompleteSources(taken) or done.duration ~= taken.duration
+    local outgoing = DamageSourceTotals(done)
+    if not outgoing or not CompleteSources(taken) or done.duration ~= taken.duration
         or done.totalAmount ~= taken.totalAmount then return end
-    local outgoing, byVictim, namedDamage = {}, {}, {}
-    local total, received = 0, 0
-    for _, source in ipairs(done.sources) do
-        if not PlayerTotal(source) or outgoing[source.sourceGUID] then return end
-        outgoing[source.sourceGUID] = source.totalAmount
-        total = total + source.totalAmount
-    end
-    if total ~= done.totalAmount then return end
+    local byVictim, namedDamage, received = {}, {}, 0
     for _, source in ipairs(taken.sources) do
-        if not PlayerTotal(source) or byVictim[source.sourceGUID] or not ReadableFields(source, "spells")
-            or type(source.spells) ~= "table" or #source.spells ~= source.spellCount then return end
-        local attackerAmounts, sum = {}, 0
-        for _, spell in ipairs(source.spells) do
-            local detail = spell.target
-            if not ReadableFields(spell, "row", "spellID", "totalAmount", "creatureName")
-                or spell.spellID ~= 0 or spell.creatureName ~= "" or not Positive(spell.totalAmount)
-                or spell.targetCount ~= 1 or spell.detailStatus ~= "readable"
-                or not ReadableFields(detail, "row", "unitName", "unitClassFilename", "amount", "isMob", "isPet")
-                or detail.unitClassFilename ~= "" or detail.amount ~= 0 or detail.isMob ~= false or detail.isPet ~= false then return end
-            local attacker = evidence.fullNames[detail.unitName]
-            local id = attacker and attacker.guid
-            if not id or attacker.player.faction ~= evidence.faction or not outgoing[id] or attackerAmounts[id] then return end
-            attackerAmounts[id] = spell.totalAmount
-            namedDamage[id] = (namedDamage[id] or 0) + spell.totalAmount
-            sum = sum + spell.totalAmount
+        if byVictim[source.sourceGUID] then return end
+        local amounts = NoSpellAttackers(evidence, source, outgoing)
+        if not amounts then return end
+        for id, amount in pairs(amounts) do
+            namedDamage[id] = (namedDamage[id] or 0) + amount
         end
-        if sum ~= source.totalAmount then return end
-        byVictim[source.sourceGUID] = attackerAmounts
-        received = received + sum
+        byVictim[source.sourceGUID] = amounts
+        received = received + source.totalAmount
     end
     if received ~= taken.totalAmount then return end
     for id, amount in pairs(outgoing) do
@@ -393,6 +406,106 @@ function addon.IndexMeterSourceTotalWindows(diagnostics, skirmishes)
     return windows
 end
 
+local function SameOpenWorldRead(row, anchor)
+    return row and row.session == anchor.session and row.instanceType == "none" and row.zone == anchor.zone
+        and row.player and row.player.guid == anchor.player.guid and row.player.faction == anchor.player.faction
+        and Number(row.uptime) and not row.areaChanged and not row.meterReset
+end
+
+local function StillObservedDead(contact, id, first, last)
+    local function Corpse(sample)
+        return sample and sample.guid == id and Number(sample.uptime) and sample.uptime >= first and sample.uptime <= last
+            and sample.isPlayer == true and sample.opponent == true and sample.dead == true and sample.feign == false
+            and ReadableFields(sample, "guid", "isPlayer", "opponent", "dead", "feign")
+    end
+    if not contact or contact.changeOverflow or not Corpse(contact.initial) or not Corpse(contact.latest) then return end
+    for _, sample in ipairs(contact.changes or {}) do if not Corpse(sample) then return end end
+    return true
+end
+
+-- Read just one dead player's row from Current. The successor's NPC rows
+-- may be incomplete or span several targets. They cannot establish PvP.
+function addon.RestoreSupersededMeter(battle, segment, start, finish, nextStart, row, previousEnd)
+    local report = segment.reportMeter
+    local me, rival = battle.allies[1], battle.enemies[1]
+    if segment.meter or not report or report.status ~= "interrupted" or segment.endReason ~= "local-combat-ended"
+        or not me or not me.isSelf or #battle.enemies ~= 1 or not start or not finish or not nextStart or not row
+        or not start.player or start.player.guid ~= me.id or not Number(previousEnd)
+        or (start.player.faction ~= "Alliance" and start.player.faction ~= "Horde")
+        or not SameOpenWorldRead(start, start) or not SameOpenWorldRead(finish, start)
+        or not SameOpenWorldRead(nextStart, start) or not SameOpenWorldRead(row, start)
+        or start.zone ~= battle.zone or not Number(start.combatSequence)
+        or start.combatSequence ~= finish.combatSequence or nextStart.combatSequence ~= start.combatSequence + 1
+        or row.combatSequence ~= nextStart.combatSequence or report.session ~= finish.session
+        or report.combatSequence ~= finish.combatSequence or report.uptime ~= finish.uptime or report.time ~= finish.time
+        or start.time ~= (segment.localCombatAt or segment.startedAt) or finish.time ~= segment.endedAt
+        or not finish.status or finish.status.meter ~= "interrupted" or finish.status.meterInterruption ~= "superseded"
+        or not row.status or row.status.meter ~= "sampled" or row.status.meterWindow ~= "previous-window-pending"
+        or row.meterSelection ~= "current-fallback" or row.meterSessionID
+        or not ReadableFields(start, "availableSessions") or not ReadableFields(nextStart, "availableSessions")
+        or not ReadableFields(row, "availableSessions") or type(row.newMeterSessionIDs) ~= "table"
+        or #row.newMeterSessionIDs ~= 0 or row.uptime <= nextStart.uptime or nextStart.uptime < finish.uptime
+        or type(finish.contacts) ~= "table" or type(row.contacts) ~= "table" then return end
+    local phase
+    for _, span in ipairs(addon.SkirmishDeathEvidence.Segments(battle)) do
+        if span.evidence == segment then phase = span; break end
+    end
+    if not phase or not phase.finish then return end
+    local localStartDelta = segment.duration - (finish.uptime - start.uptime)
+    -- An aura can open the journal segment just before the native combat
+    -- event. Its local-combat stamp still has to match the owning row.
+    if math.abs(localStartDelta) > 0.05
+        and (segment.startReason ~= "harmful-aura" or not segment.localCombatAt
+            or localStartDelta < 0 or localStartDelta > 0.5) then return end
+    local death = addon.Ledger.LatestParticipantLife(battle, rival.id)
+    if not death or death.kind ~= "kill" or death.actorID ~= me.id or death.segmentIndex ~= phase.index
+        or not Number(death.offset) or death.offset < phase.start + localStartDelta or death.offset > phase.finish then return end
+    local evidence = addon.NewMeterParticipantEvidence(finish.contacts, {}, start.player.faction, me.id)
+    local victim, contact = evidence.player[rival.id], finish.contacts[rival.id]
+    local corpse = victim and victim.player.faction ~= evidence.faction
+        and ReadableFields(victim.player, "isPlayer", "opponent", "faction", "name", "surname", "class")
+        and ObservedCorpse(contact, rival.id, finish.uptime - (phase.finish - death.offset), finish.uptime)
+    if not corpse or not StillObservedDead(row.contacts[rival.id], rival.id, nextStart.uptime, row.uptime) then return end
+    local done, taken
+    if row.meter then done, taken = row.meter.DamageDone, row.meter.EnemyDamageTaken end
+    local totals = DamageSourceTotals(done)
+    if not totals or not CompleteSources(taken) or taken.duration ~= done.duration
+        or math.abs(row.uptime - taken.duration - start.uptime) > 2 or row.uptime - taken.duration <= previousEnd + 2
+        or not row.meterUpdates or not PairedUpdate(row.meterUpdates["0:" .. savedDamageDone], 0, nextStart.uptime, row.uptime)
+        or not PairedUpdate(row.meterUpdates["0:" .. savedEnemyTaken], 0, nextStart.uptime, row.uptime) then return end
+    local selected
+    for _, source in ipairs(taken.sources) do
+        if not ReadableFields(source, "row", "name") then return end
+        if source.sourceGUID == rival.id then
+            if selected or source.name ~= victim.name or source.classFilename ~= victim.player.class
+                or not ReadableFields(source, "classFilename") then return end
+            selected = source
+        elseif source.name == victim.name or (source.status.sourceGUID ~= "readable"
+            and not ReadableFields(source, "sourceCreatureID")) then return end
+    end
+    local amounts = selected and NoSpellAttackers(evidence, selected, totals)
+    if not amounts or not amounts[me.id] or selected.totalAmount > taken.totalAmount then return end
+    local links = {}
+    for id, amount in pairs(amounts) do
+        local attacker = evidence.player[id]
+        if not attacker or amount > totals[id] or attacker.player.opponent ~= false
+            or not ReadableFields(attacker.player, "guid", "isPlayer", "opponent", "faction", "name", "surname")
+            or not SeenDuring(evidence.contacts[id], start.uptime, corpse.uptime) then return end
+        links[#links + 1] = { attacker = attacker, victim = victim, amount = amount }
+    end
+    table.sort(links, function(a, b) return a.attacker.guid < b.attacker.guid end)
+    segment.meter = { scope = "aggregate", selection = "superseded-victim" }
+    addon.RecordMeterSourceTotals(segment, links, phase.links)
+    local present = {}
+    for _, ally in ipairs(battle.allies) do
+        if ally.id then present[ally.id] = true end
+    end
+    for _, link in ipairs(links) do
+        if not present[link.attacker.guid] then addon.RecordWorldMeterParticipant(battle, link.attacker, evidence.faction) end
+    end
+    return true
+end
+
 function addon.RestoreInterventionRoster(battle, windows)
     if battle.origin == "battleground" or battle.manual then return end
     local localPlayer = battle.allies[1]
@@ -604,6 +717,17 @@ function addon.RestoreMeterSourceTotals(battle, windows, recovered)
     local changed
     for _, phase in ipairs(addon.SkirmishDeathEvidence.Segments(battle)) do
         local segment = phase.evidence
+        local report = segment.reportMeter
+        local session = report and windows[report.session]
+        local window = session and session[report.combatSequence]
+        local successor = window and session[report.combatSequence + 1]
+        if window and window.owner == segment and successor and successor.owner == nil and not successor.hadKill
+            and successor.previous == window.finish and window.previous and window.start
+            and window.previous.combatSequence == report.combatSequence - 1
+            and session[window.previous.combatSequence].finish == window.previous
+            and window.start.player and SameOpenWorldRead(window.previous, window.start)
+            and addon.RestoreSupersededMeter(battle, segment, window.start, window.finish,
+                successor.start, successor.finish, window.previous.uptime) then changed = true end
         local row, start, previousEnd, window = MatchLegacyMeterWindow(battle, segment, phase, windows, me)
         local faction = row and row.player.faction
         if faction == "Alliance" or faction == "Horde" then

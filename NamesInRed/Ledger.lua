@@ -323,8 +323,17 @@ end
 
 function Ledger.ParticipantLife(battle, cutoff)
     local life = {}
+    local settled = not cutoff and battle.personalOutcome and battle.personalOutcome.lifeCutoff
+    local enemies = {}
+    if settled then
+        for _, rival in ipairs(battle.enemies) do
+            if rival.id then enemies[rival.id] = true end
+        end
+    end
     for _, event in ipairs(battle.events) do
-        if IsLifeEvent(event) and (not cutoff or not Ledger.LaterBattleEvent(event, cutoff)) then
+        local laterRevival = settled and enemies[event.targetID] and event.kind == "revive"
+            and type(event.offset) == "number" and event.offset > settled
+        if IsLifeEvent(event) and not laterRevival and (not cutoff or not Ledger.LaterBattleEvent(event, cutoff)) then
             life[event.targetID] = event
         end
     end

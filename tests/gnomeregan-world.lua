@@ -1434,7 +1434,7 @@ if not arg[1] or arg[1] == "legacy-pet-recap" then
     local journal, fight, log, rawDeath = LegacyRecap()
     assert(fight.personalOutcome.version == 3)
     addon.Ledger.Open(journal) -- migration can first see an archive without its diagnostics
-    assert(fight.personalOutcome.version == 5 and addon.Ledger.JournalOutcome(fight) == "unknown")
+    assert(fight.personalOutcome.version == 6 and addon.Ledger.JournalOutcome(fight) == "unknown")
     local function Losses(rival)
         local wins, losses = addon.Ledger.RivalContributionScore(journal, rival)
         assert(wins == 0)
@@ -1501,7 +1501,7 @@ if not arg[1] or arg[1] == "world16-original" then
     assert(not battle.rewards and #segment.combatAggregates == 6)
 
     assert(ledger.Open(journal) == journal)
-    assert(battle.personalOutcome ~= old and battle.personalOutcome.version == 5)
+    assert(battle.personalOutcome ~= old and battle.personalOutcome.version == 6)
     assert(ledger.JournalOutcome(battle) == "loss")
     local warm = ledger.SkirmishContributionEvidence(journal, id, battle)
     assert(warm.credits[1].evidence.kind == "meter")
@@ -1587,7 +1587,7 @@ if not arg[1] or arg[1] == "world-join-history" then
         assert(totals[fight.allies[1].id] == expected[number][1] and totals[participant.id] == expected[number][2])
         if fromOriginal then
             assert(fight.events[1] == retained[number][1] and fight.rewards == retained[number][2])
-            assert(fight.personalOutcome.version == 5)
+            assert(fight.personalOutcome.version == 6)
         end
     end
     for number = 19, 21 do Verify(saved, number, true) end
@@ -2288,4 +2288,65 @@ if not arg[1] or arg[1] == "intervention" then
         units.targettarget, first.active, friend.active = nil, nil, nil
     end
     print("Event-driven pre-combat evidence survives the ally leaving and requires local participation")
+end
+
+if not arg[1] or arg[1] == "superseded-meter" then
+    Reset()
+    local oldAPI, oldName = C_DamageMeter, UnitName
+    function UnitName(unit) return oldName(unit), "" end
+
+    Begin()
+    Advance(3)
+    End()
+    Advance(7)
+    units.target = first
+    Begin()
+    Advance(6)
+    Kill(me, first)
+    Fire("UNIT_FLAGS", "target")
+    HK()
+    Chat(3, 51001)
+    Advance(6)
+    End()
+    Advance(0.2)
+    Begin() -- Interrupt the pending PvP read.
+    local sourcesDone = { { sourceGUID = me, totalAmount = 500 }, { sourceGUID = ally, totalAmount = 300 } }
+    local sourcesTaken = {
+        { sourceGUID = one, name = first.name, classFilename = first.class, totalAmount = 300 },
+        { sourceCreatureID = 22, name = "Fixture NPC", totalAmount = 450 },
+    }
+    local function NoSpell(name, amount)
+        return { spellID = 0, creatureName = "", totalAmount = amount, combatSpellDetails = {
+            unitName = name, unitClassFilename = "", amount = 0, isPet = false, isMob = false,
+        } }
+    end
+    C_DamageMeter = {
+        GetAvailableCombatSessions = oldAPI.GetAvailableCombatSessions,
+        GetCombatSessionFromType = function(_, category)
+            local outgoing, taken = category == 0, category == 10
+            return { combatSources = outgoing and sourcesDone or taken and sourcesTaken or {},
+                durationSeconds = 38, totalAmount = outgoing and 800 or taken and 750 or 0 }
+        end,
+        GetCombatSessionSourceFromType = function(_, category, guid)
+            if category == 10 and guid == one then
+                return { combatSpells = { NoSpell(localPlayer.name, 200), NoSpell(friend.name, 100) } }
+            end
+            return { combatSpells = {} }
+        end,
+    }
+    Advance(1)
+    Update(0, 10)
+    Advance(24.8)
+    End()
+    Advance(2)
+    local db, ledger = addon.db, addon.Ledger
+    local battle = assert(db.skirmishes["world:1"])
+    local segment = battle.observation.segments[1]
+    assert(#battle.allies == 2 and battle.allies[2].id == ally and #battle.events == 1 and not db.skirmishes["world:2"])
+    assert(segment.meter.selection == "superseded-victim" and #segment.combatAggregates == 2)
+    assert(ledger.JournalOutcome(battle) == "win")
+    local kills, honor = ledger.SkirmishRewards(battle)
+    assert(kills == 1 and honor == 3)
+    C_DamageMeter, UnitName = oldAPI, oldName
+    print("Live superseded Damage Meter read reconciles only the preceding PvP victim")
 end

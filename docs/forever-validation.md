@@ -2503,3 +2503,53 @@ memory. The live-event mock covers a departing ally and a witnessed fight
 without local participation. Repeat those checks in Forever, then confirm
 a 2×3 intervention with mixed PvE, an allied casualty and a later opponent
 with zero personal credit. [Forever unit events and identity APIs](https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua)
+
+### Late November world PvP replay
+
+A private Forever 2.0.1 archive retained 14 world cards and their owning
+combat windows. The initial connected-intervention preview restored one
+early ally from reciprocal combat focus and retained the observed non-feign
+death. It did not establish a PvP cause or a finishing blow for that death.
+The records and real identities are omitted here. The regression cases
+model the retained window pairs, flags and amounts with synthetic identities
+and test amounts.
+
+Three additional findings reproduced on the initial preview:
+
+- A hostile player died to a confirmed local kill just before a living
+  combat exit. A PvE window started before the original meter and paired
+  ending reads completed. The durable exit can settle the elimination
+  independently. The successor's Current selection had paired updates and
+  a duration consistent with both windows, with no overlap into the
+  preceding combat. It contained the previous opponent's GUID-keyed row
+  alongside NPC totals. The opponent was non-feigning and dead at the end
+  of the PvP episode and in every retained successor observation. The
+  predecessor's unique readable contacts resolved the no-spell names,
+  each amount fit its Current DamageDone source total, and the pair amounts
+  fully reconciled the victim's row. Only those amounts were promoted.
+  Forever's native Current totals need not form a complete matrix across
+  categories in a mixed window, so this path does not promote other rows
+  or weaken the normal scope gates.
+- An actorless PvP-linked death preceded a verified living combat exit.
+  A passive meter increase was read before a late out-of-combat revival,
+  which then replaced the ending life state. The earlier elimination now
+  settles the card at its combat exit, with the original revival retained as
+  evidence. Neither a witnessed hostile return nor a conflicting post-revival
+  meter receipt qualifies for that preservation. A separately linked short
+  engagement with the same player stays a separate Draw.
+- A local lethal recap coincided with combat exit. A second opponent was
+  still fighting and alive at that exit, then appeared as an observed corpse
+  within the existing late-event grace. The local character's directed
+  damage was already qualified in the closing segment. The actor life
+  gate had rejected it merely because that life ended at exit. With the
+  exact terminal life and target contact checked, the late PvP death earns
+  one rival win without a presumed finisher or a change to the terminal
+  personal Defeat.
+
+The preview keeps the other 10 cards' projected composition, outcome,
+casualty indicators, per-opponent scores, direct kills/deaths and rewards.
+The suspected extra ally and two unowned early windows lacked transferable
+PvP contribution or an independently linked local action. Repeated
+offline loads, including a load after removing diagnostic rows, preserved
+the recovered cards and rewards. Current-window behavior and the complete
+and compact card displays still need an in-client smoke test.

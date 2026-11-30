@@ -1,7 +1,7 @@
 local _, addon = ...
 local Ledger = addon.Ledger
 local DeathEvidence = addon.SkirmishDeathEvidence
-local version = 5
+local version = 6
 local deathLinkAge = DeathEvidence.timedActionAge
 
 local function LastSegment(observation)
@@ -139,7 +139,7 @@ local function ConfirmDeaths(observation, segments, sides, life, episodes, me)
         local id, event = episode.targetID, episode.event
         if event then
             episode.meterPhase, episode.meterAttacks, episode.meterRejection, episode.rejectedSegment =
-                DeathEvidence.MeterForEpisode(segments, sides, life, episode)
+                DeathEvidence.MeterForEpisode(segments, sides, life, episode, me)
             if episode.kill then
                 episode.pvpDeath, episode.qualification = episode.witnessedDeath or episode.kill, "finishing-blow"
             elseif episode.nonPvPLethal then
@@ -240,6 +240,47 @@ local function TerminalEvidence(battle, segment, first, last, lastAction, life, 
     end
 end
 
+local function ExitElimination(battle, analysis, assessment)
+    local phase = analysis.segments[#analysis.segments]
+    local finish = phase and phase.finish
+    if not finish or #battle.enemies == 0 or (analysis.lastAction and analysis.lastAction > finish) then return end
+    local segment = phase.evidence
+    local contact = segment.contacts and segment.contacts[analysis.me]
+    local readExit = contact and contact.signal == "combat-end" and contact.deadStatus == "readable"
+        and contact.dead == false and contact.inCombat == false and DeathEvidence.IsNumber(contact.last)
+        and math.abs(phase.start + contact.last - finish) <= 0.05
+    if not segment.outgoingLocalSurvivor and (segment.endReason ~= "local-combat-ended"
+        or not (segment.localExitAlive or readExit)) then return end
+    local firstRevival
+    for _, rival in ipairs(battle.enemies) do
+        local state = analysis.life[rival.id]
+        local episode = state and state.episodes and state.episodes[#state.episodes]
+        local death, revival = episode and episode.pvpDeath, episode and episode.revival
+        if not death or not DeathEvidence.IsNumber(death.offset) or death.offset < phase.start or death.offset > finish then return end
+        if revival then
+            if not DeathEvidence.IsNumber(revival.offset) or revival.offset <= finish then return end
+            firstRevival = math.min(firstRevival or revival.offset, revival.offset)
+        end
+    end
+    if firstRevival then
+        local function ActiveRival(sample)
+            if not sample or not DeathEvidence.IsNumber(sample.offset) or sample.offset < firstRevival then return end
+            for id, unit in pairs(sample.units or {}) do
+                if analysis.sides[id] == "enemy" and unit.dead == false and unit.combat == true then return true end
+            end
+        end
+        if ActiveRival(analysis.first) or ActiveRival(analysis.last) or ActiveRival(analysis.lateFirst)
+            or ActiveRival(analysis.lateLast) or ActiveRival(assessment.first) or ActiveRival(assessment.last) then return end
+    end
+    -- A late aggregate receipt before the observed revival can describe the
+    -- old life. Receipts after revival leave the boundary ambiguous.
+    local pair = assessment.meterPair
+    if pair and DeathEvidence.Opponents(analysis.sides, pair.actorID, pair.targetID)
+        and DeathEvidence.IsNumber(assessment.lastMeterActivity)
+        and assessment.lastMeterActivity >= (firstRevival or finish) and assessment.lastMeterActivity > finish then return end
+    return true, firstRevival and finish
+end
+
 -- Operates on saved records and plain evidence. No client state or clock reads.
 function addon.EvaluatePersonalSkirmish(battle)
     local observation = battle.observation
@@ -280,6 +321,10 @@ function addon.EvaluatePersonalSkirmish(battle)
     end
     if #battle.enemies == 0 and not personalDeath then return result end
     local unreturned = personalDeath and me
+    local exitWin, lifeCutoff
+    if not unreturned and not (localLife and localLife.dead) then
+        exitWin, lifeCutoff = ExitElimination(battle, analysis, assessment)
+    end
     local outcome, ending, active = TerminalEvidence(battle, segment, lateFirst, lateLast, lastAction, life, unreturned)
     if not ending and active ~= true then
         -- A short burst of ally combat can be unrelated to an eliminated
@@ -294,24 +339,17 @@ function addon.EvaluatePersonalSkirmish(battle)
         local earlier, observed = TerminalEvidence(battle, segment, first, last, cutoff, life, unreturned)
         if not active or observed == "enemy-elimination" then outcome, ending = earlier, observed end
     end
-    -- A verified local combat exit after the observed opposing deaths can
-    -- settle an outgoing-only window even if later sampled units disappear.
-    if not outcome and not active and not unreturned and not (localLife and localLife.dead)
-        and segment and segment.outgoingLocalSurvivor and #battle.enemies > 0 then
-        local phase = analysis.segments[#analysis.segments]
-        local finish = phase and phase.finish
-        local pair = assessment.meterPair
-        local meterAfterExit = finish and pair and DeathEvidence.Opponents(analysis.sides, pair.actorID, pair.targetID)
-            and DeathEvidence.IsNumber(assessment.lastMeterActivity) and assessment.lastMeterActivity > finish
-        local eliminated = finish and not meterAfterExit and (not lastAction or lastAction <= finish)
+    -- A verified exit after enemy elimination settles a window when later
+    -- samples are unavailable or describe a later life outside that fight.
+    if exitWin and (lifeCutoff or (not outcome and not active)) then
+        outcome, ending = "win", "enemy-elimination"
+        result.lifeCutoff = lifeCutoff
+        result.life[me] = "alive"
+    end
+    if lifeCutoff then
         for _, rival in ipairs(battle.enemies) do
-            local death = life[rival.id] and life[rival.id].death
-            if not death or not DeathEvidence.IsNumber(death.offset) or not finish or death.offset > finish then
-                eliminated = false
-                break
-            end
+            result.life[rival.id] = "pvp-dead"
         end
-        if eliminated then outcome, ending = "win", "enemy-elimination" end
     end
     if not outcome and personalDeath and battle.rosterComplete == true and #battle.allies == 1 and #battle.enemies == 1 then
         local rival = battle.enemies[1].id
