@@ -41,6 +41,43 @@ decide how the optional **Track Battleground Skirmishes** recording switch
 affects the progression source data. Do not invent unrecorded BG rewards or
 retroactively change score semantics.
 
+### Character PvP overview (design exploration)
+
+Introduce a full-width character overview as the initial ordinary journal page,
+within the existing window dimensions and native frame. Add an overview button
+above the existing right-side navigation; do not introduce a second row of
+top-level tabs. Preserve rival/skirmish routes and explicit navigation.
+
+The owner likes the native PvP pane's large emblem and prominent numerical
+hierarchy. Explore a character/rank hero area and prominent skirmish wins and
+defeats, with total skirmishes, draws and unknown outcomes as supporting
+statistics. Keep skirmish outcomes separate from individual rival credits,
+count each finalized skirmish once, and do not duplicate large metrics in the
+supporting grid. Decide the exact composition and any win-rate denominator
+before implementation. Use understated localized tooltips for scope.
+
+Explore authoritative game lifetime Honorable Kills, current spendable Honor
+and official PvP rank/progress, alongside the journal's own recorded rewards.
+Verify the matching Forever APIs and lifetime availability first; do not label
+a currency balance or a partial journal total as lifetime earned Honor.
+Unavailable game data is not zero. Keep the two scopes explicit; do not add
+overlapping totals together or imply coverage of unrecorded fights.
+
+Consider rank-dependent visual progression based on the game's existing ranks
+rather than inventing a parallel ranking system immediately. Faction-specific
+emblems, materials, laurel/frame variants and an optional cosmetic decoration
+around the native player HUD portrait are exploratory. Keep native controls,
+health/power, combat safety, Edit Mode and other unit-frame addons intact;
+verify supported cosmetic anchors before any implementation. Custom art may
+supplement native UI assets where needed. Independent journal progression,
+official rank integration, exact rank art and progress mechanics are undecided.
+
+The owner selected a cracked/broken shield to replace the current broken-flag
+defeat icon in both skirmish result and personal rival defeat contexts. Reuse
+the same visual motif in the overview; preserve their separate semantics and
+verify recognizability at existing icon sizes. This visual direction is
+agreed; runtime work and final asset production are not yet authorized.
+
 ## Duel history
 
 Consider a **dedicated history of formal in-game duels** (the game's duel
