@@ -344,8 +344,46 @@ The owner accepted release 2.0.0 and deferred these corrections until after publ
 - **Portrait and result layout.** The shared level digits are one UI unit smaller and centered in the badge. Both card layouts center each portrait with its displayed name. The compact result centers its icon and caption together. Wrapped localized names and multi-row rosters retain their layout.
 - **Natural score language.** Explanatory tooltips describe defeating a rival, or being defeated by them, alone or with allies. Confirmed support retains its credit. Let Blizzard size and wrap all four profile statistics tooltips and their history lines.
 - **Unit tooltip.** Its Names in Red section shows the heading plus personal rival-score icons and numbers. The profile and nameplate use the same personal total. Historical side results and the provenance of explicit manual entries remain available in the journal. Native tooltip content and the existing display options are preserved.
-- **Initial selection.** On the first ordinary opening after login or reload, choose a rival from the latest encounter with an eligible profile. Use the existing history chronology, including recorded time for undated manual entries, sequence and stable ties. Within a shared encounter, prefer personal win or loss credit from that encounter. Break ties by stable rival ID. Retain the empty or first alphabetical row fallback if no encounter qualifies. Keep the roster alphabetical and scroll to reveal the initial selection. Subsequent captures and refreshes keep the current selection while it remains available. Hide and reopen retain the selected rival, tab, opened skirmish, search and scroll state for the current UI session. Explicit navigation takes precedence.
+- **Initial selection (existing behavior, superseded for ordinary opening by the planned Overview below).** When initially entering the Opponents view, choose a rival from the latest encounter with an eligible profile. Use the existing history chronology, including recorded time for undated manual entries, sequence and stable ties. Within a shared encounter, prefer personal win or loss credit from that encounter. Break ties by stable rival ID. Retain the empty or first alphabetical row fallback if no encounter qualifies. Keep the roster alphabetical and scroll to reveal the initial selection. Subsequent captures and refreshes keep the current selection while it remains available. Hide and reopen retain the selected rival, tab, opened skirmish, search and scroll state for the current UI session. Explicit navigation takes precedence.
 - **Open command.** The native `/nir` command opens the same journal as the minimap button, including from a macro. An already open journal stays open in its current view. Both entry points share the same frame. The minimap retains its toggle, settings and drag behavior, and `/nirreset` and `/nirdebug` keep their existing commands.
 - **Out of scope:** leave honor/currency number and icon alignment as it is (owner withdrew this request after comparing the native bag presentation). No formal duels, ally profiles, target menu, progression, new timeline features, or other future-idea implementation in this polish phase.
 
 Use focused tests and preview acceptance for the actual fixes; avoid changing the accepted Character POV scoring or old records merely for visual polish.
+
+
+## Character PvP overview (approved direction, not implemented)
+
+- Keep the existing 810 × 640 UI-unit journal window, native header and report
+  button. Add Overview as the first of three existing-style external right-edge
+  icon tabs (Overview / Opponents / Skirmishes; ruRU Обзор / Противники / Стычки).
+  Do not consume the interior with a sidebar, introduce top-level text tabs, or
+  change existing rival/encounter deep links. On the first ordinary open show
+  Overview; preserve explicit navigation and existing in-session view retention.
+  The latest eligible rival remains the initial selection when entering Opponents.
+- The hero is the official current PvP rank emblem and title, with a progress bar
+  toward the next rank. Exact current / required values appear on hover only.
+  Two secondary, equally prominent totals show skirmish victories and defeats.
+  A third tier shows exactly earned Honor, Honorable Kills and total skirmishes.
+  Draw and Unknown remain in history, not separate overview metrics. Win rate
+  appears only in the victory tooltip; the denominator is to be agreed before
+  implementation. Do not duplicate metrics or add a permanent explanation footer.
+- Reuse the existing honor/HK icon language, shared widgets and native typography.
+  Use the agreed broken-shield motif for both defeat contexts and the overview.
+  Establish the layout at actual UI dimensions first; final rank art, ornaments
+  and background are separate asset work. The concept images are not an approved
+  pixel specification.
+- Count finalized skirmishes once using Character POV outcomes, not per-rival
+  contribution credits. Maintain a derived aggregate snapshot; initialize from
+  full history when missing or incompatible, and update by replacing the previous
+  contribution of a changed record, including deletion, corrections and migration.
+  Zero is a valid count, not a missing-cache sentinel. A localized settings action
+  to recalculate overview statistics rebuilds the derived totals from history
+  without erasing any data. Reuse the existing journal index where practical;
+  persistence/versioning details must preserve consistency and avoid duplicate counts.
+- Verify matching Forever APIs for current official rank, progress, lifetime HK
+  and lifetime earned Honor. Never substitute spendable currency or incomplete
+  recorded totals for lifetime earned Honor without an explicit scope label.
+  Unavailable values are not zero. Fallback and maximum-rank presentation require
+  verified API behavior and design. Keep native awards and journal outcomes
+  independent. Separate battleground match statistics are a later idea, not part
+  of this initial overview.
