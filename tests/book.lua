@@ -351,6 +351,7 @@ local function MockRegion(parent)
     function region:SetBlendMode(mode) self.blend = mode end
     function region:SetHighlightTexture(texture) self.highlight = texture end
     function region:SetHighlightFontObject(font) self.hoverFont = font end
+    function region:SetFontObject(font) self.font = font end
     function region:SetFontString(label) self.buttonLabel = label end
     function region:LockHighlight() self.highlightLocked = true end
     function region:UnlockHighlight() self.highlightLocked = false end
@@ -372,7 +373,10 @@ local function MockRegion(parent)
     function region:AddMaskTexture(mask) self.mask = mask end
     function region:SetAllPoints(target) self.bounds = target end
     function region:SetSize(width, height) self.width, self.height = width, height end
-    function region:SetTexture(texture) self.texture, self.atlas = texture, nil end
+    function region:SetTexture(texture)
+        self.texture, self.atlas = texture, nil
+        return true
+    end
     function region:SetTexCoord(...) self.texcoords = { ... } end
     function region:SetAtlas(atlas, _, _, resetTexCoords)
         -- Reassigning an atlas already on the texture preserves its custom coordinates.
@@ -1124,6 +1128,9 @@ local function CheckBookLifecycle()
     C_MajorFactions = { GetMajorFactionProgressionInfo = function() return rankProgress end }
     function GetPVPLifetimeStats() return lifetime end
     ColoredProgressBarMixin = {}
+    local originalFaction = UnitFactionGroup
+    local faction = "Horde"
+    function UnitFactionGroup() return faction end
     UIParent, Minimap = MockRegion(), MockRegion()
     Minimap:SetSize(120, 120)
     function Minimap:GetFrameLevel() return 1 end
@@ -1249,7 +1256,7 @@ local function CheckBookLifecycle()
     assert(sideTabs[2].tooltipText == addon.L.rivalsView and sideTabs[3].tooltipText == addon.L.historyTab)
     assert(sideTabs[2].anchor[2] == sideTabs[1] and sideTabs[3].anchor[2] == sideTabs[2])
     assert(reveals == 0 and FindText(book, addon.L.overviewTotal).parent:IsVisible())
-    local overview = FindText(book, addon.L.overviewTotal).parent.parent
+    local overview = FindText(book, addon.L.overviewTotal).parent.parent.parent
     assert(book:GetWidth() == 810 and book:GetHeight() == 640)
     assert(overview:GetWidth() == 798 and overview:GetHeight() == 570)
     assert(FindText(overview, "Unranked") and FindText(overview, "121"))
@@ -1278,6 +1285,51 @@ local function CheckBookLifecycle()
     local tally = addon.Ledger.Overview(addon.db)
     assert(tooltipLines[#tooltipLines] == addon.L.overviewWinRate:format(100 * tally.totalWins / (tally.totalWins + tally.totalLosses)))
     wins.scripts.OnLeave(wins)
+    faction, rankProgress.renownLevel = "Alliance", 0
+    local oldAtlasInfo = C_Texture.GetAtlasInfo
+    local rankAtlas = "UI-Character-Info-Honor-Icon-Alliance"
+    C_Texture.GetAtlasInfo = function(atlas)
+        if atlas == rankAtlas then return { width = 72, height = 84 } end
+        return oldAtlasInfo(atlas)
+    end
+    overview.scripts.OnEvent(overview, "UPDATE_FACTION")
+    local art = assert(FindRegion(overview, "texture", "Interface\\AddOns\\NamesInRed\\Art\\AllianceOverview.tga"))
+    assert(art.parent.width == 760 and art.parent.height == 570)
+    assert(art.texcoords[2] == 1448 / 2048 and art.texcoords[4] == 1086 / 2048)
+    assert(FindText(art.parent, addon.L.overviewSkirmishStats))
+    assert(FindText(art.parent, "Unranked").maxLines == 2)
+    assert(FindText(art.parent, addon.L.overviewHonor).maxLines == 2 and FindText(art.parent, "54321"))
+    local rankBadge = assert(FindRegion(art.parent, "atlas", rankAtlas))
+    assert(math.abs(rankBadge.width / rankBadge.height - 72 / 84) < 0.00001)
+    assert(not FindRegion(overview, "template", "ColoredProgressBarTemplate"))
+    assert(not FindRegion(art.parent, "texture", addon.swordsIconPath) and not FindRegion(art.parent, "texture", addon.defeatStatIconPath))
+    local artProgressChecked
+    for _, child in ipairs(art.parent.children) do
+        if child.scripts.OnEnter then
+            child.scripts.OnEnter(child)
+            if GameTooltip.title == addon.L.overviewRankProgress then
+                assert(tooltipLines[#tooltipLines] == "40 / 100")
+                child.scripts.OnLeave(child)
+                artProgressChecked = true
+                break
+            end
+            child.scripts.OnLeave(child)
+        end
+    end
+    assert(artProgressChecked)
+    local longTitle = "Верховный главнокомандующий объединёнными силами Альянса"
+    PVP_RANK_0_NAME = longTitle
+    addon.db.recordedHonor = 1234567890123456
+    overview.scripts.OnEvent(overview, "UPDATE_FACTION")
+    assert(FindText(art.parent, longTitle).wordWrap)
+    assert(FindText(art.parent, "1234567890123456"))
+    addon.db.recordedHonor = 54321
+    PVP_RANK_0_NAME = "Unranked"
+    C_Texture.GetAtlasInfo = oldAtlasInfo
+    faction = "Horde"
+    overview.scripts.OnEvent(overview, "UPDATE_FACTION")
+    assert(FindRegion(overview, "template", "ColoredProgressBarTemplate") and not art.parent:IsVisible())
+    UnitFactionGroup = originalFaction
     slash("")
     assert(sideTabs[1].checked and reveals == 0 and opened == 1)
     sideTabs[2].scripts.OnClick(sideTabs[2], "LeftButton", true)

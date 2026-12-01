@@ -374,6 +374,12 @@ Use focused tests and preview acceptance for the actual fixes; avoid changing th
   the three smaller totals. Validate this layout in Forever before the
   separate artistic iteration for rank art, the broken shield, ornaments
   and background.
+- For the Alliance visual iteration, use the supplied illustration as a
+  single inset surface. Fit the entire image to the available pane and
+  preserve all four corners. Anchor the official rank emblem, title,
+  localized headings and live numbers to the artwork. Use the painted
+  metric icons and empty progress track, with the existing progress tooltip
+  attached to that track. Keep the functional layout for Horde.
 - Count finalized skirmishes once using Character POV outcomes, not per-rival
   contribution credits. Maintain a derived aggregate snapshot; initialize from
   full history when missing or incompatible, and update by replacing the previous

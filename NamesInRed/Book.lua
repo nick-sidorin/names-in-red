@@ -521,9 +521,10 @@ local function OpenBook()
         local fullPaneWidth = window:GetWidth() - 5 - paneRightInset
         local bodyHeight = window:GetHeight() - contentTop - 5
         overviewPage = Pane(window, 5, -contentTop, fullPaneWidth, bodyHeight)
-        ListBackground(overviewPage, detailBackgroundTint)
-        InsideTrim(overviewPage)
-        addon.CreateOverviewPage(overviewPage)
+        local functionalOverview = Pane(overviewPage, 0, 0, fullPaneWidth, bodyHeight)
+        ListBackground(functionalOverview, detailBackgroundTint)
+        InsideTrim(functionalOverview)
+        addon.CreateOverviewPage(overviewPage, functionalOverview)
         local leftX = 5
         local rightX = leftX + addon.rivalListWidth + 2
         local rightWidth = window:GetWidth() - rightX - paneRightInset

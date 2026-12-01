@@ -9,6 +9,7 @@ entries = [
     if line.strip() and not line.lstrip().startswith("#")
 ]
 assets = {
+    "Art/AllianceOverview.tga": (2048, 32),
     "Art/Battlefield.tga": (512, 32),
     "Art/CrossedSwords.tga": (128, 32),
     "Art/DefeatBanner.tga": (128, 32),
