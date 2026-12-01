@@ -2706,12 +2706,15 @@ catalog-derived number enters the Overview or affects Character POV.
 
 #### Alliance Overview artwork layout
 
-The owner-provided 4:3 surface is centered in the 798 × 570 pane. At the
-approved window dimensions it occupies 760 × 570 UI units with equal side
-margins. The layout uses the design’s 1448 × 1086 coordinate space and maps
-the entire source rectangle into the texture’s UVs. The decorated art
-replaces the functional pane’s interior background and trim when it loads.
-The outer journal frame and side tabs use the same anchors as before.
+The retouched 4:3 surface fills the 800 × 600 UI-unit pane. The outer
+window is 812 × 670, including the 5-unit left and 7-unit right frame
+insets, the 21-unit title region and the 44-unit report strip above the
+art, and the 5-unit bottom frame inset. Existing opponent and skirmish
+panes derive their sizes from those same dimensions.
+The layout maps the entire 1448 × 1086 source rectangle into the texture’s
+UVs. The retouched art preserves darkened edges and removes its decorative
+outer border. It replaces the functional pane’s interior background and
+trim when it loads. The journal frame and side tab anchors remain native.
 The installed `Art/AllianceOverview.tga` is an uncompressed bottom-origin
 32-bit TGA on a 2048 × 2048 canvas. The 1448 × 1086 content round-trips
 pixel-for-pixel from the supplied PNG, with padding outside its visible UVs.
@@ -2721,8 +2724,9 @@ Rank reuses the native atlas and keeps the aspect ratio reported by
 atlas is unavailable. Metrics share the existing data and tooltip
 callbacks. Their icons are painted into the art. Font objects remain
 native, with shadowed labels and numbers and two-line allowance for rank
-titles and metric labels. The empty track has a mouse target over the
-painted opening. The functional pane still supplies the native progress
+titles and metric labels. The lower counters align to x coordinates 286,
+724 and 1163 in the art, matching the retouched icons and dividers. The
+empty track has a mouse target over the painted opening. The functional pane still supplies the native progress
 bar for Horde or when the illustration cannot be loaded.
 
 Lua layout tests exercise faction switching, the aspect ratio and anchors,

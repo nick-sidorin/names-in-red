@@ -7,6 +7,8 @@ local honorIcon
 local deletePopup = "NAMES_IN_RED_DELETE_RIVAL"
 local lower = strlower or string.lower
 local sideTabs = {}
+local bookLayout = { contentWidth = 800, contentHeight = 600, leftInset = 5, rightInset = 7, bottomInset = 5,
+    headerTop = 21, headerHeight = 44 }
 local overviewPage, rivalsPage, recentPage, recentList, recentEmpty
 local battlePage, battleList, selectedSkirmishID
 local overviewView, rivalsView, recentView, battleView = 1, 2, 3, 4
@@ -345,8 +347,8 @@ function addon.CreateBookHeader(parent)
     -- Keep the crop that included the lower edge at the original 694-unit draw width.
     local sourceBand = math.min(1, (98 / 694) * info.width / info.height)
     local art = parent:CreateTexture(nil, "BACKGROUND", nil, -3)
-    art:SetPoint("TOPLEFT", 3, -21)
-    art:SetSize(parent:GetWidth() - 6, 44)
+    art:SetPoint("TOPLEFT", 3, -bookLayout.headerTop)
+    art:SetSize(parent:GetWidth() - 6, bookLayout.headerHeight)
     art:SetAtlas(atlas)
     art:SetTexCoord(info.leftTexCoord, info.rightTexCoord, info.topTexCoord,
         info.topTexCoord + sourceBand * (info.bottomTexCoord - info.topTexCoord))
@@ -485,9 +487,12 @@ end
 local function OpenBook()
     if not addon.db or (window and window:IsShown()) then return end
     if not window then
+        local contentWidth, contentHeight = bookLayout.contentWidth, bookLayout.contentHeight
+        local leftInset, rightInset, bottomInset = bookLayout.leftInset, bookLayout.rightInset, bookLayout.bottomInset
+        local contentTop = bookLayout.headerTop + bookLayout.headerHeight
         window = CreateFrame("Frame", "NamesInRedRivalBook", UIParent, "PortraitFrameTemplate")
         window:Hide()
-        window:SetSize(810, 640)
+        window:SetSize(leftInset + contentWidth + rightInset, contentTop + contentHeight + bottomInset)
         window:SetPoint("CENTER")
         -- Share the ordinary window strata so another top-level panel can rise above us.
         window:SetFrameStrata("MEDIUM")
@@ -516,26 +521,21 @@ local function OpenBook()
         rivalsPage:SetAllPoints()
         recentPage = CreateFrame("Frame", nil, window)
         recentPage:SetAllPoints()
-        local contentTop = 65
-        local paneRightInset = 7
-        local fullPaneWidth = window:GetWidth() - 5 - paneRightInset
-        local bodyHeight = window:GetHeight() - contentTop - 5
-        overviewPage = Pane(window, 5, -contentTop, fullPaneWidth, bodyHeight)
-        local functionalOverview = Pane(overviewPage, 0, 0, fullPaneWidth, bodyHeight)
+        overviewPage = Pane(window, leftInset, -contentTop, contentWidth, contentHeight)
+        local functionalOverview = Pane(overviewPage, 0, 0, contentWidth, contentHeight)
         ListBackground(functionalOverview, detailBackgroundTint)
         InsideTrim(functionalOverview)
         addon.CreateOverviewPage(overviewPage, functionalOverview)
-        local leftX = 5
-        local rightX = leftX + addon.rivalListWidth + 2
-        local rightWidth = window:GetWidth() - rightX - paneRightInset
+        local rightX = leftInset + addon.rivalListWidth + 2
+        local rightWidth = window:GetWidth() - rightX - rightInset
         local cardWidth = rightWidth - 2 * profileInset
-        local left = Pane(rivalsPage, leftX, -contentTop, addon.rivalListWidth, bodyHeight)
+        local left = Pane(rivalsPage, leftInset, -contentTop, addon.rivalListWidth, contentHeight)
         ListBackground(left)
         -- One continuous surface behind the tabs and transparent detail pane.
-        ListBackground(rivalsPage, detailBackgroundTint, rightX, -contentTop, rightWidth, bodyHeight)
+        ListBackground(rivalsPage, detailBackgroundTint, rightX, -contentTop, rightWidth, contentHeight)
 
         local rightTop = contentTop + 30
-        local rightHeight = window:GetHeight() - rightTop - 5
+        local rightHeight = window:GetHeight() - rightTop - bottomInset
         local right = Pane(rivalsPage, rightX, -rightTop, rightWidth, rightHeight)
         BattlefieldBackground(right)
         local nameBar
@@ -721,7 +721,7 @@ local function OpenBook()
                 StaticPopup_Show(deletePopup, rival.displayName, nil, selected)
             end
         end)
-        local journal = Pane(recentPage, 5, -contentTop, fullPaneWidth, bodyHeight)
+        local journal = Pane(recentPage, leftInset, -contentTop, contentWidth, contentHeight)
         BattlefieldBackground(journal, true)
         local journalTitle = journal:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
         journalTitle:SetPoint("TOPLEFT", 20, -15)
@@ -734,7 +734,7 @@ local function OpenBook()
             card:SetSkirmish(battle, nil, expanded, ref)
         end)
 
-        battlePage = Pane(window, 5, -contentTop, fullPaneWidth, bodyHeight)
+        battlePage = Pane(window, leftInset, -contentTop, contentWidth, contentHeight)
         BattlefieldBackground(battlePage, true)
         local back = CreateFrame("Button", nil, battlePage, "UIPanelButtonTemplate")
         back:SetPoint("TOPLEFT", 20, -11)

@@ -151,10 +151,9 @@ end
 local function AllianceOverview(page, tips)
     -- Artwork coordinates from the design, independent of the pane and UI scale.
     local artWidth, artHeight = 1448, 1086
-    local scale = math.min(page:GetWidth() / artWidth, page:GetHeight() / artHeight)
+    local scale = page:GetWidth() / artWidth
     local canvas = CreateFrame("Frame", nil, page)
-    canvas:SetSize(artWidth * scale, artHeight * scale)
-    canvas:SetPoint("CENTER")
+    canvas:SetAllPoints(page)
     local background = canvas:CreateTexture(nil, "BACKGROUND")
     background:SetAllPoints()
     if not background:SetTexture("Interface\\AddOns\\NamesInRed\\Art\\AllianceOverview.tga") then
@@ -198,25 +197,25 @@ local function AllianceOverview(page, tips)
     end
 
     local badge = canvas:CreateTexture(nil, "ARTWORK")
-    badge:SetPoint("CENTER", canvas, "TOPLEFT", 724 * scale, -216 * scale)
-    local title = StyledLabel(canvas, "GameFontNormalHuge")
-    Position(title, 724, 370, 760, 92)
+    badge:SetPoint("CENTER", canvas, "TOPLEFT", 724 * scale, -235 * scale)
+    local title = StyledLabel(canvas, "GameFontNormalLarge")
+    Position(title, 724, 403, 760, 62)
     title:SetWordWrap(true)
     title:SetMaxLines(2)
     local progress = CreateFrame("Frame", nil, canvas)
-    Position(progress, 724, 524, 630, 48)
+    Position(progress, 724, 530, 628, 40)
     Tooltip(progress, L.overviewRankProgress, tips.progress)
     local heading = StyledLabel(canvas, "GameFontNormalLarge")
-    Position(heading, 724, 636, 560, 66)
+    Position(heading, 724, 646, 560, 50)
     heading:SetText(L.overviewSkirmishStats)
 
     return canvas, {
         badge = badge, badgeSize = 172 * scale, title = title,
-        honor = Plaque(347, 260, 222, 90, 43, "GameFontNormalSmall", L.overviewHonor, tips.honor),
-        hk = Plaque(1105, 260, 222, 90, 43, "GameFontNormalSmall", L.honorableKills, tips.hk),
-        wins = Plaque(314, 835, 360, 120, 50, "GameFontNormal", L.wins, tips.wins),
-        skirmishes = Plaque(724, 835, 360, 120, 50, "GameFontNormal", L.overviewTotal, tips.skirmishes),
-        losses = Plaque(1133, 835, 360, 120, 50, "GameFontNormal", L.losses, tips.losses),
+        honor = Plaque(346, 261, 222, 88, 43, "GameFontNormalSmall", L.overviewHonor, tips.honor),
+        hk = Plaque(1105, 261, 222, 88, 43, "GameFontNormalSmall", L.honorableKills, tips.hk),
+        wins = Plaque(286, 845, 360, 128, 48, "GameFontNormal", L.wins, tips.wins),
+        skirmishes = Plaque(724, 845, 360, 128, 48, "GameFontNormal", L.overviewTotal, tips.skirmishes),
+        losses = Plaque(1163, 845, 360, 128, 48, "GameFontNormal", L.losses, tips.losses),
     }
 end
 

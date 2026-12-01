@@ -353,8 +353,9 @@ Use focused tests and preview acceptance for the actual fixes; avoid changing th
 
 ## Character PvP overview
 
-- Keep the existing 810 × 640 UI-unit journal window, native header and report
-  button. Add Overview as the first of three existing-style external right-edge
+- Use an 812 × 670 UI-unit journal window with the native header and report
+  button. The 800 × 600 content pane begins beneath the report strip. Use
+  Overview as the first of three existing-style external right-edge
   icon tabs (Overview / Opponents / Skirmishes; ruRU Обзор / Противники / Стычки).
   Do not consume the interior with a sidebar, introduce top-level text tabs, or
   change existing rival/encounter deep links. On the first ordinary open show
@@ -369,14 +370,11 @@ Use focused tests and preview acceptance for the actual fixes; avoid changing th
   and show availability only once at least one of those outcomes exists.
   Keep explanations in tooltips.
 - Reuse the existing honor/HK icon language, shared widgets and native typography.
-  Use the existing defeat icon in the functional preview. The shared
-  798 × 570 pane contains the large rank block and two result totals above
-  the three smaller totals. Validate this layout in Forever before the
-  separate artistic iteration for rank art, the broken shield, ornaments
-  and background.
+  The functional layout uses the existing defeat icon and puts the large
+  rank block and two result totals above the three smaller totals.
 - For the Alliance visual iteration, use the supplied illustration as a
-  single inset surface. Fit the entire image to the available pane and
-  preserve all four corners. Anchor the official rank emblem, title,
+  single surface that fills the 4:3 content pane edge to edge. Retain the
+  entire darkened artwork and let the existing journal frame surround it. Anchor the official rank emblem, title,
   localized headings and live numbers to the artwork. Use the painted
   metric icons and empty progress track, with the existing progress tooltip
   attached to that track. Keep the functional layout for Horde.

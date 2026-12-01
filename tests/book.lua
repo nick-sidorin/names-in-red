@@ -1257,8 +1257,9 @@ local function CheckBookLifecycle()
     assert(sideTabs[2].anchor[2] == sideTabs[1] and sideTabs[3].anchor[2] == sideTabs[2])
     assert(reveals == 0 and FindText(book, addon.L.overviewTotal).parent:IsVisible())
     local overview = FindText(book, addon.L.overviewTotal).parent.parent.parent
-    assert(book:GetWidth() == 810 and book:GetHeight() == 640)
-    assert(overview:GetWidth() == 798 and overview:GetHeight() == 570)
+    assert(book:GetWidth() == 812 and book:GetHeight() == 670)
+    assert(overview:GetWidth() == 800 and overview:GetHeight() == 600)
+    assert(overview.anchor[2] == 5 and overview.anchor[3] == -65)
     assert(FindText(overview, "Unranked") and FindText(overview, "121"))
     addon.db.recordedHonor = 54321
     addon.RefreshBook()
@@ -1294,7 +1295,7 @@ local function CheckBookLifecycle()
     end
     overview.scripts.OnEvent(overview, "UPDATE_FACTION")
     local art = assert(FindRegion(overview, "texture", "Interface\\AddOns\\NamesInRed\\Art\\AllianceOverview.tga"))
-    assert(art.parent.width == 760 and art.parent.height == 570)
+    assert(art.parent.bounds == overview and art.parent.parent == overview)
     assert(art.texcoords[2] == 1448 / 2048 and art.texcoords[4] == 1086 / 2048)
     assert(FindText(art.parent, addon.L.overviewSkirmishStats))
     assert(FindText(art.parent, "Unranked").maxLines == 2)
@@ -1303,6 +1304,10 @@ local function CheckBookLifecycle()
     assert(math.abs(rankBadge.width / rankBadge.height - 72 / 84) < 0.00001)
     assert(not FindRegion(overview, "template", "ColoredProgressBarTemplate"))
     assert(not FindRegion(art.parent, "texture", addon.swordsIconPath) and not FindRegion(art.parent, "texture", addon.defeatStatIconPath))
+    for label, x in pairs({ [addon.L.wins] = 286, [addon.L.overviewTotal] = 724, [addon.L.losses] = 1163 }) do
+        local anchor = assert(FindText(art.parent, label)).parent.anchor
+        assert(anchor[2] == art.parent and math.abs(anchor[4] - x * 800 / 1448) < 0.00001)
+    end
     local artProgressChecked
     for _, child in ipairs(art.parent.children) do
         if child.scripts.OnEnter then
@@ -1341,6 +1346,8 @@ local function CheckBookLifecycle()
     query:SetText("Reciprocal")
     profileTabs[2].scripts.OnClick(profileTabs[2])
     local details = scrollFrames[1]
+    assert(details:GetHeight() == 542 and scrollFrames[2]:GetHeight() == 544 and scrollFrames[3]:GetHeight() == 544)
+    assert(scrollFrames[2]:GetWidth() == 738 and scrollFrames[3]:GetWidth() == 738)
     details:SetVerticalScroll(160)
     local chosenTab = profileTabs[2]
     shortcut.scripts.OnClick(shortcut, "LeftButton")
