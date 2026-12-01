@@ -78,6 +78,42 @@ Honorable Kill, Honor Points award, or ordinary open-world PvP victory. This
 feature is an optional future idea, **not** part of the currently agreed
 skirmish redesign.
 
+## Native character PvP statistics
+
+A live Forever 1.60.1 catalog capture established a possible source of
+historical character statistics for future views, including data predating
+installation of Names in Red. The native Statistics pane enumerates categories
+with `GetStatisticsCategoryList()` and `GetCategoryNumAchievements(categoryID)`,
+reads `GetStatistic(categoryID, statIndex)` (raw quantity, skip flag, statistic ID)
+and obtains labels from `GetAchievementInfo(statID)`. It refreshes on
+`CRITERIA_UPDATE`.
+
+Candidate stable statistic IDs from the live catalog:
+
+| Metric | Statistic IDs |
+| --- | --- |
+| Overall / world / battleground HK | 588 / 381 / 382 |
+| Deaths to players / opposite faction | 1501 / 318 |
+| Battleground matches played / won | 839 / 840 |
+| Alterac Valley played / won | 53 / 49 |
+| Arathi Basin played / won | 55 / 51 |
+| Warsong Gulch played / won | 52 / 105 |
+| Darkspear Islands played / won | 64179 / 64176 |
+| Duel wins / losses | 319 / 320 |
+| Battleground killing blows | 1491 |
+
+Map-specific HK, deaths and objective counters also exist. Total and world
+killing blows (1487, 1488) are not established as PvP-only. Validate the returned
+statistic ID rather than relying on localized names or fixed category positions.
+The native catalog may return a nonnumeric `--` instead of a number; do not
+silently interpret it as zero. Match and duel counters need live validation of
+scope and updates before deriving losses or displaying all-time totals. No
+verified lifetime earned Honor statistic was found in the capture.
+
+Future match/duel statistics should remain independent of Character POV
+skirmish outcomes and the optional battleground skirmish tracking setting.
+This is a research-backed idea, not authorization to add UI or tracking.
+
 ## Target-frame rival indicator
 
 An early concept, not yet part of the implemented UI: show a small, restrained
