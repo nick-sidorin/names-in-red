@@ -2725,10 +2725,23 @@ atlas is unavailable. Metrics share the existing data and tooltip
 callbacks. Their icons are painted into the art. Font objects remain
 native, with shadowed labels and numbers and two-line allowance for rank
 titles and metric labels. The lower counters align to x coordinates 286,
-724 and 1163 in the art, matching the retouched icons and dividers. The
-empty track has a mouse target over the painted opening. The functional pane still supplies the native progress
-bar for Horde or when the illustration cannot be loaded.
+724 and 1163 in the art, matching the retouched icons and dividers, and use
+the native 24-unit `GameFontHighlightHuge2` font in place of the 20-unit
+`GameFontHighlightHuge`. The two top numbers move up two UI units and the
+rank title moves down 1.5 UI units.
 
-Lua layout tests exercise faction switching, the aspect ratio and anchors,
-long text, displayed values, and the tooltip over the painted track.
-Actual image loading, font legibility and alignment remain live Forever checks.
+Forever's `Blizzard_SharedXML/Camelot/ProgressBars/ColoredProgressBar.xml`
+uses a native `MaskTexture` with `CLAMPTOBLACKADDITIVE`. The Horde and
+no-art layouts keep the native progress widget. The Alliance track uses
+the supplied RGBA energy artwork, resampled once to a 2048 × 128 TGA with
+an alpha cutout fitted to the 625 × 35 design-pixel opening and its central
+gold crest. A separate 1024 × 64 TGA mask reveals that fixed image using
+a moving rounded edge. The mouse target and the official rank-progress
+data remain shared with the existing tooltip logic.
+
+Lua tests exercise faction switching, anchors, all 15 rank atlas and title
+lookups with mocked native APIs, long text, the eight preview percentages
+0, 1, 10, 25, 50, 75, 99 and 100, resets, and the exact, maximum, unavailable
+and test tooltips. Offline composites of the same eight percentages verify
+texture alignment against the background pixels. Actual texture loading,
+mask rendering and font legibility remain live Forever checks.

@@ -1525,7 +1525,21 @@ frame:SetScript("OnEvent", function(self, event, ...)
     SLASH_NAMESINREDDEBUG1 = "/nirdebug"
     diagnosticRegistration, diagnosticBuild = row.registration, row.build
     SlashCmdList.NAMESINREDDEBUG = function(message)
-        local faction = message:lower():match("^faction%s+(%a+)%s*$")
+        local normalized = message:lower()
+        local command, argument = normalized:match("^%s*(%S+)%s*(.-)%s*$")
+        local limit = command == "rank" and 14 or command == "rankprogress" and 100
+        if limit then
+            local value = argument:match("^%d+$") and tonumber(argument)
+            if argument == "reset" then
+                addon.SetOverviewDebugValue(command, nil)
+            elseif value and value <= limit then
+                addon.SetOverviewDebugValue(command, value)
+            else
+                print(addon.title, ("/nirdebug %s 0-%d | reset"):format(command, limit))
+            end
+            return
+        end
+        local faction = normalized:match("^faction%s+(%a+)%s*$")
         local demoFaction = faction and demoFactions[faction]
         local seed = message == "seed" or demoFaction ~= nil or faction == "auto"
         if seed or message == "clear-seed" then

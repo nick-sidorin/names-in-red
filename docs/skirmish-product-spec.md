@@ -375,9 +375,16 @@ Use focused tests and preview acceptance for the actual fixes; avoid changing th
 - For the Alliance visual iteration, use the supplied illustration as a
   single surface that fills the 4:3 content pane edge to edge. Retain the
   entire darkened artwork and let the existing journal frame surround it. Anchor the official rank emblem, title,
-  localized headings and live numbers to the artwork. Use the painted
-  metric icons and empty progress track, with the existing progress tooltip
-  attached to that track. Keep the functional layout for Horde.
+  localized headings and live numbers to the artwork. Use the painted metric
+  icons and the supplied energy texture for the painted progress track. Reveal
+  it from left to right with a rounded edge, a fixed artwork scale and no
+  overlap over the gold trim. The fill is hidden at zero or unavailable
+  progress and is full at maximum rank. Keep the existing track tooltip and
+  the functional layout for Horde.
+- Provide independent debug previews for rank (0–14) and progress (0–100),
+  with an individual reset and a test label in the mocked progress tooltip.
+  Refresh the visible Overview immediately. Keep overrides in session memory
+  and clear them on reload.
 - Count finalized skirmishes once using Character POV outcomes, not per-rival
   contribution credits. Maintain a derived aggregate snapshot; initialize from
   full history when missing or incompatible, and update by replacing the previous

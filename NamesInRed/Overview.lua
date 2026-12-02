@@ -3,6 +3,7 @@ local L, Read = addon.L, addon.SafeRead
 local rankFactionID = 2800
 local journalIcon = "Interface\\Icons\\INV_Misc_Book_09"
 local tabIcon = "Interface\\Icons\\Achievement_General"
+local overviewPage, mockRank, mockProgress
 addon.overviewTabIcons = { tabIcon, "Interface\\Icons\\Achievement_GuildPerk_EverybodysFriend", journalIcon }
 
 local function Accessible(value)
@@ -19,32 +20,44 @@ local function Format(value)
     return BreakUpLargeNumbers and BreakUpLargeNumbers(value) or ("%.0f"):format(value)
 end
 
+local function RankAppearance(rank, faction)
+    local knownFaction = faction == "Alliance" or faction == "Horde"
+    if rank == 0 then
+        return addon.Readable(PVP_RANK_0_NAME), knownFaction and "UI-Character-Info-Honor-Icon-" .. faction or nil
+    end
+    local atlas = ("UI-Character-Info-Honor-Icon-%d"):format(rank)
+    local first = Count(Enum and Enum.PvPRanks and Enum.PvPRanks.Rank_1)
+    local sex = Read(UnitSex, "player")
+    if first and (sex == 2 or sex == 3) and knownFaction then
+        local key = ("PVP_RANK_%d_%d"):format(first + rank - 1, faction == "Alliance" and 1 or 0)
+        local title = Read(GetText, key, sex)
+        if type(title) == "string" and title ~= "" and title ~= key then return title, atlas end
+    end
+    return nil, atlas
+end
+
 function addon.ReadOverviewCharacter()
     local data = { lifetimeHK = Count(Read(GetPVPLifetimeStats)), faction = Read(UnitFactionGroup, "player") }
     local info = Read(C_MajorFactions and C_MajorFactions.GetMajorFactionProgressionInfo, rankFactionID)
     if not Accessible(info) then return data end
     local rank, maximum = Count(info.renownLevel), Count(info.maxLevel)
     if not rank then return data end
-    local faction = data.faction
-    if rank == 0 then
-        data.rankTitle = addon.Readable(PVP_RANK_0_NAME)
-        if faction == "Alliance" or faction == "Horde" then data.rankAtlas = "UI-Character-Info-Honor-Icon-" .. faction end
-    else
-        data.rankAtlas = ("UI-Character-Info-Honor-Icon-%d"):format(rank)
-        local first = Count(Enum and Enum.PvPRanks and Enum.PvPRanks.Rank_1)
-        local sex = Read(UnitSex, "player")
-        if first and (sex == 2 or sex == 3) and (faction == "Alliance" or faction == "Horde") then
-            local key = ("PVP_RANK_%d_%d"):format(first + rank - 1, faction == "Alliance" and 1 or 0)
-            local title = Read(GetText, key, sex)
-            if type(title) == "string" and title ~= "" and title ~= key then data.rankTitle = title end
-        end
-    end
+    data.rankTitle, data.rankAtlas = RankAppearance(rank, data.faction)
     data.maxRank = maximum and maximum > 0 and rank == maximum or nil
     local current, required = Count(info.renownReputationEarned), Count(info.renownLevelThreshold)
     if not data.maxRank and current and required and required > 0 and current <= required then
         data.current, data.required = current, required
     end
     return data
+end
+
+function addon.SetOverviewDebugValue(kind, value)
+    if kind == "rank" then
+        mockRank = value
+    elseif kind == "rankprogress" then
+        mockProgress = value
+    end
+    if overviewPage and overviewPage:IsVisible() then overviewPage:RefreshCharacter() end
 end
 
 local function Tooltip(owner, title, detail)
@@ -162,9 +175,9 @@ local function AllianceOverview(page, tips)
     end
     background:SetTexCoord(0, artWidth / 2048, 0, artHeight / 2048)
 
-    local function Position(region, x, y, width, height)
+    local function Position(region, x, y, width, height, dy)
         region:SetSize(width * scale, height * scale)
-        region:SetPoint("TOP", canvas, "TOPLEFT", x * scale, -y * scale)
+        region:SetPoint("TOP", canvas, "TOPLEFT", x * scale, -y * scale + (dy or 0))
     end
 
     local function StyledLabel(parent, font)
@@ -175,20 +188,20 @@ local function AllianceOverview(page, tips)
         return label
     end
 
-    local function Plaque(x, y, width, height, labelHeight, labelFont, heading, tip)
+    local function Plaque(x, y, width, height, labelHeight, upper, heading, tip)
         local target = CreateFrame("Frame", nil, canvas)
         Position(target, x, y, width, height)
         Tooltip(target, heading, tip)
 
-        local label = StyledLabel(target, labelFont)
+        local label = StyledLabel(target, upper and "GameFontNormalSmall" or "GameFontNormal")
         label:SetPoint("TOP")
         label:SetSize(width * scale, labelHeight * scale)
         label:SetWordWrap(true)
         label:SetMaxLines(2)
         label:SetText(heading)
-        local font = "GameFontHighlightHuge"
+        local font = upper and "GameFontHighlightHuge" or "GameFontHighlightHuge2"
         local value = StyledLabel(target, font)
-        value:SetPoint("TOP", label, "BOTTOM")
+        value:SetPoint("TOP", label, "BOTTOM", 0, upper and 2 or 0)
         value:SetSize(width * scale, (height - labelHeight) * scale)
         value:SetWordWrap(false)
         return function(amount)
@@ -199,35 +212,59 @@ local function AllianceOverview(page, tips)
     local badge = canvas:CreateTexture(nil, "ARTWORK")
     badge:SetPoint("CENTER", canvas, "TOPLEFT", 724 * scale, -235 * scale)
     local title = StyledLabel(canvas, "GameFontNormalLarge")
-    Position(title, 724, 403, 760, 62)
+    Position(title, 724, 403, 760, 62, -1.5)
     title:SetWordWrap(true)
     title:SetMaxLines(2)
     local progress = CreateFrame("Frame", nil, canvas)
     Position(progress, 724, 530, 628, 40)
     Tooltip(progress, L.overviewRankProgress, tips.progress)
+    local fill = progress:CreateTexture(nil, "ARTWORK")
+    local mask = progress:CreateMaskTexture()
+    local artPath = "Interface\\AddOns\\NamesInRed\\Art\\"
+    local hasFill = fill:SetTexture(artPath .. "AllianceProgressFill.tga")
+        and mask:SetTexture(artPath .. "AllianceProgressMask.tga", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    local fillWidth, fillHeight = 625 * scale, 35 * scale
+    fill:SetSize(fillWidth, fillHeight)
+    fill:SetPoint("TOPLEFT", canvas, "TOPLEFT", 411 * scale, -533 * scale)
+    fill:Hide()
+    if hasFill then
+        mask:SetSize(650 * scale, fillHeight)
+        fill:AddMaskTexture(mask)
+    end
+    function progress:SetFillPercent(fraction)
+        -- The energy artwork stays fixed. Only the rounded reveal edge moves.
+        if hasFill and fraction > 0 then
+            mask:SetPoint("TOPRIGHT", fill, "TOPLEFT", fillWidth * fraction, 0)
+            fill:Show()
+        else
+            fill:Hide()
+        end
+    end
     local heading = StyledLabel(canvas, "GameFontNormalLarge")
     Position(heading, 724, 646, 560, 50)
     heading:SetText(L.overviewSkirmishStats)
 
     return canvas, {
-        badge = badge, badgeSize = 172 * scale, title = title,
-        honor = Plaque(346, 261, 222, 88, 43, "GameFontNormalSmall", L.overviewHonor, tips.honor),
-        hk = Plaque(1105, 261, 222, 88, 43, "GameFontNormalSmall", L.honorableKills, tips.hk),
-        wins = Plaque(286, 845, 360, 128, 48, "GameFontNormal", L.wins, tips.wins),
-        skirmishes = Plaque(724, 845, 360, 128, 48, "GameFontNormal", L.overviewTotal, tips.skirmishes),
-        losses = Plaque(1163, 845, 360, 128, 48, "GameFontNormal", L.losses, tips.losses),
+        badge = badge, badgeSize = 172 * scale, title = title, progress = progress,
+        honor = Plaque(346, 261, 222, 88, 43, true, L.overviewHonor, tips.honor),
+        hk = Plaque(1105, 261, 222, 88, 43, true, L.honorableKills, tips.hk),
+        wins = Plaque(286, 845, 360, 128, 48, false, L.wins, tips.wins),
+        skirmishes = Plaque(724, 845, 360, 128, 48, false, L.overviewTotal, tips.skirmishes),
+        losses = Plaque(1163, 845, 360, 128, 48, false, L.losses, tips.losses),
     }
 end
 
 local function UpdateRank(layout, data)
-    layout.title:SetText(data.rankTitle or L.overviewUnavailable)
-    local info = data.rankAtlas and Read(C_Texture and C_Texture.GetAtlasInfo, data.rankAtlas)
+    local title, atlas = data.rankTitle, data.rankAtlas
+    if mockRank ~= nil then title, atlas = RankAppearance(mockRank, data.faction) end
+    layout.title:SetText(title or L.overviewUnavailable)
+    local info = atlas and Read(C_Texture and C_Texture.GetAtlasInfo, atlas)
     local atlasWidth, atlasHeight
     if Accessible(info) then atlasWidth, atlasHeight = Count(info.width), Count(info.height) end
     if atlasWidth and atlasWidth > 0 and atlasHeight and atlasHeight > 0 then
         local scale = layout.badgeSize / math.max(atlasWidth, atlasHeight)
         layout.badge:SetSize(scale * atlasWidth, scale * atlasHeight)
-        layout.badge:SetAtlas(data.rankAtlas)
+        layout.badge:SetAtlas(atlas)
         layout.badge:Show()
     elseif layout.fallbackBadge then
         layout.badge:SetSize(layout.badgeSize, layout.badgeSize)
@@ -235,15 +272,19 @@ local function UpdateRank(layout, data)
     else
         layout.badge:Hide()
     end
-    if layout.progress then
-        layout.progress:SetFillPercent(data.maxRank and 1 or (data.required and data.current / data.required) or 0)
-    end
+    local fraction = mockProgress and mockProgress / 100
+        or (data.maxRank and 1 or (data.required and data.current / data.required) or 0)
+    local progress = layout.progress
+    progress:SetFillPercent(fraction)
+    if GameTooltip:IsOwned(progress) then progress:GetScript("OnEnter")(progress) end
 end
 
 function addon.CreateOverviewPage(page, functionalPage)
+    overviewPage = page
     local data, totals = {}, {}
     local tips = {
         progress = function()
+            if mockProgress ~= nil then return L.overviewTestProgress:format(mockProgress) end
             if data.maxRank then return L.overviewMaxRank end
             if data.required then return ("%s / %s"):format(Format(data.current), Format(data.required)) end
             return L.overviewUnavailable

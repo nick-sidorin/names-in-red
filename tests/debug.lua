@@ -89,6 +89,21 @@ SlashCmdList.NAMESINREDDEBUG("seed")
 SlashCmdList.NAMESINREDDEBUG("clear-seed")
 local debugPrint, printed = print
 print = function(title, message) printed = title .. " " .. message end
+local overrides = {}
+function standardAddon.SetOverviewDebugValue(kind, value) overrides[kind] = value end
+local beforeMocks = db.rows[1000]
+for _, command in ipairs({ "RANK 0", "rankprogress 100  ", "rank 15", "rankprogress 101", "rank -1",
+    "rankprogress 9.5", "rank 14 extra", "rankprogress", "rankprogress +12" }) do
+    SlashCmdList.NAMESINREDDEBUG(command)
+end
+assert(overrides.rank == 0 and overrides.rankprogress == 100)
+SlashCmdList.NAMESINREDDEBUG("rank 14")
+SlashCmdList.NAMESINREDDEBUG("rankprogress 0")
+assert(overrides.rank == 14 and overrides.rankprogress == 0)
+SlashCmdList.NAMESINREDDEBUG("rank   reset")
+assert(overrides.rank == nil and overrides.rankprogress == 0)
+SlashCmdList.NAMESINREDDEBUG("rankprogress reset")
+assert(not next(overrides) and not next(standardAddon.db) and db.rows[1000] == beforeMocks)
 SlashCmdList.NAMESINREDDEBUG("sample")
 print = debugPrint
 assert(db.rows[1000].kind == "MANUAL_SAMPLE")

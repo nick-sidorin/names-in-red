@@ -66,6 +66,8 @@ Enter these commands in the in-game chat box.
 | `/nirdebug` | Prints the number of retained and dropped diagnostic records and the session number. |
 | `/nirdebug sample` | Adds a diagnostic snapshot of the current target, mouseover, honorable kill totals and available PvP scoreboard data. |
 | `/nirdebug stats` | Captures the native character Statistics catalog to the local diagnostic history for research. |
+| `/nirdebug rank 0–14` | Previews the chosen PvP rank emblem and title in Overview for this session. Use `/nirdebug rank reset` to restore the current rank. |
+| `/nirdebug rankprogress 0–100` | Previews the chosen progress percentage in Overview for this session. Use `/nirdebug rankprogress reset` to restore the current progress. |
 | `/nirdebug seed` | Adds or refreshes the demo rivals and skirmishes for screenshots. |
 | `/nirdebug clear-seed` | Removes the demo rivals and skirmishes. Recorded and manually added entries are kept. |
 | `/nirdebug faction alliance` | Replaces the demo data with an Alliance playthrough. |

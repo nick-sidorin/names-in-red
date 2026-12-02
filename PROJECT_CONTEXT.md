@@ -132,8 +132,9 @@ in-memory ledger index. Honor includes independently confirmed non-skirmish
 grants. A versioned initialization takes the greater of unique recorded
 rewards and the readable character Honor wallet. The native Statistics
 catalog is captured separately for investigation.
-The live Forever review will validate layout and proportions before a separate
-artwork iteration. See [Forever API and layout validation](docs/forever-validation.md#character-pvp-overview).
+The Alliance artwork preview adds the supplied masked rank-progress fill and
+session-only rank and progress overrides for live review. Horde retains the
+functional layout. See [Forever API and layout validation](docs/forever-validation.md#character-pvp-overview).
 
 The 23 November side-outcome model attempted to infer which local side won
 the whole connected confrontation, with survivors/withdrawal/terminal samples.

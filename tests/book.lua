@@ -390,6 +390,7 @@ local function MockRegion(parent)
     function region:SetHeight(height) self.height = height end
     function region:SetWidth(width) self.width = width end
     function region:SetScript(event, handler) self.scripts[event] = handler end
+    function region:GetScript(event) return self.scripts[event] end
     function region:HookScript(event, handler)
         local previous = self.scripts[event]
         self:SetScript(event, function(...)
@@ -1298,31 +1299,89 @@ local function CheckBookLifecycle()
     assert(art.parent.bounds == overview and art.parent.parent == overview)
     assert(art.texcoords[2] == 1448 / 2048 and art.texcoords[4] == 1086 / 2048)
     assert(FindText(art.parent, addon.L.overviewSkirmishStats))
-    assert(FindText(art.parent, "Unranked").maxLines == 2)
-    assert(FindText(art.parent, addon.L.overviewHonor).maxLines == 2 and FindText(art.parent, "54321"))
+    local allianceTitle = assert(FindText(art.parent, "Unranked"))
+    assert(allianceTitle.maxLines == 2 and allianceTitle.anchor[5] == -403 * (800 / 1448) - 1.5)
+    for label, amount in pairs({ [addon.L.overviewHonor] = "54321", [addon.L.honorableKills] = "122" }) do
+        local heading = assert(FindText(art.parent, label))
+        local number = assert(FindText(heading.parent, amount))
+        assert(heading.maxLines == 2 and heading.anchor[1] == "TOP" and not heading.anchor[2])
+        assert(number.anchor[2] == heading and number.anchor[3] == "BOTTOM" and number.anchor[5] == 2)
+    end
     local rankBadge = assert(FindRegion(art.parent, "atlas", rankAtlas))
     assert(math.abs(rankBadge.width / rankBadge.height - 72 / 84) < 0.00001)
     assert(not FindRegion(overview, "template", "ColoredProgressBarTemplate"))
     assert(not FindRegion(art.parent, "texture", addon.swordsIconPath) and not FindRegion(art.parent, "texture", addon.defeatStatIconPath))
     for label, x in pairs({ [addon.L.wins] = 286, [addon.L.overviewTotal] = 724, [addon.L.losses] = 1163 }) do
-        local anchor = assert(FindText(art.parent, label)).parent.anchor
+        local heading = assert(FindText(art.parent, label))
+        local anchor = heading.parent.anchor
         assert(anchor[2] == art.parent and math.abs(anchor[4] - x * 800 / 1448) < 0.00001)
+        local number = assert(FindRegion(heading.parent, "font", "GameFontHighlightHuge2"))
+        assert(heading.font == "GameFontNormal" and number.anchor[2] == heading and number.anchor[5] == 0)
     end
-    local artProgressChecked
-    for _, child in ipairs(art.parent.children) do
-        if child.scripts.OnEnter then
-            child.scripts.OnEnter(child)
-            if GameTooltip.title == addon.L.overviewRankProgress then
-                assert(tooltipLines[#tooltipLines] == "40 / 100")
-                child.scripts.OnLeave(child)
-                artProgressChecked = true
-                break
-            end
-            child.scripts.OnLeave(child)
+    local fill = assert(FindRegion(art.parent, "texture", "Interface\\AddOns\\NamesInRed\\Art\\AllianceProgressFill.tga"))
+    local artProgress, mask = fill.parent, assert(fill.mask)
+    assert(mask.texture == "Interface\\AddOns\\NamesInRed\\Art\\AllianceProgressMask.tga")
+    local originalFillAnchor, originalFillWidth, originalFillUV = fill.anchor, fill.width, fill.texcoords
+    local function CheckFill(percent, tip)
+        assert(fill.shown == (percent > 0) and fill.anchor == originalFillAnchor
+            and fill.width == originalFillWidth and fill.texcoords == originalFillUV)
+        if percent > 0 then
+            assert(mask.anchor[1] == "TOPRIGHT" and mask.anchor[2] == fill and mask.anchor[3] == "TOPLEFT")
+            assert(math.abs(mask.anchor[4] - fill.width * percent / 100) < 0.00001 and mask.width > fill.width)
         end
+        assert(GameTooltip.title == addon.L.overviewRankProgress and tooltipLines[#tooltipLines] == tip)
     end
-    assert(artProgressChecked)
+    artProgress.scripts.OnEnter(artProgress)
+    CheckFill(40, "40 / 100")
     local longTitle = "Верховный главнокомандующий объединёнными силами Альянса"
+    local originalGetText, originalSex, originalRanks = GetText, UnitSex, Enum.PvPRanks
+    Enum.PvPRanks = { Rank_1 = 10 }
+    function UnitSex() return 3 end
+    function GetText(key, sex)
+        assert(sex == 3)
+        return key == "PVP_RANK_23_1" and longTitle or ("Localized " .. key)
+    end
+    C_Texture.GetAtlasInfo = function() return { width = 72, height = 84 } end
+    for rank = 0, 14 do
+        addon.SetOverviewDebugValue("rank", rank)
+        local expectedTitle = rank == 0 and "Unranked"
+            or rank == 14 and longTitle or ("Localized PVP_RANK_%d_1"):format(9 + rank)
+        local expectedAtlas = rank == 0 and rankAtlas or ("UI-Character-Info-Honor-Icon-%d"):format(rank)
+        assert(allianceTitle.text == expectedTitle and rankBadge.atlas == expectedAtlas)
+        CheckFill(40, "40 / 100")
+    end
+    for _, percent in ipairs({ 0, 1, 10, 25, 50, 75, 99, 100 }) do
+        addon.SetOverviewDebugValue("rankprogress", percent)
+        CheckFill(percent, addon.L.overviewTestProgress:format(percent))
+        assert(allianceTitle.text == longTitle and allianceTitle.wordWrap and allianceTitle.maxLines == 2)
+    end
+    overview.scripts.OnEvent(overview, "PLAYER_PVP_RANK_CHANGED")
+    CheckFill(100, addon.L.overviewTestProgress:format(100))
+    assert(allianceTitle.text == longTitle)
+    addon.SetOverviewDebugValue("rank", nil)
+    assert(allianceTitle.text == "Unranked" and rankBadge.atlas == rankAtlas)
+    CheckFill(100, addon.L.overviewTestProgress:format(100))
+    addon.SetOverviewDebugValue("rank", 14)
+    addon.SetOverviewDebugValue("rankprogress", nil)
+    assert(allianceTitle.text == longTitle and rankProgress.renownLevel == 0)
+    CheckFill(40, "40 / 100")
+    rankProgress.renownLevel = 14
+    overview.scripts.OnEvent(overview, "PLAYER_PVP_RANK_CHANGED")
+    CheckFill(100, addon.L.overviewMaxRank)
+    rankProgress.renownLevel, rankProgress.renownLevelThreshold = 0, nil
+    overview.scripts.OnEvent(overview, "PLAYER_PVP_RANK_CHANGED")
+    CheckFill(0, addon.L.overviewUnavailable)
+    rankProgress.renownLevelThreshold = 100
+    addon.SetOverviewDebugValue("rank", nil)
+    overview:Hide()
+    addon.SetOverviewDebugValue("rankprogress", 25)
+    CheckFill(40, "40 / 100")
+    overview:Show()
+    overview:RefreshCharacter()
+    CheckFill(25, addon.L.overviewTestProgress:format(25))
+    addon.SetOverviewDebugValue("rankprogress", nil)
+    artProgress.scripts.OnLeave(artProgress)
+    GetText, UnitSex, Enum.PvPRanks = originalGetText, originalSex, originalRanks
     PVP_RANK_0_NAME = longTitle
     addon.db.recordedHonor = 1234567890123456
     overview.scripts.OnEvent(overview, "UPDATE_FACTION")
@@ -1579,8 +1638,19 @@ local function CheckBookLifecycle()
         assert(loadfile("NamesInRed/Book.lua"))("NamesInRed", addon)
         SlashCmdList.NAMESINREDOPEN("")
     end
+    addon.SetOverviewDebugValue("rank", 14)
+    addon.SetOverviewDebugValue("rankprogress", 0)
+    assert(loadfile("NamesInRed/Overview.lua"))("NamesInRed", addon)
     Rebuild()
     assert(book ~= openedBook and book:IsShown() and sideTabs[1].checked and reveals == 1)
+    assert(FindText(book, "Unranked"))
+    local reloadedProgress = FindRegion(book, "template", "ColoredProgressBarTemplate")
+    if reloadedProgress then
+        assert(reloadedProgress.fill == 0.4)
+    else
+        local reloadedFill = assert(FindRegion(book, "texture", fill.texture))
+        assert(reloadedFill.mask.anchor[4] == reloadedFill.width * 0.4)
+    end
     local noWins = FindText(book, addon.L.wins).parent
     noWins.scripts.OnEnter(noWins)
     assert(tooltipLines[#tooltipLines] == addon.L.overviewWinRateUnavailable)
