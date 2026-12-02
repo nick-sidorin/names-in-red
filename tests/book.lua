@@ -322,6 +322,7 @@ callback(GameTooltip, { guid = duelGUID })
 assert(refreshes == 2 and #tooltipLines == 6)
 assert(tooltipLines[6] == swordCounter .. " 2   " .. loss .. " 1")
 
+local unavailableTexture
 local function MockRegion(parent)
     local region = { parent = parent, children = {}, shown = true, scripts = {} }
     if parent then parent.children[#parent.children + 1] = region end
@@ -374,6 +375,7 @@ local function MockRegion(parent)
     function region:SetAllPoints(target) self.bounds = target end
     function region:SetSize(width, height) self.width, self.height = width, height end
     function region:SetTexture(texture)
+        if unavailableTexture and texture == unavailableTexture then return false end
         self.texture, self.atlas = texture, nil
         return true
     end
@@ -1130,7 +1132,7 @@ local function CheckBookLifecycle()
     function GetPVPLifetimeStats() return lifetime end
     ColoredProgressBarMixin = {}
     local originalFaction = UnitFactionGroup
-    local faction = "Horde"
+    local faction
     function UnitFactionGroup() return faction end
     UIParent, Minimap = MockRegion(), MockRegion()
     Minimap:SetSize(120, 120)
@@ -1380,17 +1382,52 @@ local function CheckBookLifecycle()
     overview:RefreshCharacter()
     CheckFill(25, addon.L.overviewTestProgress:format(25))
     addon.SetOverviewDebugValue("rankprogress", nil)
+    local hordeTitle = "Верховный вождь Орды"
+    local allianceTotal = FindText(art.parent, addon.L.overviewTotal)
+    local hordeArt = "Interface\\AddOns\\NamesInRed\\Art\\HordeOverview.tga"
+    local hordeFill = "Interface\\AddOns\\NamesInRed\\Art\\HordeProgressFill.tga"
+    function GetText(key, sex)
+        assert(key == "PVP_RANK_23_0" and sex == 3)
+        return hordeTitle
+    end
+    faction = "Horde"
+    overview.scripts.OnEvent(overview, "UPDATE_FACTION")
+    assert(FindRegion(overview, "texture", hordeArt) == art and FindRegion(overview, "texture", hordeFill) == fill)
+    assert(FindText(art.parent, addon.L.overviewTotal) == allianceTotal and fill.mask == mask)
+    assert(FindRegion(art.parent, "atlas", "UI-Character-Info-Honor-Icon-Horde") == rankBadge)
+    addon.SetOverviewDebugValue("rank", 14)
+    CheckFill(40, "40 / 100")
+    assert(FindText(art.parent, hordeTitle) == allianceTitle and rankBadge.atlas == "UI-Character-Info-Honor-Icon-14")
+    addon.SetOverviewDebugValue("rankprogress", 0)
+    CheckFill(0, addon.L.overviewTestProgress:format(0))
+    addon.SetOverviewDebugValue("rankprogress", 75)
+    CheckFill(75, addon.L.overviewTestProgress:format(75))
+    addon.SetOverviewDebugValue("rank", nil)
+    addon.SetOverviewDebugValue("rankprogress", nil)
     artProgress.scripts.OnLeave(artProgress)
+
+    for _, missing in ipairs({ hordeArt, hordeFill }) do
+        faction = nil
+        overview.scripts.OnEvent(overview, "UPDATE_FACTION")
+        unavailableTexture, faction = missing, "Horde"
+        overview.scripts.OnEvent(overview, "UPDATE_FACTION")
+        assert(FindRegion(overview, "template", "ColoredProgressBarTemplate") == progress)
+        assert(progress.fill == 0.4 and not art.parent:IsVisible())
+        unavailableTexture = nil
+    end
+    faction = "Alliance"
     GetText, UnitSex, Enum.PvPRanks = originalGetText, originalSex, originalRanks
     PVP_RANK_0_NAME = longTitle
     addon.db.recordedHonor = 1234567890123456
     overview.scripts.OnEvent(overview, "UPDATE_FACTION")
+    assert(FindRegion(overview, "texture", "Interface\\AddOns\\NamesInRed\\Art\\AllianceOverview.tga") == art)
+    assert(FindRegion(overview, "texture", "Interface\\AddOns\\NamesInRed\\Art\\AllianceProgressFill.tga") == fill)
     assert(FindText(art.parent, longTitle).wordWrap)
     assert(FindText(art.parent, "1234567890123456"))
     addon.db.recordedHonor = 54321
     PVP_RANK_0_NAME = "Unranked"
     C_Texture.GetAtlasInfo = oldAtlasInfo
-    faction = "Horde"
+    faction = nil
     overview.scripts.OnEvent(overview, "UPDATE_FACTION")
     assert(FindRegion(overview, "template", "ColoredProgressBarTemplate") and not art.parent:IsVisible())
     UnitFactionGroup = originalFaction

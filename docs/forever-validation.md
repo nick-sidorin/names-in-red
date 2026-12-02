@@ -2704,7 +2704,7 @@ as returned. A second command replaces that snapshot. To persist it, run
 the server for new statistics or subscribe to native refresh events. No
 catalog-derived number enters the Overview or affects Character POV.
 
-#### Alliance Overview artwork layout
+#### Faction Overview artwork layout
 
 The retouched 4:3 surface fills the 800 × 600 UI-unit pane. The outer
 window is 812 × 670, including the 5-unit left and 7-unit right frame
@@ -2715,12 +2715,16 @@ The layout maps the entire 1448 × 1086 source rectangle into the texture’s
 UVs. The retouched art preserves darkened edges and removes its decorative
 outer border. It replaces the functional pane’s interior background and
 trim when it loads. The journal frame and side tab anchors remain native.
-The installed `Art/AllianceOverview.tga` is an uncompressed bottom-origin
-32-bit TGA on a 2048 × 2048 canvas. The 1448 × 1086 content round-trips
-pixel-for-pixel from the supplied PNG, with padding outside its visible UVs.
+The installed `Art/AllianceOverview.tga` and `Art/HordeOverview.tga` are
+uncompressed bottom-origin 32-bit TGAs on 2048 × 2048 canvases. The
+1448 × 1086 content round-trips pixel-for-pixel from the supplied PNGs,
+with padding outside its visible UVs. Comparing the supplied art with
+the shared anchors places the upper numbers inside both pairs of plaques,
+the rank emblem inside each banner, the title above the track and the
+three lower counters under the matching icons.
 
 Rank reuses the native atlas and keeps the aspect ratio reported by
-`C_Texture.GetAtlasInfo`. Alliance leaves the banner empty when the rank
+`C_Texture.GetAtlasInfo`. The illustrated view leaves the banner empty when the rank
 atlas is unavailable. Metrics share the existing data and tooltip
 callbacks. Their icons are painted into the art. Font objects remain
 native, with shadowed labels and numbers and two-line allowance for rank
@@ -2731,13 +2735,15 @@ the native 24-unit `GameFontHighlightHuge2` font in place of the 20-unit
 rank title moves down 1.5 UI units.
 
 Forever's `Blizzard_SharedXML/Camelot/ProgressBars/ColoredProgressBar.xml`
-uses a native `MaskTexture` with `CLAMPTOBLACKADDITIVE`. The Horde and
-no-art layouts keep the native progress widget. The Alliance track uses
+uses a native `MaskTexture` with `CLAMPTOBLACKADDITIVE`. The functional
+view keeps the native progress widget when faction or art is unavailable. The Alliance track uses
 the supplied RGBA energy artwork, resampled once to a 2048 × 128 TGA with
 an alpha cutout fitted to a 627 × 39 design-pixel area and its central
 gold crest. A separate 1024 × 64 TGA mask reveals that fixed image using
 a moving rounded edge. The mouse target and the official rank-progress
-data remain shared with the existing tooltip logic.
+data remain shared with the existing tooltip logic. The Horde fill is a
+red RGB recolor of the installed Alliance fill with identical dimensions
+and alpha. Both textures use the same reveal mask and coordinates.
 
 The owner screenshot of preview `88770ae` showed a gap above the blue
 fill. The follow-up raises the top four design pixels (about 2.2 UI units),
@@ -2747,6 +2753,8 @@ edge at y=568. The revised alpha cutout follows the upper lip and crest.
 Lua tests exercise faction switching, anchors, all 15 rank atlas and title
 lookups with mocked native APIs, long text, the eight preview percentages
 0, 1, 10, 25, 50, 75, 99 and 100, resets, and the exact, maximum, unavailable
-and test tooltips. Offline composites of the same eight percentages verify
-texture alignment against the background pixels. Actual texture loading,
+and test tooltips. The Horde checks also cover the localized rank lookup,
+unchanged anchors and mask across faction switches, and the fallback if a
+background or fill is unavailable. Offline composites check alignment
+against the background pixels for both factions. Actual texture loading,
 mask rendering and font legibility remain live Forever checks.

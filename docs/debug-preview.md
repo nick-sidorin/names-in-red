@@ -130,8 +130,9 @@ quarter-filled bar, or pass any integer from 0 through 100. Hover over the
 track to see the explicitly labeled test percentage.
 
 Check ranks 0–14, including long titles in the active client language, and
-progress at 0%, 1%, 10%, 25%, 50%, 75%, 99% and 100%. The Alliance fill should
-follow the inner edge of the gold trim. Use `/nirdebug rank reset` and
+progress at 0%, 1%, 10%, 25%, 50%, 75%, 99% and 100%. The blue Alliance fill
+and red Horde fill should follow the inner edge of the gold trim. The current
+character's faction selects the artwork. Use `/nirdebug rank reset` and
 `/nirdebug rankprogress reset` to restore each real value independently.
 Both previews survive normal UI updates and clear on `/reload`. They affect
 only the displayed rank and progress.

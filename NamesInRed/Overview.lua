@@ -161,7 +161,7 @@ local function FunctionalOverview(page, tips)
     }
 end
 
-local function AllianceOverview(page, tips)
+local function IllustratedOverview(page, tips)
     -- Artwork coordinates from the design, independent of the pane and UI scale.
     local artWidth, artHeight = 1448, 1086
     local scale = page:GetWidth() / artWidth
@@ -169,11 +169,6 @@ local function AllianceOverview(page, tips)
     canvas:SetAllPoints(page)
     local background = canvas:CreateTexture(nil, "BACKGROUND")
     background:SetAllPoints()
-    if not background:SetTexture("Interface\\AddOns\\NamesInRed\\Art\\AllianceOverview.tga") then
-        canvas:Hide()
-        return
-    end
-    background:SetTexCoord(0, artWidth / 2048, 0, artHeight / 2048)
 
     local function Position(region, x, y, width, height, dy)
         region:SetSize(width * scale, height * scale)
@@ -221,19 +216,19 @@ local function AllianceOverview(page, tips)
     local fill = progress:CreateTexture(nil, "ARTWORK")
     local mask = progress:CreateMaskTexture()
     local artPath = "Interface\\AddOns\\NamesInRed\\Art\\"
-    local hasFill = fill:SetTexture(artPath .. "AllianceProgressFill.tga")
-        and mask:SetTexture(artPath .. "AllianceProgressMask.tga", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    local hasMask = mask:SetTexture(artPath .. "AllianceProgressMask.tga",
+        "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
     local fillWidth, fillHeight = 627 * scale, 39 * scale
     fill:SetSize(fillWidth, fillHeight)
     fill:SetPoint("TOPLEFT", canvas, "TOPLEFT", 410 * scale, -529 * scale)
     fill:Hide()
-    if hasFill then
+    if hasMask then
         mask:SetSize(fillWidth + 25 * scale, fillHeight)
         fill:AddMaskTexture(mask)
     end
     function progress:SetFillPercent(fraction)
         -- The energy artwork stays fixed. Only the rounded reveal edge moves.
-        if hasFill and fraction > 0 then
+        if fraction > 0 then
             mask:SetPoint("TOPRIGHT", fill, "TOPLEFT", fillWidth * fraction, 0)
             fill:Show()
         else
@@ -246,6 +241,15 @@ local function AllianceOverview(page, tips)
 
     return canvas, {
         badge = badge, badgeSize = 172 * scale, title = title, progress = progress,
+        setArt = function(faction)
+            if not hasMask
+                or not background:SetTexture(artPath .. faction .. "Overview.tga")
+                or not fill:SetTexture(artPath .. faction .. "ProgressFill.tga") then
+                return false
+            end
+            background:SetTexCoord(0, artWidth / 2048, 0, artHeight / 2048)
+            return true
+        end,
         honor = Plaque(346, 261, 222, 88, 43, true, L.overviewHonor, tips.honor),
         hk = Plaque(1105, 261, 222, 88, 43, true, L.honorableKills, tips.hk),
         wins = Plaque(286, 845, 360, 128, 48, false, L.wins, tips.wins),
@@ -300,7 +304,7 @@ function addon.CreateOverviewPage(page, functionalPage)
         skirmishes = function() return L.overviewTotalHint end,
     }
     local functional = FunctionalOverview(functionalPage, tips)
-    local alliancePage, alliance, allianceAttempted
+    local illustratedPage, illustrated, artFaction, useArt
     local layout, honorTexture = functional
 
     function page:Refresh()
@@ -314,16 +318,18 @@ function addon.CreateOverviewPage(page, functionalPage)
 
     function page:RefreshCharacter()
         data = addon.ReadOverviewCharacter()
-        if data.faction == "Alliance" and not allianceAttempted then
-            allianceAttempted = true
-            alliancePage, alliance = AllianceOverview(page, tips)
+        if data.faction ~= artFaction then
+            artFaction, useArt = data.faction, false
+            if artFaction == "Alliance" or artFaction == "Horde" then
+                if not illustratedPage then illustratedPage, illustrated = IllustratedOverview(page, tips) end
+                useArt = illustrated.setArt(artFaction)
+            end
         end
-        local useAlliance = data.faction == "Alliance" and alliance ~= nil
-        layout = useAlliance and alliance or functional
-        if alliancePage then alliancePage:SetShown(useAlliance) end
-        functionalPage:SetShown(not useAlliance)
+        layout = useArt and illustrated or functional
+        if illustratedPage then illustratedPage:SetShown(useArt) end
+        functionalPage:SetShown(not useArt)
         UpdateRank(layout, data)
-        if not useAlliance then honorTexture = Read(addon.HonorIconTexture, data.faction) or tabIcon end
+        if not useArt then honorTexture = Read(addon.HonorIconTexture, data.faction) or tabIcon end
         page:Refresh()
     end
 

@@ -372,15 +372,14 @@ Use focused tests and preview acceptance for the actual fixes; avoid changing th
 - Reuse the existing honor/HK icon language, shared widgets and native typography.
   The functional layout uses the existing defeat icon and puts the large
   rank block and two result totals above the three smaller totals.
-- For the Alliance visual iteration, use the supplied illustration as a
-  single surface that fills the 4:3 content pane edge to edge. Retain the
-  entire darkened artwork and let the existing journal frame surround it. Anchor the official rank emblem, title,
-  localized headings and live numbers to the artwork. Use the painted metric
-  icons and the supplied energy texture for the painted progress track. Reveal
-  it from left to right with a rounded edge, a fixed artwork scale and no
-  overlap over the gold trim. The fill is hidden at zero or unavailable
-  progress and is full at maximum rank. Keep the existing track tooltip and
-  the functional layout for Horde.
+- Use the supplied faction illustration to fill the 4:3 content pane edge to
+  edge. Fit the full artwork inside the existing journal frame. Use a shared
+  layout for the native rank emblem, title, localized headings, painted metric
+  icons and live numbers. Reveal blue energy for Alliance and red energy for
+  Horde from left to right with a shared rounded mask, fixed artwork scale and
+  no overlap over the gold trim. Hide the fill at zero or unavailable progress
+  and show it in full at maximum rank. Preserve the track tooltip and use the
+  functional layout when the faction or a required texture is unavailable.
 - Provide independent debug previews for rank (0–14) and progress (0–100),
   with an individual reset and a test label in the mocked progress tooltip.
   Refresh the visible Overview immediately. Keep overrides in session memory

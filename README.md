@@ -6,8 +6,8 @@ what happened, and where you last met. Every rival has a story.
 Names in Red targets Forever 1.60.1 (interface 16001). Click the crossed swords
 on the minimap or enter `/nir` to open the journal. The first opening after
 login or `/reload` shows **Overview** with the character’s official PvP rank,
-completed skirmish results and rewards. Hover a metric to see its details
-and source. On the first visit to **Opponents**, the alphabetical list
+completed skirmish results and rewards, with artwork for Alliance and Horde.
+Hover a metric to see its details and source. On the first visit to **Opponents**, the alphabetical list
 scrolls to the latest encounter’s eligible rival. Later openings in the
 same session restore your current view. Information shows your skirmish
 stats and the latest skirmish. The Skirmishes tab lists that rival's recorded history, newest
