@@ -1206,13 +1206,12 @@ The minimap samples the same artwork in a 23.5-unit square centered on its
 existing circle mask. The
 stock mask, reagent frame and texture anchors remain native. Reference mode
 uses the full native icon and restores the branded crops when it exits.
-The defeat statistics slot uses the painted square banner with a background.
-The wide transparent banner marks defeats on cards and in the manual dialog.
+The defeat statistics slot uses a broken shield on a painted square
+background. The transparent variant marks defeats on cards and in the
+manual dialog. Both variants omit the laurels used in the Overview art.
 The small pink skull marks losses in the nameplate and unit tooltip counters
-and recorded deaths on portraits. The transparent banner comes from the
-statistics artwork.
-Its lower fragment is shorter and points inward to leave clearance at the
-left edge of the result circle. Cards draw it at 95% of the circle's diameter.
+and recorded deaths on portraits. Cards draw the transparent texture at 95%
+of the circle's diameter, with padding built into the texture.
 Compare the header to First Aid and both statistics slots to reagent icons
 in the live client at normal and reduced UI scales.
 
@@ -1229,7 +1228,7 @@ and Linen Cloth in both reagent slots at approximately the same relative
 positions. The inline captures support a visual comparison, with an estimated
 one-to-two-pixel uncertainty in locating the edges.
 
-The transparent defeat banner needed an asset encoding correction. Its
+The previous transparent defeat banner needed an asset encoding correction. Its
 TGA descriptor changed from `0x28` to `0x08`, with the scanline order
 reversed. Both decode to the same image. Check origin and scanline order
 together for future replacement art. The manifest checks uncompressed

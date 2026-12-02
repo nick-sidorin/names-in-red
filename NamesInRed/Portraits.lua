@@ -202,7 +202,7 @@ function addon.CreateFramedMarker(parent, size, texture, tooltipText, glyph)
         mark:SetText(glyph or "?")
     else
         local icon = marker:CreateTexture(nil, "OVERLAY", nil, 1)
-        local iconSize = size * (texture == addon.defeatBannerPath and 0.95 or 0.7)
+        local iconSize = size * (texture == addon.defeatShieldPath and 0.95 or 0.7)
         icon:SetSize(iconSize, iconSize)
         icon:SetPoint("CENTER")
         icon:SetTexture(texture)

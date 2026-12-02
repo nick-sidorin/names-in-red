@@ -13,9 +13,8 @@ same session restore your current view. Information shows your skirmish
 stats and the latest skirmish. The Skirmishes tab lists that rival's recorded history, newest
 first. Both card layouts show portraits with class and recorded level badges.
 Full names can wrap to two lines. Both layouts show a circular result badge
-with a caption, using crossed swords for a victory and a torn gray banner on a
-broken pole for a defeat. The defeat count uses a square version on a painted
-background. A small
+with a caption, using crossed swords for a victory and a broken shield for a
+defeat. The defeat count uses the shield on a painted square background. A small
 skull on a portrait marks a recorded death. Honorable Kills uses a gold chevron
 for both factions. The Honor Points counter uses the Currency tab's icon.
 Alliance is blue and Horde is red. Use the information icon on a linked card

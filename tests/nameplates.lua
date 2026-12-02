@@ -83,7 +83,7 @@ assert(badge.shown and lookups == 2)
 rival.encounters[2] = { outcome = "loss" }
 addon.RefreshNameplates()
 assert(badge.shown and badge.text:find("TooltipSkull.tga:14:14:0:0|t 1", 1, true))
-assert(not badge.text:find("DefeatBanner.tga", 1, true))
+assert(not badge.text:find("DefeatShield.tga", 1, true))
 local _, id = addon.FindVisibleRival(guid, unit)
 assert(id == guid and badge.text:find(addon.L.legacyResult, 1, true))
 local battle = { startedAt = 10, allies = { { id = "Player-self", isSelf = true } },

@@ -318,7 +318,7 @@ local function CreateSkirmishResult(card, fitCaption)
     center:SetSize(resultWidth, size + 24)
     local markers = {
         win = addon.CreateFramedMarker(center, size, addon.swordsIconPath),
-        loss = addon.CreateFramedMarker(center, size, addon.defeatBannerPath),
+        loss = addon.CreateFramedMarker(center, size, addon.defeatShieldPath),
         unknown = addon.CreateFramedMarker(center, size, nil, L.unknownOutcome),
         draw = addon.CreateFramedMarker(center, size, nil, nil, "="),
         ongoing = addon.CreateFramedMarker(center, size, nil, nil, "…"),

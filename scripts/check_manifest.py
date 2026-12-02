@@ -14,7 +14,7 @@ assets = {
     "Art/AllianceProgressMask.tga": (1024, 64, 32),
     "Art/Battlefield.tga": (512, 512, 32),
     "Art/CrossedSwords.tga": (128, 128, 32),
-    "Art/DefeatBanner.tga": (128, 128, 32),
+    "Art/DefeatShield.tga": (128, 128, 32),
     "Art/DefeatStatIcon.tga": (128, 128, 32),
     "Art/HonorableKill.tga": (128, 128, 32),
     "Art/HordeOverview.tga": (2048, 2048, 32),
