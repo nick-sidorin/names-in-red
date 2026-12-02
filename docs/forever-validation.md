@@ -1210,8 +1210,10 @@ The defeat statistics slot uses a broken shield on a painted square
 background. The transparent variant marks defeats on cards and in the
 manual dialog. Both variants omit the laurels used in the Overview art.
 The small pink skull marks losses in the nameplate and unit tooltip counters
-and recorded deaths on portraits. Cards draw the transparent texture at 95%
-of the circle's diameter, with padding built into the texture.
+and recorded deaths on portraits. The full and compact cards draw victory
+and defeat icons without a rim within the existing 56-unit result slot.
+The shield texture occupies 95% of the slot, with padding built into the
+texture. Draw and unknown retain the native `UI-HUD-UnitFrame-SmallCircle`.
 Compare the header to First Aid and both statistics slots to reagent icons
 in the live client at normal and reduced UI scales.
 

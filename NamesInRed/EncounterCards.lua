@@ -317,12 +317,12 @@ local function CreateSkirmishResult(card, fitCaption)
     local center = CreateFrame("Frame", nil, card)
     center:SetSize(resultWidth, size + 24)
     local markers = {
-        win = addon.CreateFramedMarker(center, size, addon.swordsIconPath),
-        loss = addon.CreateFramedMarker(center, size, addon.defeatShieldPath),
-        unknown = addon.CreateFramedMarker(center, size, nil, L.unknownOutcome),
-        draw = addon.CreateFramedMarker(center, size, nil, nil, "="),
-        ongoing = addon.CreateFramedMarker(center, size, nil, nil, "…"),
-        noCredit = addon.CreateFramedMarker(center, size, nil, L.noRivalCreditHint, "–"),
+        win = addon.CreateMarker(center, size, addon.swordsIconPath, nil, nil, false),
+        loss = addon.CreateMarker(center, size, addon.defeatShieldPath, nil, nil, false),
+        unknown = addon.CreateMarker(center, size, nil, L.unknownOutcome),
+        draw = addon.CreateMarker(center, size, nil, nil, "="),
+        ongoing = addon.CreateMarker(center, size, nil, nil, "…"),
+        noCredit = addon.CreateMarker(center, size, nil, L.noRivalCreditHint, "–"),
     }
     for _, marker in pairs(markers) do
         marker:SetPoint("TOP", center)

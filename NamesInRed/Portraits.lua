@@ -189,13 +189,15 @@ function addon.SetFramedMarkerTooltip(marker, text)
     marker:SetMouseMotionEnabled(text ~= nil)
 end
 
-function addon.CreateFramedMarker(parent, size, texture, tooltipText, glyph)
+function addon.CreateMarker(parent, size, texture, tooltipText, glyph, withBackground)
     local marker = CreateFrame("Frame", nil, parent)
     marker:SetSize(size, size)
-    local rim = marker:CreateTexture(nil, "BACKGROUND")
-    rim:SetAllPoints()
-    if not addon.ApplyAtlas(rim, "UI-HUD-UnitFrame-SmallCircle") then rim:SetTexture(addon.levelBadgePath) end
-    if texture == addon.smallSkullIconPath then rim:SetVertexColor(1, 0.68, 0.64) end
+    if withBackground ~= false then
+        local rim = marker:CreateTexture(nil, "BACKGROUND")
+        rim:SetAllPoints()
+        if not addon.ApplyAtlas(rim, "UI-HUD-UnitFrame-SmallCircle") then rim:SetTexture(addon.levelBadgePath) end
+        if texture == addon.smallSkullIconPath then rim:SetVertexColor(1, 0.68, 0.64) end
+    end
     if not texture then
         local mark = marker:CreateFontString(nil, "OVERLAY", size >= 24 and "GameFontNormalLarge" or "GameFontNormal")
         mark:SetPoint("CENTER")
@@ -248,7 +250,7 @@ function addon.CreateParticipantPortrait(parent, options)
     local classBadge = options.showClass and CreateClassBadge(parent, rim, not opposing, participantBadgeSize)
     local death
     if options.showCasualty then
-        death = addon.CreateFramedMarker(parent, 20, addon.smallSkullIconPath, L.portraitDeath)
+        death = addon.CreateMarker(parent, 20, addon.smallSkullIconPath, L.portraitDeath)
         death:SetPoint("CENTER", rim, opposing and "TOPLEFT" or "TOPRIGHT", opposing and 10 or -10, -10)
         death:Hide()
     end

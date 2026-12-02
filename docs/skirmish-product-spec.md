@@ -205,6 +205,8 @@ No new requirement for global synchronization or exhaustive observation.
 - Use a transparent broken shield for the defeat marker in skirmish cards
   and the manual-entry choice. Use the shield on a painted square background
   for defeat statistics.
+- Show the victory swords and defeat shield without a circular background
+  on skirmish cards. Keep the circular markers for draws and unknown results.
 - **Primary outcome:** Victory, Defeat or Draw from section 6; exceptional Unknown for genuinely unresolved endings. Show In progress separately for ongoing/settling encounters.
 - **Observed sides and roster:** identify actual Alliance and Horde participants, including meaningful support; keep known class, race, name and level. Use Blizzard's skull only for an explicitly observed skull-level value; hide an unavailable level.
 - **Casualties and timeline:** confirmed deaths, finishing blows and revivals, plus meaningful actions and available permanent aggregates. A pet finishing blow shows its verified player owner as the actor. When ownership is unresolved, show an unknown player and retain the actual source as technical evidence. Do not mark disappearance as death or fabricate a killer or individual hit from an aggregate.
