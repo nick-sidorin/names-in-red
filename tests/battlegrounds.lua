@@ -271,4 +271,103 @@ target.unitName = "Hidden Attacker"
 endRow.meterEvidence.DamageTaken = "current-overlaps-previous-window"
 assert(not addon.Ledger.Open({ version = 1, rivals = {} }, diagnostics).skirmishes)
 
+-- A rolling Current slot outlasts this local window. Only the new per-target
+-- amounts qualify, including the local pet beyond the ordinary sample cap.
+addon.ResetData()
+local restricted, victim, pet = {}, "Player-hidden-victim", "Pet-local"
+function issecretvalue(value) return value == restricted end
+units.pet = { id = pet, name = "Local Pet", faction = "Alliance", class = "WARRIOR" }
+local matchRows = {
+    { guid = me, name = "Local Hunter", faction = 1, classToken = "HUNTER", honorableKills = 36, killingBlows = 6, deaths = 0 },
+    { guid = "Player-delta", name = "New Attacker", faction = 0, classToken = "SHAMAN" },
+    { guid = victim, name = "Verified Victim", faction = 0, classToken = "MAGE" },
+    { guid = "Player-old", name = "Previous Target", faction = 0, classToken = "MAGE" },
+    { guid = "Player-no-proof", name = "Unrelated Player", faction = 0, classToken = "ROGUE" },
+}
+function GetNumBattlefieldScores() return #matchRows end
+C_PvP.GetScoreInfo = function(index)
+    local copy = {}
+    for k, v in pairs(matchRows[index]) do copy[k] = v end
+    if match ~= 5 and index ~= 1 then copy.guid = restricted end
+    return copy
+end
+Enum.DamageMeterType.DamageDone = 0
+local finishedDamage = false
+local function Target(name, class, amount)
+    return { unitName = name, unitClassFilename = class, amount = amount, isMob = false, isPet = false }
+end
+local function CurrentDamage(_, kind)
+    local sources = {}
+    if kind == 2 then return { durationSeconds = 0, totalAmount = 0, combatSources = {} } end
+    for index = 1, 13 do sources[index] = { sourceGUID = restricted } end
+    sources[14] = { sourceGUID = me, isLocalPlayer = true, totalAmount = 100 }
+    if kind == 0 then sources[15] = { sourceGUID = pet, totalAmount = finishedDamage and 75 or 30 } end
+    return { durationSeconds = finishedDamage and 48 or 37, totalAmount = 175, combatSources = sources }
+end
+C_DamageMeter.GetCombatSessionFromType = CurrentDamage
+C_DamageMeter.GetCombatSessionSourceFromType = function(_, _, guid)
+    if guid == me then
+        return { combatSpells = { { spellID = 5, combatSpellDetails = Target("Previous Target", "MAGE", 100) } } }
+    elseif guid == pet then
+        local targets = { Target("Previous Target", "MAGE", 30) }
+        if finishedDamage then targets[2] = Target("New Attacker", "SHAMAN", 45) end
+        return { combatSpells = { { spellID = 6, combatSpellDetails = targets } } }
+    end
+end
+Fire("PLAYER_ENTERING_WORLD")
+Fire("PVP_MATCH_ACTIVE")
+Fire("UPDATE_BATTLEFIELD_SCORE")
+Begin()
+Advance(4)
+Fire("PARTY_KILL", me, victim)
+Fire("PARTY_KILL", me, victim)
+Fire("PARTY_KILL", me, restricted)
+finishedDamage = true
+Fire("DAMAGE_METER_COMBAT_SESSION_UPDATED", 0, 0)
+Advance(4)
+End()
+Advance(4)
+local deltaBattle = assert(addon.db.skirmishes["bg:1"])
+assert(#deltaBattle.enemies == 1 and deltaBattle.enemies[1].name == "New Attacker" and not deltaBattle.enemies[1].rivalID)
+match, archive = 5, { { sessionID = 99 } }
+Fire("PVP_MATCH_COMPLETE", 1, 300)
+Advance(3)
+assert(deltaBattle.enemies[1].rivalID == "Player-delta" and #deltaBattle.enemies == 2)
+assert(#deltaBattle.events == 1 and deltaBattle.events[1].targetID == victim)
+assert(not addon.db.rivals["Player-old"] and not addon.db.rivals["Player-no-proof"])
+assert(addon.Ledger.JournalOutcome(deltaBattle) == "unknown")
+local stages, finalScore, archiveCapture, meterEnd = {}
+for _, row in ipairs(NamesInRedDebugDB.rows) do
+    if row.kind == "BG_SCORE_ROSTER" then
+        stages[row.phase] = row.roster[2].status.guid
+        finalScore = row.matchTotals or finalScore
+    elseif row.kind == "PVP_MATCH_COMPLETE" then
+        archiveCapture = row
+    elseif row.kind == "COMBAT_END" then
+        meterEnd = row
+    end
+end
+assert(stages.enter == "secret" and stages.active == "secret" and stages.during == "secret")
+assert(stages.complete == "readable" and stages["complete-delayed"] == "readable")
+assert(finalScore.honorableKills == 36 and finalScore.killingBlows == 6 and finalScore.deaths == 0)
+local matchKey, durableMatch = next(addon.db.battlegroundMatchTotals)
+assert(not next(addon.db.battlegroundMatchTotals, matchKey) and durableMatch.killingBlows == 6)
+assert(archiveCapture.archiveCount == 1 and archiveCapture.archives[1].id == 99)
+assert(meterEnd.meter.DamageDone.sources[13].sourceIndex == 14 and meterEnd.meter.DamageDone.sources[14].sourceIndex == 15)
+assert(addon.Ledger.Open(addon.db, NamesInRedDebugDB).encounterSequence == 1 and #deltaBattle.events == 1)
+meterEnd.status.meter = "interrupted"
+local killOnly = addon.Ledger.Open({ version = 1, rivals = {} }, NamesInRedDebugDB)
+local confirmed = assert(killOnly.skirmishes["bg:1"])
+assert(#confirmed.enemies == 1 and confirmed.enemies[1].rivalID == victim and #confirmed.events == 1)
+assert(addon.Ledger.JournalOutcome(confirmed) == "unknown")
+for _, row in ipairs(NamesInRedDebugDB.rows) do
+    if row.kind == "PARTY_KILL" then row.status.victim, row.victim = "secret", nil end
+end
+assert(not addon.Ledger.Open({ version = 1, rivals = {} }, NamesInRedDebugDB).skirmishes)
+meterEnd.status.meter = "sampled"
+meterEnd.meterReset = true
+assert(not addon.Ledger.Open({ version = 1, rivals = {} }, NamesInRedDebugDB).skirmishes)
+addon.ResetData()
+assert(not addon.db.battlegroundMatchTotals)
+
 print("Battleground settings, linked support, continuations, respawn, repeated kills, outcomes, and legacy records passed")

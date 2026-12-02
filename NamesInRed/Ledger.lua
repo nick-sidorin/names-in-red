@@ -149,9 +149,17 @@ function Ledger.Open(saved, diagnostics)
             changed = addon.RestoreLegacyPetRecaps and addon.RestoreLegacyPetRecaps(saved.skirmishes, diagnostics)
             if addon.RestoreSplitSkirmishes then addon.RestoreSplitSkirmishes(saved.skirmishes, diagnostics) end
         end
-        local meterWindows = addon.IndexMeterSourceTotalWindows and addon.IndexMeterSourceTotalWindows(diagnostics, saved.skirmishes or {})
+        local meterWindows, scoreboards, archives
+        if addon.IndexMeterSourceTotalWindows then
+            meterWindows, scoreboards, archives = addon.IndexMeterSourceTotalWindows(diagnostics, saved.skirmishes or {})
+        end
         if meterWindows and addon.RestoreMissingOutgoingSkirmishes then addon.RestoreMissingOutgoingSkirmishes(saved, meterWindows) end
-        if meterWindows and addon.RestoreBattlegroundMeterWindows then addon.RestoreBattlegroundMeterWindows(saved, meterWindows) end
+        if meterWindows and addon.RestoreBattlegroundMeterWindows then
+            addon.RestoreBattlegroundMeterWindows(saved, meterWindows, scoreboards, archives)
+        end
+        if type(diagnostics) == "table" and diagnostics.version == 1 and type(diagnostics.rows) == "table" then
+            for _, row in ipairs(diagnostics.rows) do Ledger.RecordBattlegroundMatch(saved, row) end
+        end
         if type(saved.skirmishes) == "table" then
             for id, battle in pairs(saved.skirmishes) do
                 if IsSkirmish(battle) then
@@ -185,8 +193,39 @@ function Ledger.Clear(db)
     db.honorBalanceVersion = honorBalanceVersion
     db.honorQuestRecoveryChecked = true
     db.recoveredMeterWindows = nil
+    db.battlegroundMatchTotals = nil
     if addon.RestoreCombatDiagnostics then addon.RestoreCombatDiagnostics(db) end
     skirmishIndexes[db], legacyIndexes[db] = nil, nil
+end
+
+local matchCounters = { "honorableKills", "killingBlows", "deaths", "honorGained", "damageDone", "healingDone" }
+function Ledger.RecordBattlegroundMatch(db, row)
+    if db.trackBattlegroundSkirmishes == false or type(row) ~= "table" or row.kind ~= "PVP_MATCH_COMPLETE"
+        or row.instanceType ~= "pvp" or type(row.instanceMapID) ~= "number"
+        or type(row.session) ~= "number" or type(row.uptime) ~= "number" or type(row.time) ~= "number" then return end
+    local totals = {}
+    for _, field in ipairs(matchCounters) do
+        for _, score in ipairs({ row.finalScore or {}, row.score or {} }) do
+            local amount = score[field]
+            if score.status and score.status[field] == "readable" and type(amount) == "number"
+                and amount >= 0 and amount < math.huge then
+                totals[field] = amount
+                break
+            end
+        end
+    end
+    if not next(totals) then return end
+    local key = table.concat({ row.session, row.time, row.uptime }, ":")
+    totals.time, totals.instanceMapID, totals.zone = row.time, row.instanceMapID, row.zone
+    totals.winner, totals.duration = row.winner, row.matchDuration
+    local matches = db.battlegroundMatchTotals or {}
+    matches[key], db.battlegroundMatchTotals = totals, matches
+    local oldest, count = key, 0
+    for id, entry in pairs(matches) do
+        count = count + 1
+        if entry.time < matches[oldest].time or (entry.time == matches[oldest].time and id < oldest) then oldest = id end
+    end
+    if count > 40 then matches[oldest] = nil end
 end
 
 -- The caller resolves a stable identifier before writing to the ledger.

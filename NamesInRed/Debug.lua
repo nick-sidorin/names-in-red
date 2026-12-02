@@ -5,6 +5,7 @@ local db
 local deathSequence = 0
 local combatSequence = 0
 local combat, settling, passive, lastCombatEnd
+local bgMatch, bgMatchSequence, bgDuring
 local earlyContacts = {}
 local limit = 1000
 local plateTokens = {}
@@ -19,6 +20,7 @@ local function ClearDiagnostics()
     db.rows, db.dropped = {}, 0
     deathSequence = deathSequence + 1
     combatSequence, combat, settling, passive, lastCombatEnd = 0, nil, nil, nil, nil
+    bgMatch, bgMatchSequence, bgDuring = nil, nil, nil
 end
 
 local function ReadDeathLevel(row, victim, attacker)
@@ -144,6 +146,13 @@ local function Add(kind)
     if row.instanceType == "pvp" then
         row.origin = "battleground"
         Call(row, "instanceMapID", addon.BattlegroundMapID)
+        if row.instanceMapID then
+            if not bgMatch or bgMatch.map ~= row.instanceMapID then
+                bgMatchSequence = (bgMatchSequence or 0) + 1
+                bgMatch, bgDuring = { map = row.instanceMapID, id = bgMatchSequence }, nil
+            end
+            row.bgMatch = bgMatch.id
+        end
     end
     Call(row, "inCombat", InCombatLockdown)
     Call(row, "zone", GetRealZoneText)
@@ -228,6 +237,7 @@ local function Score(row)
     end
 end
 
+
 local function Sample(row)
     Context(row)
     Call(row, "sessionHK", GetPVPSessionStats)
@@ -284,6 +294,33 @@ local function CopyGroup(row)
     end
 end
 
+local scoreFields = { "name", "guid", "faction", "raceName", "gender", "className", "classToken" }
+local matchTotalFields = { "honorableKills", "killingBlows", "deaths", "honorGained", "damageDone", "healingDone" }
+local function BattlegroundRoster(phase)
+    local _, instance = addon.SafeRead(IsInInstance)
+    if instance ~= "pvp" or not addon.IsBattlegroundTrackingEnabled()
+        or not GetNumBattlefieldScores or not (C_PvP and C_PvP.GetScoreInfo) then return end
+    local row = Add("BG_SCORE_ROSTER")
+    row.phase, row.player = phase, Unit("player")
+    Call(row, "scoreCount", GetNumBattlefieldScores)
+    local count = row.scoreCount
+    row.roster = {}
+    if type(count) ~= "number" or count < 0 or count > 80 or count ~= math.floor(count) then return row end
+    for index = 1, count do
+        local entry = { status = {} }
+        row.roster[index] = entry
+        local score = ReadResult(entry, "row", C_PvP and C_PvP.GetScoreInfo, index)
+        if score then
+            for _, key in ipairs(scoreFields) do Capture(entry, key, score[key]) end
+            if phase:match("^complete") and entry.guid and entry.guid == row.player.guid then
+                row.matchTotals = { status = {} }
+                for _, key in ipairs(matchTotalFields) do Capture(row.matchTotals, key, score[key]) end
+            end
+        end
+    end
+    return row
+end
+
 local function SessionIDs(result, api)
     local sessions = ReadResult(result, "availableSessions", api.GetAvailableCombatSessions)
     if not sessions then return end
@@ -304,7 +341,7 @@ local sourceFields = {
     "factionGroup", "isLocalPlayer", "totalAmount", "deathRecapID", "deathTimeSeconds",
     "sourceDisplayType",
 }
-local sourceKeyFields = { "sourceGUID", "sourceCreatureID", "totalAmount" }
+local sourceKeyFields = { "sourceGUID", "sourceCreatureID", "totalAmount", "isLocalPlayer" }
 local spellFields = { "spellID", "totalAmount", "overkillAmount", "creatureName" }
 local targetFields = { "unitName", "unitClassFilename", "classification", "isPet", "isMob", "amount" }
 
@@ -320,7 +357,7 @@ local function Retryable(reason)
     return reason == "secret" or reason == "restricted-table" or reason == "absent" or reason == "error"
 end
 
-local function SpellTargets(entry, sample, actor, category, evidence, counts, scratch, accept, probe, source)
+local function SpellTargets(entry, sample, actor, category, evidence, counts, scratch, accept, probe, source, targetLimit)
     local details = entry.combatSpellDetails
     local readable, reason = AccessibleTable(details)
     if not readable then
@@ -347,8 +384,8 @@ local function SpellTargets(entry, sample, actor, category, evidence, counts, sc
         if listed then sample.targets = {} end
     end
     local retry = false
-    for index = 1, actor and size or math.min(size, 4) do
-        local retain = sample and index <= 4
+    for index = 1, actor and size or math.min(size, targetLimit) do
+        local retain = sample and index <= targetLimit
         local input = details
         if listed then input = details[index] end
         local target = CopyRow(input, targetFields, not retain and scratch or nil)
@@ -365,7 +402,7 @@ local function SpellTargets(entry, sample, actor, category, evidence, counts, sc
     return retry
 end
 
-local function MeterSources(result, sources, readSource, evidence, category, sampleLimit, accept, probe)
+local function MeterSources(result, sources, readSource, evidence, category, sampleLimit, accept, probe, priority)
     local counts, linkedActors = {}, {}
     result.sourceCount = #sources
     result.sources = {}
@@ -373,11 +410,19 @@ local function MeterSources(result, sources, readSource, evidence, category, sam
     local sourceScratch, targetScratch = { status = {} }, { status = {} }
     local retry = false
     sampleLimit = sampleLimit or 12
-    for index = 1, evidence and #sources or math.min(#sources, sampleLimit) do
+    for index = 1, (evidence or priority) and #sources or math.min(#sources, sampleLimit) do
         local retain = index <= sampleLimit
         local source = CopyRow(sources[index], retain and sourceFields or sourceKeyFields, not retain and sourceScratch or nil)
+        local preferred = priority and (priority[source.sourceGUID] or source.isLocalPlayer == true)
+        if preferred and not retain then
+            retain = true
+            source = CopyRow(sources[index], sourceFields)
+        end
         local rowStatus = source.status.row
-        if retain then result.sources[index] = source end
+        if retain then
+            if priority then source.sourceIndex = index end
+            result.sources[#result.sources + 1] = source
+        end
         if rowStatus == "readable" then
             local guid, creature = source.sourceGUID, source.sourceCreatureID
             local actor
@@ -398,17 +443,18 @@ local function MeterSources(result, sources, readSource, evidence, category, sam
                     if retain then source.spellCount, source.spells = #spells, {} end
                     if actor and #spells == 0 then Count(counts, "no-spells") end
                     local previousLinks = counts.link
-                    for spellIndex = 1, actor and #spells or math.min(#spells, 16) do
+                    local spellLimit = preferred and 64 or 16
+                    for spellIndex = 1, actor and #spells or math.min(#spells, spellLimit) do
                         local entry = spells[spellIndex]
                         local readable, reason = AccessibleTable(entry)
                         local sample
-                        if retain and spellIndex <= 16 then
+                        if retain and spellIndex <= spellLimit then
                             sample = CopyRow(entry, spellFields)
                             source.spells[spellIndex] = sample
                         end
                         if readable then
                             local retryTarget = SpellTargets(entry, sample, actor, category, evidence, counts,
-                                targetScratch, accept, probe, source)
+                                targetScratch, accept, probe, source, preferred and 32 or 4)
                             retry = retry or retryTarget
                         elseif actor then
                             Count(counts, "spell-" .. reason)
@@ -430,6 +476,35 @@ local function MeterSources(result, sources, readSource, evidence, category, sam
         end
     end
     return retry, linkedActors
+end
+
+local function BattlegroundMeter(categories, id, priority)
+    local api, types = C_DamageMeter, Enum and Enum.DamageMeterType
+    local selector = id or (Enum and Enum.DamageMeterSessionType and Enum.DamageMeterSessionType.Current)
+    if not api or not types or selector == nil then return end
+    local read = id and api.GetCombatSessionFromID or api.GetCombatSessionFromType
+    local readSource = id and api.GetCombatSessionSourceFromID or api.GetCombatSessionSourceFromType
+    local snapshot = {}
+    for _, category in ipairs(categories) do
+        local kind = types[category]
+        if type(kind) == "number" then
+            local result = { status = {} }
+            snapshot[category] = result
+            local session = ReadResult(result, "session", read, selector, kind)
+            if session then
+                Capture(result, "duration", session.durationSeconds)
+                Capture(result, "totalAmount", session.totalAmount)
+                local readable, status = AccessibleTable(session.combatSources)
+                result.status.sources = readable and "readable" or status
+                if readable then
+                    MeterSources(result, session.combatSources, function(source, guid, creature)
+                        return ReadResult(source, "detail", readSource, selector, kind, guid, creature)
+                    end, nil, category, 0, nil, nil, priority)
+                end
+            end
+        end
+    end
+    return snapshot
 end
 
 local function ScopedMeterUpdate(window, signals, ended)
@@ -562,7 +637,7 @@ local function CaptureMeter(row, window, evidence, finalAttempt, enemies, factio
         local name, meterType, result, sources, eligible, accept = unpack(entry)
         local retrySource, actors = MeterSources(result, sources, function(source, guid, creature)
             return ReadResult(source, "detail", sourceGetter, selector, meterType, guid, creature)
-        end, eligible and evidence, name, nil, accept, eligible and probe)
+        end, eligible and evidence, name, nil, accept, eligible and probe, window.bgPriority)
         retry = retry or retrySource
         if eligible then linked[name] = actors end
     end
@@ -804,6 +879,15 @@ function handlers.PLAYER_REGEN_DISABLED()
         groupChanges = {}, groupChangeCount = 0, restrictedKills = 0,
         startRow = row, superseded = previous,
     }
+    if row.instanceType == "pvp" then
+        row.pet = Unit("pet")
+        local priority = {}
+        if row.player.guid then priority[row.player.guid] = true end
+        if row.pet.guid then priority[row.pet.guid] = true end
+        combat.bgPriority = priority
+        row.bgMeterBaseline = BattlegroundMeter({ "DamageDone", "DamageTaken", "EnemyDamageTaken" }, nil, priority)
+        if bgMatch then bgMatch.archiveBaseline = bgMatch.archiveBaseline or baseline end
+    end
     earlyContacts = {}
     if addon.NewCombatDiagnostics and addon.RecordingPvPOrigin() then
         combat.primary = addon.NewCombatDiagnostics(row.uptime, row.time, diagnosticBuild, diagnosticRegistration)
@@ -955,6 +1039,7 @@ function handlers.PLAYER_REGEN_ENABLED()
     if not combat then return end
     local row = Add("COMBAT_END")
     Sample(row)
+    if row.instanceType == "pvp" then row.pet = Unit("pet") end
     CopyGroup(row)
     ObserveCurrent(row, "combat-end")
     local finished = combat
@@ -1033,6 +1118,17 @@ function handlers.PLAYER_REGEN_ENABLED()
             return
         end
         finished.context = context
+        if finished.bgPriority and context and context.record then
+            for guid in pairs(anchors) do
+                if guid:match("^Player%-.+") then
+                    finished.bgPriority[guid] = true
+                    if bgMatch then
+                        bgMatch.priority = bgMatch.priority or {}
+                        bgMatch.priority[guid] = true
+                    end
+                end
+            end
+        end
         if not context and not row.status.meterWindow then row.status.meterWindow = "no-eligible-world-record" end
         local evidence = context and addon.NewMeterParticipantEvidence(finished.contacts, finished.petOwners, faction, context.self)
         local early = context and not context.record
@@ -1269,7 +1365,10 @@ function handlers.ZONE_CHANGED_NEW_AREA()
         AreaChanged("ZONE_CHANGED_NEW_AREA")
     end
 end
-function handlers.PLAYER_LEAVING_WORLD() AreaChanged("PLAYER_LEAVING_WORLD") end
+function handlers.PLAYER_LEAVING_WORLD()
+    AreaChanged("PLAYER_LEAVING_WORLD")
+    bgMatch, bgDuring = nil, nil
+end
 
 local function LifeState(event)
     local row = Add(event)
@@ -1333,8 +1432,68 @@ function handlers.CHAT_MSG_COMBAT_HONOR_GAIN(message, sender, _, _, _, _, _, _, 
     Sample(row)
 end
 
-function handlers.PVP_MATCH_COMPLETE()
-    Sample(Add("PVP_MATCH_COMPLETE"))
+function handlers.PLAYER_ENTERING_WORLD()
+    local row = BattlegroundRoster("enter")
+    if row and bgMatch and C_DamageMeter then bgMatch.archiveBaseline = SessionIDs(row, C_DamageMeter) end
+end
+
+function handlers.PVP_MATCH_ACTIVE()
+    if bgMatch and bgMatch.complete then bgMatch = nil end
+    bgDuring = nil
+    local row = BattlegroundRoster("active")
+    if row and bgMatch and C_DamageMeter then
+        bgMatch.archiveBaseline = bgMatch.archiveBaseline or SessionIDs(row, C_DamageMeter)
+    end
+end
+
+function handlers.UPDATE_BATTLEFIELD_SCORE()
+    if bgMatch and not bgMatch.complete and not bgDuring and addon.RecordingPvPOrigin() == "battleground"
+        and (not bgMatch.scoreRetryAt or GetTime() >= bgMatch.scoreRetryAt) then
+        local row = BattlegroundRoster("during")
+        bgDuring = row and row.scoreCount and row.scoreCount > 0
+        bgMatch.scoreRetryAt = GetTime() + 10
+    end
+end
+
+function handlers.PVP_MATCH_COMPLETE(winner, duration)
+    local row = Add("PVP_MATCH_COMPLETE")
+    Sample(row)
+    if row.instanceType ~= "pvp" or not bgMatch then return end
+    Capture(row, "winner", winner)
+    Capture(row, "matchDuration", duration)
+    bgMatch.complete = true
+    local match, rows, journal = bgMatch, db.rows, addon.db
+    local immediate = BattlegroundRoster("complete")
+    row.finalScore = immediate and immediate.matchTotals
+    if journal then addon.Ledger.RecordBattlegroundMatch(journal, row) end
+    if not (C_Timer and C_Timer.After) then return end
+    C_Timer.After(2, function()
+        if rows ~= db.rows or journal ~= addon.db or match ~= bgMatch
+            or addon.BattlegroundMapID() ~= row.instanceMapID or not addon.IsBattlegroundTrackingEnabled() then return end
+        local delayed = BattlegroundRoster("complete-delayed")
+        row.finalScore = delayed and delayed.matchTotals or row.finalScore
+        if journal then addon.Ledger.RecordBattlegroundMatch(journal, row) end
+        local api = C_DamageMeter
+        if api and match.archiveBaseline then
+            local now = SessionIDs(row, api)
+            local ids = {}
+            for id in pairs(now or {}) do if not match.archiveBaseline[id] then ids[#ids + 1] = id end end
+            table.sort(ids)
+            row.archiveCount, row.archives = #ids, {}
+            local priority = match.priority or {}
+            if row.player.guid then priority[row.player.guid] = true end
+            local pet = Unit("pet")
+            if pet.guid then priority[pet.guid] = true end
+            for index = math.max(1, #ids - 7), #ids do
+                local id = ids[index]
+                row.archives[#row.archives + 1] = { id = id, meter = BattlegroundMeter(meterCategories, id, priority) }
+            end
+        end
+        if addon.RestoreBattlegroundMeterWindows and journal then
+            local windows, scoreboards, archives = addon.IndexMeterSourceTotalWindows(db, journal.skirmishes or {})
+            addon.RestoreBattlegroundMeterWindows(journal, windows, scoreboards, archives, true)
+        end
+    end)
 end
 
 local function CurrentContactWindow()
@@ -1445,6 +1604,7 @@ function addon.CancelDiagnosticCombat()
     combat, settling, passive, lastCombatEnd = nil, nil, nil, nil
     earlyContacts = {}
     deathSequence = deathSequence + 1
+    bgMatch, bgDuring = nil, nil
 end
 
 local function CaptureNativeStatistics()

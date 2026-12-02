@@ -370,8 +370,21 @@ local savedDamageDone, savedEnemyTaken = 0, 10
 
 function addon.IndexMeterSourceTotalWindows(diagnostics, skirmishes)
     if type(diagnostics) ~= "table" or diagnostics.version ~= 1 or type(diagnostics.rows) ~= "table" then return end
-    local windows, previous = {}, {}
+    local windows, previous, scoreboards, archives = {}, {}, {}, {}
     for _, row in ipairs(diagnostics.rows) do
+        if type(row) == "table" and Number(row.session) and Number(row.bgMatch) and row.instanceType == "pvp" then
+            local key = row.session .. ":" .. row.bgMatch
+            if row.kind == "BG_SCORE_ROSTER" and (row.phase == "complete" or row.phase == "complete-delayed")
+                and Positive(row.scoreCount) and type(row.roster) == "table" and #row.roster == row.scoreCount then
+                local readable = true
+                for _, entry in ipairs(row.roster) do
+                    if not ReadableFields(entry, "row", "name", "faction", "classToken") then readable = false; break end
+                end
+                if readable then scoreboards[key] = row end
+            elseif row.kind == "PVP_MATCH_COMPLETE" and type(row.archives) == "table" then
+                archives[key] = row
+            end
+        end
         if type(row) == "table" and Number(row.session) and Number(row.combatSequence) then
             local session = windows[row.session] or {}
             windows[row.session] = session
@@ -387,23 +400,30 @@ function addon.IndexMeterSourceTotalWindows(diagnostics, skirmishes)
                 window.rewards[#window.rewards + 1] = row
             elseif row.kind == "PARTY_KILL" then
                 window.hadKill = true
+                if row.instanceType == "pvp" then
+                    window.kills = window.kills or {}
+                    window.kills[#window.kills + 1] = row
+                end
             elseif row.kind == "ZONE_CHANGED_NEW_AREA" or row.kind == "PLAYER_LEAVING_WORLD" then
                 previous[row.session] = nil
             end
         end
     end
     if not next(windows) then return end
-    for _, battle in pairs(skirmishes) do
+    for id, battle in pairs(skirmishes) do
         if type(battle) == "table" and not battle.manual then
             for _, segment in ipairs(battle.observation and battle.observation.segments or {}) do
                 local report = segment.reportMeter
                 local session = report and windows[report.session]
                 local window = session and session[report.combatSequence]
-                if window then window.owner = window.owner == nil and segment or false end
+                if window then
+                    window.battle, window.battleID = window.owner == nil and battle or nil, window.owner == nil and id or nil
+                    window.owner = window.owner == nil and segment or false
+                end
             end
         end
     end
-    return windows
+    return windows, scoreboards, archives
 end
 
 local function SameOpenWorldRead(row, anchor)
@@ -598,68 +618,98 @@ local function RecoveryKey(start)
     return table.concat({ start.session, start.combatSequence, start.uptime, start.time }, ":")
 end
 
--- Some BG meter reads expose a direct hit on the local player without
--- exposing the attacker's GUID. This evidence is scoped to one window.
-function addon.ScopedBattlegroundMeterBattle(start, finish, nextStart)
+local battlegroundDamage = { DamageDone = 0, DamageTaken = 7 }
+
+local function ScopedBattlegroundUpdate(start, finish, nextStart, category, selector)
+    local signal = finish.meterUpdates and finish.meterUpdates[(selector or 0) .. ":" .. battlegroundDamage[category]]
+    return signal and Number(signal.firstUptime) and Number(signal.uptime)
+        and signal.firstUptime >= start.uptime and signal.uptime <= finish.uptime + 2
+        and (not nextStart or not Number(nextStart.uptime) or signal.uptime < nextStart.uptime)
+end
+
+local function PlayerDamageDetails(meter, guid, pet, complete, friendly)
+    if not ReadableFields(meter, "session", "sources", "duration") or type(meter.sources) ~= "table" then return end
+    local amounts, total, found = {}, 0, {}
+    for _, source in ipairs(meter.sources) do
+        local id = source.sourceGUID
+        if id == guid or (pet and id == pet) then
+            if found[id] or not ReadableFields(source, "row", "sourceGUID", "spells", "totalAmount")
+                or (id == guid and source.isLocalPlayer ~= true) or not Number(source.totalAmount) then return end
+            found[id], total = true, total + source.totalAmount
+            if complete and #(source.spells or {}) ~= source.spellCount then return end
+            for _, spell in ipairs(source.spells or {}) do
+                local targets = spell.targets or (spell.target and { spell.target }) or {}
+                if complete and (spell.detailStatus ~= "readable" or spell.targetCount ~= #targets)
+                    and not (spell.detailStatus == "empty" and spell.totalAmount == 0) then return end
+                for _, target in ipairs(targets) do
+                    local name = addon.ManualName(target.unitName)
+                    local class = target.unitClassFilename
+                    local typed = ReadableFields(target, "row", "isMob", "isPet", "amount") and Number(target.amount)
+                    local named = ReadableFields(target, "unitName", "unitClassFilename")
+                        and addon.HasFullName(name) and type(class) == "string" and class:match("^[A-Z]+$")
+                    if complete and (not typed or (Positive(target.amount) and target.isMob == false
+                        and target.isPet == false and not named)) then return end
+                    if typed and named and not friendly[name] and target.isMob == false and target.isPet == false
+                        and Positive(target.amount) then
+                        local key = name .. "\0" .. class
+                        local entry = amounts[key] or { name = name, class = class, amount = 0 }
+                        amounts[key], entry.amount = entry, entry.amount + target.amount
+                    end
+                end
+            end
+        end
+    end
+    if not found[guid] or (complete and pet and not found[pet]) then return end
+    return amounts, total
+end
+
+local function BattlegroundDamageDelta(start, finish, nextStart, category, selector, friendly)
+    if not ScopedBattlegroundUpdate(start, finish, nextStart, category, selector) then return end
+    local guid = start.player.guid
+    local pet = category == "DamageDone" and start.pet and finish.pet and start.pet.guid
+    if not pet or finish.pet.guid ~= pet or not pet:match("^Pet%-.+") then pet = nil end
+    local meter = finish.meter and finish.meter[category]
+    if not meter or not Positive(meter.duration) then return end
+    local duration = finish.uptime - start.uptime
+    if finish.meterEvidence[category] == "eligible" and math.abs(meter.duration - duration) <= 2 then
+        return PlayerDamageDetails(meter, guid, pet, false, friendly)
+    end
+    local before = not selector and start.bgMeterBaseline and start.bgMeterBaseline[category]
+    if not before or not Positive(before.duration) or before.duration >= meter.duration then return end
+    local initial, initialTotal = PlayerDamageDetails(before, guid, pet, true, friendly)
+    local current, currentTotal = PlayerDamageDetails(meter, guid, pet, true, friendly)
+    if not initial or not current or currentTotal <= initialTotal then return end
+    for key, entry in pairs(initial) do
+        if not current[key] or current[key].amount < entry.amount then return end
+    end
+    local changes, sum = {}, 0
+    for key, entry in pairs(current) do
+        local increment = entry.amount - (initial[key] and initial[key].amount or 0)
+        if increment > 0 then
+            changes[key] = entry
+            sum = sum + increment
+        end
+    end
+    if sum <= currentTotal - initialTotal then return changes end
+end
+
+local function LocalBattlegroundWindow(start, finish)
     if not start or not finish or start.instanceType ~= "pvp" or finish.instanceType ~= "pvp"
         or not Positive(start.instanceMapID) or start.instanceMapID ~= finish.instanceMapID
         or start.zone ~= finish.zone or type(start.zone) ~= "string"
         or not Number(start.session) or not Number(start.combatSequence) or start.session ~= finish.session
-        or start.combatSequence ~= finish.combatSequence
+        or start.combatSequence ~= finish.combatSequence or start.bgMatch ~= finish.bgMatch
         or not Number(start.time) or not Number(finish.time) or not Number(start.uptime) or not Number(finish.uptime)
         or start.uptime >= finish.uptime or math.abs(finish.time - start.time - (finish.uptime - start.uptime)) > 1
         or not ReadableFields(start, "availableSessions") or not start.player or not finish.player
         or not ReadableFields(start.player, "guid", "faction", "isPlayer") or start.player.isPlayer ~= true
         or type(start.player.guid) ~= "string" or not start.player.guid:match("^Player%-.+")
         or start.player.guid ~= finish.player.guid or start.player.faction ~= finish.player.faction
-        or (start.player.faction ~= "Alliance" and start.player.faction ~= "Horde")
-        or finish.meterReset or finish.areaChanged or not finish.status or finish.status.meter ~= "sampled"
-        or finish.status.meterWindow ~= "no-linked-pvp" or not finish.meterEvidence
-        or finish.meterEvidence.DamageTaken ~= "eligible" then return end
-    local ids, selector = finish.newMeterSessionIDs, finish.meterSessionID
-    if type(ids) ~= "table" or not ((finish.meterSelection == "current-fallback" and selector == nil and #ids == 0)
-        or (finish.meterSelection == "new-archived" and Positive(selector) and #ids == 1 and ids[1] == selector)) then return end
-    local signal = finish.meterUpdates and finish.meterUpdates[(selector or 0) .. ":7"]
-    if not signal or not Number(signal.firstUptime) or not Number(signal.uptime)
-        or signal.firstUptime < start.uptime or signal.uptime > finish.uptime + 2
-        or (nextStart and Number(nextStart.uptime) and signal.uptime >= nextStart.uptime) then return end
-    local taken = finish.meter and finish.meter.DamageTaken
-    if not ReadableFields(taken, "session", "sources", "duration") or type(taken.sources) ~= "table"
-        or not Positive(taken.duration) or math.abs(taken.duration - (finish.uptime - start.uptime)) > 2 then return end
-    local localName = addon.CombatContactName(start.player)
-    if not localName then return end
-    local friendly = { [localName] = true }
-    for _, contact in pairs(finish.contacts or {}) do
-        local player = contact.latest
-        if ReadableFields(player, "opponent") and player.opponent == false then
-            local name = addon.CombatContactName(player)
-            if name then friendly[name] = true end
-        end
-    end
-    local names, opponents = {}, {}
-    for _, source in ipairs(taken.sources) do
-        if source.sourceGUID == start.player.guid and source.isLocalPlayer == true
-            and ReadableFields(source, "row", "sourceGUID", "isLocalPlayer", "spells") then
-            for _, spell in ipairs(source.spells or {}) do
-                for _, target in ipairs(spell.targets or (spell.target and { spell.target }) or {}) do
-                    if ReadableFields(target, "row", "unitName", "unitClassFilename", "isMob", "isPet", "amount")
-                        and target.isMob == false and target.isPet == false and Positive(target.amount) then
-                        local name = addon.ManualName(target.unitName)
-                        local class = target.unitClassFilename
-                        if addon.HasFullName(name) and not friendly[name] and type(class) == "string" and class:match("^[A-Z]+$") then
-                            local opponent = names[name]
-                            if opponent and opponent.class ~= class then return end
-                            if not opponent then
-                                opponent = { id = "meter:attacker:" .. (#opponents + 1), name = name, class = class }
-                                names[name], opponents[#opponents + 1] = opponent, opponent
-                            end
-                        end
-                    end
-                end
-            end
-        end
-    end
-    if #opponents == 0 then return end
+        or (start.player.faction ~= "Alliance" and start.player.faction ~= "Horde") then return end
+    return addon.CombatContactName(start.player)
+end
+
+local function BuildBattlegroundBattle(start, finish, localName, opponents)
     local segment = { startedAt = start.time, endedAt = finish.time, offset = 0, duration = finish.uptime - start.uptime,
         startReason = "local-combat", endReason = "local-combat-ended", confirmedBy = "meter",
         reportMeter = addon.ReportMeterSnapshot(finish) }
@@ -670,6 +720,59 @@ function addon.ScopedBattlegroundMeterBattle(start, finish, nextStart)
     addon.RecordWorldMeterParticipant(battle, { guid = start.player.guid, name = localName, player = start.player }, start.player.faction)
     battle.allies[1].isSelf = true
     return battle
+end
+
+-- Some BG meter reads show direct player damage without exposing the
+-- opponent GUID. Either an isolated read or a scoped counter delta can
+-- establish engagement. A match roster by itself never does.
+function addon.ScopedBattlegroundMeterBattle(start, finish, nextStart, archived)
+    local localName = LocalBattlegroundWindow(start, finish)
+    if not localName
+        or finish.meterReset or finish.areaChanged or not finish.status or finish.status.meter ~= "sampled"
+        or finish.status.meterWindow ~= "no-linked-pvp" or not finish.meterEvidence then return end
+    local ids, selector = finish.newMeterSessionIDs, finish.meterSessionID
+    if type(ids) ~= "table" or not ((finish.meterSelection == "current-fallback" and selector == nil and #ids == 0)
+        or (finish.meterSelection == "new-archived" and Positive(selector) and #ids == 1 and ids[1] == selector)) then return end
+    if archived and selector then
+        for _, entry in ipairs(archived) do
+            if entry.id == selector and type(entry.meter) == "table" then
+                local eligible = {}
+                for name in pairs(battlegroundDamage) do
+                    local state = finish.meterEvidence[name]
+                    if state == "eligible" or state == "sources-unreadable" or state == "duration-mismatch" then
+                        eligible[name] = "eligible"
+                    end
+                end
+                local updated = setmetatable({ meter = entry.meter, meterEvidence = eligible }, { __index = finish })
+                local battle = addon.ScopedBattlegroundMeterBattle(start, updated, nextStart)
+                if battle then return battle end
+                break
+            end
+        end
+    end
+    local friendly = { [localName] = true }
+    for _, contact in pairs(finish.contacts or {}) do
+        local player = contact.latest
+        if ReadableFields(player, "opponent") and player.opponent == false then
+            local name = addon.CombatContactName(player)
+            if name then friendly[name] = true end
+        end
+    end
+    local names, opponents = {}, {}
+    for _, category in ipairs({ "DamageTaken", "DamageDone" }) do
+        local hits = BattlegroundDamageDelta(start, finish, nextStart, category, selector, friendly)
+        for _, entry in pairs(hits or {}) do
+            if names[entry.name] and names[entry.name] ~= entry.class then return end
+            if not names[entry.name] then
+                names[entry.name] = entry.class
+                opponents[#opponents + 1] = { name = entry.name, class = entry.class }
+            end
+        end
+    end
+    if #opponents == 0 then return end
+    table.sort(opponents, function(a, b) return a.name < b.name end)
+    for index, opponent in ipairs(opponents) do opponent.id = "meter:attacker:" .. index end
+    return BuildBattlegroundBattle(start, finish, localName, opponents)
 end
 
 function addon.SaveScopedBattlegroundMeterBattle(db, start, battle, live)
@@ -685,21 +788,122 @@ function addon.SaveScopedBattlegroundMeterBattle(db, start, battle, live)
     local sequence = db.encounterSequence or 0
     repeat sequence = sequence + 1 until not battles["bg:" .. sequence]
     battle.sequence, db.encounterSequence = sequence, sequence
+    for _, opponent in ipairs(battle.enemies) do
+        if opponent.rivalID then addon.Ledger.Add(db, opponent.rivalID, opponent.name) end
+    end
     if live then addon.RecordSkirmish("bg:" .. sequence, battle)
     else addon.Ledger.SaveSkirmish(db, "bg:" .. sequence, battle) end
     db.recoveredMeterWindows = db.recoveredMeterWindows or {}
     db.recoveredMeterWindows[key] = true
 end
 
-function addon.RestoreBattlegroundMeterWindows(db, windows)
+local function BattlegroundRosterIndex(row)
+    if not row or not row.player or type(row.player.guid) ~= "string" then return end
+    local names, guids, team = {}, {}
+    for _, entry in ipairs(row.roster) do
+        if not ReadableFields(entry, "row", "name", "faction", "classToken")
+            or (entry.faction ~= 0 and entry.faction ~= 1) then return end
+        local name = addon.ManualName(entry.name)
+        if not name or type(entry.classToken) ~= "string" or not entry.classToken:match("^[A-Z]+$") then return end
+        names[name] = names[name] == nil and entry or false
+        if ReadableFields(entry, "guid") and type(entry.guid) == "string" and entry.guid:match("^Player%-.+") then
+            if guids[entry.guid] then return end
+            guids[entry.guid] = entry
+            if entry.guid == row.player.guid then team = entry.faction end
+        end
+    end
+    if team ~= nil then return { names = names, guids = guids, team = team } end
+end
+
+local function AttachBattlegroundEvidence(battle, window, board, roster, nextStart)
+    local start, finish = window.start, window.finish
+    if not roster or not LocalBattlegroundWindow(start, finish) or not start.bgMatch
+        or start.instanceMapID ~= board.instanceMapID or start.player.guid ~= board.player.guid
+        or not Number(board.uptime) or board.uptime < finish.uptime then return battle end
+    local changed, byGUID
+    if battle then
+        byGUID = {}
+        for _, opponent in ipairs(battle.enemies) do
+            local score = roster.names[opponent.name]
+            if score and score.faction ~= roster.team and score.classToken == opponent.class and roster.guids[score.guid] == score
+                and (not opponent.rivalID or opponent.rivalID == score.guid) then
+                if not opponent.rivalID then
+                    opponent.rivalID, opponent.raceLabel, opponent.classLabel = score.guid, score.raceName, score.className
+                    changed = true
+                end
+                byGUID[score.guid] = opponent
+            end
+        end
+    end
+    if finish.areaChanged then return battle, changed end
+    for _, row in ipairs(window.kills or {}) do
+        local victim = ReadableFields(row, "attacker", "victim") and roster.guids[row.victim]
+        local name = victim and addon.ManualName(victim.name)
+        local localActor = row.attacker == start.player.guid
+            or (row.pet and row.attacker == row.pet.guid and type(row.attacker) == "string" and row.attacker:match("^Pet%-.+"))
+        if name and addon.HasFullName(name) and roster.names[name] == victim and victim.faction ~= roster.team
+            and row.bgMatch == start.bgMatch and row.instanceMapID == start.instanceMapID and row.zone == start.zone
+            and row.player and row.player.guid == start.player.guid and localActor
+            and Number(row.time) and Number(row.uptime) and row.uptime >= start.uptime and row.uptime <= finish.uptime
+            and (not nextStart or not Number(nextStart.uptime) or row.uptime < nextStart.uptime) then
+            if not battle then
+                battle = BuildBattlegroundBattle(start, finish, addon.CombatContactName(start.player), {})
+                battle.observation.segments[1].confirmedBy = "kill"
+                byGUID = {}
+            end
+            local opponent = byGUID[row.victim]
+            if not opponent then
+                opponent = { id = row.victim, rivalID = row.victim, name = name, class = victim.classToken,
+                    classLabel = victim.className, raceLabel = victim.raceName }
+                battle.enemies[#battle.enemies + 1], byGUID[row.victim] = opponent, opponent
+                changed = true
+            end
+            -- The same victim can trigger duplicate party events. Without
+            -- verified resurrection only keep the first local killing blow.
+            local seen
+            for _, event in ipairs(battle.events) do
+                if event.kind == "kill" and event.targetID == opponent.id then seen = true; break end
+            end
+            if not seen then
+                battle.events[#battle.events + 1] = { kind = "kill", actorID = start.player.guid,
+                    targetID = opponent.id, time = row.time, offset = row.uptime - start.uptime, pvpLinked = true }
+                changed = true
+            end
+        end
+    end
+    return battle, changed
+end
+
+local function AddBattlegroundRivalLinks(db, battle)
+    for _, opponent in ipairs(battle.enemies) do
+        if opponent.rivalID then addon.Ledger.Add(db, opponent.rivalID, opponent.name) end
+    end
+end
+
+function addon.RestoreBattlegroundMeterWindows(db, windows, scoreboards, archives, live)
     if not windows or db.trackBattlegroundSkirmishes == false then return end
-    local candidates = {}
-    for _, session in pairs(windows) do
+    local candidates, rosters = {}, {}
+    for key, board in pairs(scoreboards or {}) do rosters[key] = BattlegroundRosterIndex(board) end
+    for sessionID, session in pairs(windows) do
         for sequence, window in pairs(session) do
-            if window.owner == nil then
+            local start, finish, battle = window.start, window.finish, window.battle
+            local participation = battle and battle.observation and battle.observation.participation
+            local isPartial = participation and participation.boundary == "recovered-meter-window"
+            if start and finish and (window.owner == nil or isPartial) then
                 local successor = session[sequence + 1]
-                local battle = addon.ScopedBattlegroundMeterBattle(window.start, window.finish, successor and successor.start)
-                if battle then candidates[#candidates + 1] = { start = window.start, battle = battle } end
+                local nextStart = successor and successor.start
+                local key = start.bgMatch and (sessionID .. ":" .. start.bgMatch)
+                local board = key and scoreboards and scoreboards[key]
+                local archive = key and archives and archives[key]
+                if not battle then
+                    battle = addon.ScopedBattlegroundMeterBattle(start, finish, nextStart,
+                        archive and archive.instanceMapID == start.instanceMapID and archive.archives)
+                end
+                local changed
+                if board then battle, changed = AttachBattlegroundEvidence(battle, window, board, rosters[key], nextStart) end
+                if battle and (not window.battle or changed) then
+                    candidates[#candidates + 1] = { start = start, battle = battle, id = window.battleID }
+                end
             end
         end
     end
@@ -709,7 +913,13 @@ function addon.RestoreBattlegroundMeterWindows(db, windows)
         return a.start.combatSequence < b.start.combatSequence
     end)
     for _, candidate in ipairs(candidates) do
-        addon.SaveScopedBattlegroundMeterBattle(db, candidate.start, candidate.battle)
+        if candidate.id then
+            AddBattlegroundRivalLinks(db, candidate.battle)
+            if live then addon.RecordSkirmish(candidate.id, candidate.battle)
+            else addon.Ledger.SaveSkirmish(db, candidate.id, candidate.battle) end
+        else
+            addon.SaveScopedBattlegroundMeterBattle(db, candidate.start, candidate.battle, live)
+        end
     end
 end
 

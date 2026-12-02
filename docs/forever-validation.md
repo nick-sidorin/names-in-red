@@ -2686,15 +2686,68 @@ display name and class on this card alone. A window-local ID keeps it
 unlinked to rival profiles. The resulting card has incomplete coverage,
 unknown outcome, no timed events and zero attributed rewards.
 
-The Camelot Damage Meter source GUID and name are conditional secrets.
-The fallback queries only the already readable local player source and
-uses the existing copied detail rows, rejecting unavailable fields, pets,
-mobs, friendly names, foreign sessions and overlapping Current slots.
-The scoreboard's 36 HK, 6 killing blows and 0 deaths cover the match and
-have no window attribution. Reload reuses the saved diagnostic scope
-and will neither duplicate recovered cards nor override the BG toggle.
-The source inspection and private replay do not establish which fields
-will be readable on the next live match.
+| Window | Scope and relevant evidence | Decision on the original archive |
+| --- | --- | --- |
+| 1 | 7.3 s local, 11 s Current. Local outgoing source is available, player detail has no positive amount. | No scoped hit. |
+| 2 | 6.7 s local, 23 s Current overlaps window 1. One party kill has restricted endpoints. | No opening counters or victim. |
+| 3 | 11.0 s local, 37 s Current still overlaps previous combat. One restricted party kill. | No opening counters or victim. |
+| 4 | 10.2 s local, 39 s Current. No local source in the retained damage samples, one restricted party kill. | Cumulative data and no scoped hit. |
+| 5 | 43.0 s local. New archive is 1 s with no matched damage update or sources. Five restricted party kills. | Archive cannot be assigned to this fight. |
+| 6 | 14.7 s local, 15 s Current initially eligible. Outgoing target amounts are zero. Read was superseded. | No completed scoped positive detail. |
+| 7 | 127.0 s local, 143 s Current with a prior read pending. Seven restricted party kills. | No way to subtract the preceding damage or identify the victims. |
+| 8 | 45.3 s local, 61 s Current. Three positive named incoming detail rows, local source at slot 12. Six restricted party kills. | No opening snapshot to assign those hits to this window. |
+| 9 | 6.6 s local, 25 s Current. The local outgoing detail has no positive named player hit. | Duration and local evidence insufficient. |
+| 10 | 7.2 s local, 11 s Current. Retained damage rows do not include a verified local source. | No scoped hit. |
+| 11 | 15.5 s local, 17 s eligible Current. One readable named player did 184 damage to the local player. | Restore one Unknown card without a rival GUID or rewards. |
+| 12 | 46.8 s local. The new archive is 7 s and has no corresponding positive named local detail. Two restricted party kills. | The archive and victim identities remain unproven. |
+| 13 | 0.7 s local at match completion. The meter read was superseded with no source details. | No scoped hit. |
+| 14 | 6.6 s local after match completion. Current is 29 s and the journal has no eligible match context. | Outside active BG capture. |
+
+The old archive has no `C_PvP.GetScoreInfo(index)` roster or usable
+`PARTY_KILL` GUID pair for any of the six local killing blows. All 23 retained
+party notifications in these windows lack readable victims. The 36 HK,
+6 killing blows and 0 deaths belong to the match. The importer saves those
+confirmed values in a separate bounded match-total history without changing
+skirmish, rival, or Honor accounting.
+
+The pinned Camelot source documents `GetScoreInfo(index)` as
+`SecretInActivePvPMatch`. The row's name, team faction, race name, gender,
+class name and class token are marked NeverSecret. Its GUID and counters
+can still be restricted, and the addon checks the table before reading each
+field. `Blizzard_PVPMatch/PVPMatchUtil.lua` enumerates
+`1..GetNumBattlefieldScores()` and checks a row GUID after match completion.
+That native usage does not establish that the same GUID is readable by
+an addon. The new bounded local log records roster snapshots on entry,
+match activation, an in-match scoreboard update, completion and a two-second
+completion retry. One complete roster may enrich an already observed
+opponent through an exact, unique name and class match, an opposite team
+and a readable player GUID. It can also identify the victim of a timed
+`PARTY_KILL` whose readable attacker is the local player or their pet
+and whose readable victim GUID belongs to the other team in that match.
+The roster and scoreboard totals alone cannot add an opponent or a kill.
+
+The Damage Meter source GUID and name are conditional secrets. The addon
+retains the local player, current local pet, and already confirmed battle
+participants beyond the usual 12 diagnostic sources. The open-world sampler
+keeps its existing behavior. It records the opening Current values for
+outgoing, incoming and enemy damage and captures recent new archive IDs with
+category and selected source details after the match. The normal meter
+path still handles all available directions, healing, absorbs, interrupts
+and deaths when its evidence is readable. The new fallback uses a distinct
+eligible meter read or an increasing local per-target counter with a
+readable opening and closing snapshot, a matched update in the same scope,
+no source reset or regression, and increments bounded by the local source
+total. Incoming and outgoing damage establish engagement independently.
+EnemyDamageTaken remains useful to the existing linked path and for live
+diagnostics. Archived reads can supply missing details for an already
+selected archive ID where the exact window still owns the update. A later
+archive without a window association remains diagnostic.
+
+Live verification is still required for which rows and GUIDs actually
+become readable after completion, especially in the indexed roster and
+archive APIs. Private replay of the old session still restores only window
+11. Synthetic tests exercise cumulative deltas, source slots 14 and 15,
+restricted-to-readable scoreboard GUIDs, and deduplication of local kills.
 
 #### Native character Statistics catalog
 

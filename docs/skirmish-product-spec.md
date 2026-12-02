@@ -24,7 +24,10 @@ A skirmish is more than a collection of killing blows. Healers, supporters, pets
 - When a battleground window has verified local player damage and the meter
   identifies a direct attacker by readable name and class, keep the observed
   participant on that window's partial card even if their GUID is unavailable.
-  Leave the result Unknown and keep rival identity and match totals separate.
+  Leave the result Unknown when it lacks independent evidence. A unique
+  same-match roster match may supply a readable rival GUID for a proved
+  participant or identify an explicitly observed local killing blow with
+  a readable victim GUID. Persist confirmed native match totals separately.
 - When the checkbox is OFF, **do not record new battleground skirmishes, kills, deaths, rewards, or battleground-driven changes to rival history and scores**. Existing records remain saved and browseable; open-world tracking is unaffected.
 - **Always recognize previously recorded rivals in battlegrounds and the open world, regardless of this checkbox.** The unit tooltip shows their personal rival score, including explicit manual results. Nameplates use the same score and keep their labelled historical fallback. Both surfaces obey their independent display settings.
 - The same opposing player can be recognized later in the world or on another battleground, **even when battleground recording is disabled**. Keep **one rival identity and shared history**, with each individual encounter labelled by its origin; do not create duplicate rival profiles for each context.
