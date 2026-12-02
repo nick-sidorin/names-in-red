@@ -525,7 +525,6 @@ local function OpenBook()
         local functionalOverview = Pane(overviewPage, 0, 0, contentWidth, contentHeight)
         ListBackground(functionalOverview, detailBackgroundTint)
         InsideTrim(functionalOverview)
-        addon.CreateOverviewPage(overviewPage, functionalOverview)
         local rightX = leftInset + addon.rivalListWidth + 2
         local rightWidth = window:GetWidth() - rightX - rightInset
         local cardWidth = rightWidth - 2 * profileInset
@@ -749,6 +748,7 @@ local function OpenBook()
         end, true)
 
         CreateSideTabs()
+        addon.CreateOverviewPage(overviewPage, functionalOverview, sideTabs[overviewView].Icon)
         SetBookView(activeView)
         window:HookScript("OnShow", function(self)
             self:Raise()

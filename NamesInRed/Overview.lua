@@ -3,6 +3,10 @@ local L, Read = addon.L, addon.SafeRead
 local rankFactionID = 2800
 local journalIcon = "Interface\\Icons\\INV_Misc_Book_09"
 local tabIcon = "Interface\\Icons\\Achievement_General"
+local factionTabIcons = {
+    Alliance = "Interface/ICONS/INV_SideTab_Honor_Alliance_c60",
+    Horde = "Interface/ICONS/INV_SideTab_Honor_Horde_c60",
+}
 local overviewPage, mockRank, mockProgress, mockFaction
 addon.overviewTabIcons = { tabIcon, "Interface\\Icons\\Achievement_GuildPerk_EverybodysFriend", journalIcon }
 
@@ -287,8 +291,9 @@ local function UpdateRank(layout, data, faction)
     if GameTooltip:IsOwned(progress) then progress:GetScript("OnEnter")(progress) end
 end
 
-function addon.CreateOverviewPage(page, functionalPage)
+function addon.CreateOverviewPage(page, functionalPage, tabTexture)
     overviewPage = page
+    tabTexture:SetTexture(factionTabIcons[mockFaction or Read(UnitFactionGroup, "player")] or tabIcon)
     local data, totals = {}, {}
     local tips = {
         progress = function()
@@ -324,6 +329,7 @@ function addon.CreateOverviewPage(page, functionalPage)
         data = addon.ReadOverviewCharacter()
         local faction = mockFaction or data.faction
         if faction ~= artFaction then
+            tabTexture:SetTexture(factionTabIcons[faction] or tabIcon)
             artFaction, useArt = faction, false
             if artFaction == "Alliance" or artFaction == "Horde" then
                 if not illustratedPage then illustratedPage, illustrated = IllustratedOverview(page, tips) end

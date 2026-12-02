@@ -357,6 +357,7 @@ Use focused tests and preview acceptance for the actual fixes; avoid changing th
   button. The 800 × 600 content pane begins beneath the report strip. Use
   Overview as the first of three existing-style external right-edge
   icon tabs (Overview / Opponents / Skirmishes; ruRU Обзор / Противники / Стычки).
+  Use the Character window's faction-specific PvP icon for Overview.
   Do not consume the interior with a sidebar, introduce top-level text tabs, or
   change existing rival/encounter deep links. On the first ordinary open show
   Overview; preserve explicit navigation and existing in-session view retention.

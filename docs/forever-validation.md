@@ -2706,6 +2706,14 @@ catalog-derived number enters the Overview or affects Character POV.
 
 #### Faction Overview artwork layout
 
+Forever's `Blizzard_UIPanels_Game/Camelot/CharacterFrame.lua` selects
+`INV_SideTab_Honor_Alliance_c60` or `INV_SideTab_Honor_Horde_c60` in
+`CharacterFrameMixin:SetupModeTabs` for `CharacterFrameModeTab4`.
+The Overview uses those same client textures on its existing
+`LargeSideTabButtonTemplate` with the native interior fill. The debug
+faction preview also updates this icon, and an unavailable faction uses
+the default journal icon.
+
 The retouched 4:3 surface fills the 800 × 600 UI-unit pane. The outer
 window is 812 × 670, including the 5-unit left and 7-unit right frame
 insets, the 21-unit title region and the 44-unit report strip above the
