@@ -291,6 +291,8 @@ used by cards, profile, tooltip and nameplate.
 - Let the native GameTooltip wrap and size authored stat text. Set its wrap
   argument on the primary text and appended history lines. Preserve the
   localized strings, including their punctuation.
+- Use `противник` and its inflected forms for PvP opponents throughout
+  the Russian UI.
 
 ## 5. Tests: behavior and regression, not implementation snapshots
 

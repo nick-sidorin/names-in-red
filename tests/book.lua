@@ -98,8 +98,8 @@ for _, supported in ipairs({
     if supported == "esMX" then assert(addon.L.recentView == spanish) end
     if supported == "ruRU" then
         assert(addon.L.winTooltip == "Победа" and addon.L.lossTooltip == "Поражение")
-        assert(addon.L.rivalWinsHint == "Сколько раз ты одолел этого соперника сам или вместе с союзниками.")
-        assert(addon.L.rivalLossesHint == "Сколько раз этот соперник одолел тебя сам или вместе с союзниками.")
+        assert(addon.L.rivalWinsHint == "Сколько раз ты одолел этого противника сам или вместе с союзниками.")
+        assert(addon.L.rivalLossesHint == "Сколько раз этот противник одолел тебя сам или вместе с союзниками.")
     end
 end
 
