@@ -3,7 +3,7 @@ local L, Read = addon.L, addon.SafeRead
 local rankFactionID = 2800
 local journalIcon = "Interface\\Icons\\INV_Misc_Book_09"
 local tabIcon = "Interface\\Icons\\Achievement_General"
-local overviewPage, mockRank, mockProgress
+local overviewPage, mockRank, mockProgress, mockFaction
 addon.overviewTabIcons = { tabIcon, "Interface\\Icons\\Achievement_GuildPerk_EverybodysFriend", journalIcon }
 
 local function Accessible(value)
@@ -42,6 +42,7 @@ function addon.ReadOverviewCharacter()
     if not Accessible(info) then return data end
     local rank, maximum = Count(info.renownLevel), Count(info.maxLevel)
     if not rank then return data end
+    data.rank = rank
     data.rankTitle, data.rankAtlas = RankAppearance(rank, data.faction)
     data.maxRank = maximum and maximum > 0 and rank == maximum or nil
     local current, required = Count(info.renownReputationEarned), Count(info.renownLevelThreshold)
@@ -56,6 +57,8 @@ function addon.SetOverviewDebugValue(kind, value)
         mockRank = value
     elseif kind == "rankprogress" then
         mockProgress = value
+    elseif kind == "overviewfaction" then
+        mockFaction = value
     end
     if overviewPage and overviewPage:IsVisible() then overviewPage:RefreshCharacter() end
 end
@@ -258,9 +261,10 @@ local function IllustratedOverview(page, tips)
     }
 end
 
-local function UpdateRank(layout, data)
+local function UpdateRank(layout, data, faction)
     local title, atlas = data.rankTitle, data.rankAtlas
-    if mockRank ~= nil then title, atlas = RankAppearance(mockRank, data.faction) end
+    local previewRank = mockRank or (mockFaction and data.rank)
+    if previewRank then title, atlas = RankAppearance(previewRank, faction) end
     layout.title:SetText(title or L.overviewUnavailable)
     local info = atlas and Read(C_Texture and C_Texture.GetAtlasInfo, atlas)
     local atlasWidth, atlasHeight
@@ -318,8 +322,9 @@ function addon.CreateOverviewPage(page, functionalPage)
 
     function page:RefreshCharacter()
         data = addon.ReadOverviewCharacter()
-        if data.faction ~= artFaction then
-            artFaction, useArt = data.faction, false
+        local faction = mockFaction or data.faction
+        if faction ~= artFaction then
+            artFaction, useArt = faction, false
             if artFaction == "Alliance" or artFaction == "Horde" then
                 if not illustratedPage then illustratedPage, illustrated = IllustratedOverview(page, tips) end
                 useArt = illustrated.setArt(artFaction)
@@ -328,8 +333,8 @@ function addon.CreateOverviewPage(page, functionalPage)
         layout = useArt and illustrated or functional
         if illustratedPage then illustratedPage:SetShown(useArt) end
         functionalPage:SetShown(not useArt)
-        UpdateRank(layout, data)
-        if not useArt then honorTexture = Read(addon.HonorIconTexture, data.faction) or tabIcon end
+        UpdateRank(layout, data, faction)
+        if not useArt then honorTexture = Read(addon.HonorIconTexture, faction) or tabIcon end
         page:Refresh()
     end
 

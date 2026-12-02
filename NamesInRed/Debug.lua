@@ -9,7 +9,7 @@ local earlyContacts = {}
 local limit = 1000
 local plateTokens = {}
 local diagnosticRegistration, diagnosticBuild
-local demoFactions = { alliance = "Alliance", horde = "Horde" }
+local debugFactions = { alliance = "Alliance", horde = "Horde" }
 
 local function ClearDiagnostics()
     if not db then
@@ -1527,6 +1527,14 @@ frame:SetScript("OnEvent", function(self, event, ...)
     SlashCmdList.NAMESINREDDEBUG = function(message)
         local normalized = message:lower()
         local command, argument = normalized:match("^%s*(%S+)%s*(.-)%s*$")
+        if command == "overviewfaction" then
+            if argument == "reset" or debugFactions[argument] then
+                addon.SetOverviewDebugValue(command, debugFactions[argument])
+            else
+                print(addon.title, "/nirdebug overviewfaction alliance | horde | reset")
+            end
+            return
+        end
         local limit = command == "rank" and 14 or command == "rankprogress" and 100
         if limit then
             local value = argument:match("^%d+$") and tonumber(argument)
@@ -1540,7 +1548,7 @@ frame:SetScript("OnEvent", function(self, event, ...)
             return
         end
         local faction = normalized:match("^faction%s+(%a+)%s*$")
-        local demoFaction = faction and demoFactions[faction]
+        local demoFaction = faction and debugFactions[faction]
         local seed = message == "seed" or demoFaction ~= nil or faction == "auto"
         if seed or message == "clear-seed" then
             if not addon.db then return end

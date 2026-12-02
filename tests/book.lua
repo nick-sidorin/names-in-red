@@ -1387,14 +1387,18 @@ local function CheckBookLifecycle()
     local hordeArt = "Interface\\AddOns\\NamesInRed\\Art\\HordeOverview.tga"
     local hordeFill = "Interface\\AddOns\\NamesInRed\\Art\\HordeProgressFill.tga"
     function GetText(key, sex)
-        assert(key == "PVP_RANK_23_0" and sex == 3)
-        return hordeTitle
+        assert(sex == 3)
+        if key == "PVP_RANK_22_0" or key == "PVP_RANK_23_0" then return hordeTitle end
+        return "Alliance Rank"
     end
-    faction = "Horde"
-    overview.scripts.OnEvent(overview, "UPDATE_FACTION")
+    addon.SetOverviewDebugValue("overviewfaction", "Horde")
     assert(FindRegion(overview, "texture", hordeArt) == art and FindRegion(overview, "texture", hordeFill) == fill)
     assert(FindText(art.parent, addon.L.overviewTotal) == allianceTotal and fill.mask == mask)
     assert(FindRegion(art.parent, "atlas", "UI-Character-Info-Honor-Icon-Horde") == rankBadge)
+    rankProgress.renownLevel = 13
+    overview.scripts.OnEvent(overview, "PLAYER_PVP_RANK_CHANGED")
+    assert(allianceTitle.text == hordeTitle and UnitFactionGroup("player") == "Alliance")
+    assert(addon.ReadOverviewCharacter().rankTitle == "Alliance Rank")
     addon.SetOverviewDebugValue("rank", 14)
     CheckFill(40, "40 / 100")
     assert(FindText(art.parent, hordeTitle) == allianceTitle and rankBadge.atlas == "UI-Character-Info-Honor-Icon-14")
@@ -1403,7 +1407,11 @@ local function CheckBookLifecycle()
     addon.SetOverviewDebugValue("rankprogress", 75)
     CheckFill(75, addon.L.overviewTestProgress:format(75))
     addon.SetOverviewDebugValue("rank", nil)
+    addon.SetOverviewDebugValue("overviewfaction", nil)
+    assert(allianceTitle.text == "Alliance Rank" and art.texture:match("AllianceOverview%.tga$"))
+    CheckFill(75, addon.L.overviewTestProgress:format(75))
     addon.SetOverviewDebugValue("rankprogress", nil)
+    rankProgress.renownLevel = 0
     artProgress.scripts.OnLeave(artProgress)
 
     for _, missing in ipairs({ hordeArt, hordeFill }) do
@@ -1677,10 +1685,12 @@ local function CheckBookLifecycle()
     end
     addon.SetOverviewDebugValue("rank", 14)
     addon.SetOverviewDebugValue("rankprogress", 0)
+    addon.SetOverviewDebugValue("overviewfaction", "Horde")
     assert(loadfile("NamesInRed/Overview.lua"))("NamesInRed", addon)
     Rebuild()
     assert(book ~= openedBook and book:IsShown() and sideTabs[1].checked and reveals == 1)
     assert(FindText(book, "Unranked"))
+    assert(not FindRegion(book, "texture", hordeArt))
     local reloadedProgress = FindRegion(book, "template", "ColoredProgressBarTemplate")
     if reloadedProgress then
         assert(reloadedProgress.fill == 0.4)

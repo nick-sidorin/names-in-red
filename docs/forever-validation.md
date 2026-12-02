@@ -2755,6 +2755,8 @@ lookups with mocked native APIs, long text, the eight preview percentages
 0, 1, 10, 25, 50, 75, 99 and 100, resets, and the exact, maximum, unavailable
 and test tooltips. The Horde checks also cover the localized rank lookup,
 unchanged anchors and mask across faction switches, and the fallback if a
-background or fill is unavailable. Offline composites check alignment
+background or fill is unavailable. The debug faction preview is tested on
+an Alliance character with independent rank and progress overrides and
+reset on reload. Offline composites check alignment
 against the background pixels for both factions. Actual texture loading,
 mask rendering and font legibility remain live Forever checks.

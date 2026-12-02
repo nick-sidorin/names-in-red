@@ -121,7 +121,13 @@ Running the command again replaces the previous fixtures. Run
 `/nirdebug clear-seed` to remove them. Real and manual records stay in
 the journal and can appear alongside the demo data.
 
-## Overview rank and progress
+## Overview faction, rank and progress
+
+Use `/nirdebug overviewfaction horde` on any character to preview the
+Horde background, red fill and localized rank styling. Pass `alliance` to
+preview Alliance or `reset` to restore your character's faction. This
+preview applies only to Overview, survives normal updates and clears on
+`/reload`.
 
 Open Overview with `/nir`. Use `/nirdebug rank 0` for the unranked emblem
 and title, or pass any integer from 1 through 14 for the corresponding
@@ -131,8 +137,7 @@ track to see the explicitly labeled test percentage.
 
 Check ranks 0–14, including long titles in the active client language, and
 progress at 0%, 1%, 10%, 25%, 50%, 75%, 99% and 100%. The blue Alliance fill
-and red Horde fill should follow the inner edge of the gold trim. The current
-character's faction selects the artwork. Use `/nirdebug rank reset` and
+and red Horde fill should follow the inner edge of the gold trim. Use `/nirdebug rank reset` and
 `/nirdebug rankprogress reset` to restore each real value independently.
 Both previews survive normal UI updates and clear on `/reload`. They affect
 only the displayed rank and progress.

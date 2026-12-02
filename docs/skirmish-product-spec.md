@@ -384,6 +384,9 @@ Use focused tests and preview acceptance for the actual fixes; avoid changing th
   with an individual reset and a test label in the mocked progress tooltip.
   Refresh the visible Overview immediately. Keep overrides in session memory
   and clear them on reload.
+- Allow the Overview debug preview to select either faction's art and rank
+  styling independently of rank and progress. Reset to the character's
+  faction with the command or on reload.
 - Count finalized skirmishes once using Character POV outcomes, not per-rival
   contribution credits. Maintain a derived aggregate snapshot; initialize from
   full history when missing or incompatible, and update by replacing the previous
