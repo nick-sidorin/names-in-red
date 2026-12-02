@@ -21,9 +21,9 @@ jobs:
         run: bash scripts/check-release-package.sh "$PACKAGE_SOURCE" "$RUNNER_TEMP/names-in-red-release-check"
       - name: Stage debug preview
         id: preview
-        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'feature/')
+        if: startsWith(github.head_ref, 'feature/') || startsWith(github.ref, 'refs/heads/feature/')
         env:
-          PREVIEW_SOURCE: ${{ github.event.pull_request.head.sha }}
+          PREVIEW_SOURCE: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           mkdir -p preview
           git archive "$PREVIEW_SOURCE" NamesInRed | tar -x -C preview
@@ -34,7 +34,7 @@ jobs:
           (cd preview && python3 ../scripts/check_manifest.py)
           echo "Preview source: \`$PREVIEW_SOURCE\`" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload debug preview
-        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'feature/')
+        if: steps.preview.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.preview.outputs.name }}

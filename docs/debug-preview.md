@@ -136,6 +136,9 @@ follow the inner edge of the gold trim. Use `/nirdebug rank reset` and
 Both previews survive normal UI updates and clear on `/reload`. They affect
 only the displayed rank and progress.
 
+The Checks workflow packages commit-stamped installable previews for
+`feature/` pull requests and branch pushes after validation passes.
+
 ## Testing the player tooltip
 
 Target another player, open Add an encounter, keep the prefilled name, and
