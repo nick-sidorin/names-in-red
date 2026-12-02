@@ -378,7 +378,8 @@ Use focused tests and preview acceptance for the actual fixes; avoid changing th
   layout for the native rank emblem, title, localized headings, painted metric
   icons and live numbers. Reveal blue energy for Alliance and red energy for
   Horde from left to right with a shared rounded mask, fixed artwork scale and
-  no overlap over the gold trim. Hide the fill at zero or unavailable progress
+  no overlap over the gold trim. Give the moving rounded edge a soft white
+  highlight that both factions share. Hide the fill at zero or unavailable progress
   and show it in full at maximum rank. Preserve the track tooltip and use the
   functional layout when the faction or a required texture is unavailable.
 - Provide independent debug previews for rank (0–14) and progress (0–100),

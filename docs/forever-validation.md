@@ -2753,6 +2753,12 @@ data remain shared with the existing tooltip logic. The Horde fill is a
 red RGB recolor of the installed Alliance fill with identical dimensions
 and alpha. Both textures use the same reveal mask and coordinates.
 
+A 128 × 128 white-alpha glint follows the rounded reveal mask on the
+overlay layer. Its shape fades inward and towards the ends of the arc.
+The same fixed fill alpha clips it at the opening and around the gold
+crest. Fade the glint in over the first 36 design pixels of travel to
+keep very small values legible.
+
 The owner screenshot of preview `88770ae` showed a gap above the blue
 fill. The follow-up raises the top four design pixels (about 2.2 UI units),
 extends the fill one design pixel on each side and retains the bottom

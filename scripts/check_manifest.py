@@ -20,6 +20,7 @@ assets = {
     "Art/HordeOverview.tga": (2048, 2048, 32),
     "Art/HordeProgressFill.tga": (2048, 128, 32),
     "Art/LevelBadge.tga": (64, 64, 32),
+    "Art/OverviewProgressGlint.tga": (128, 128, 32),
     "Art/TooltipSkull.tga": (64, 64, 32),
 }
 actual = {

@@ -1325,13 +1325,18 @@ local function CheckBookLifecycle()
     local fill = assert(FindRegion(art.parent, "texture", "Interface\\AddOns\\NamesInRed\\Art\\AllianceProgressFill.tga"))
     local artProgress, mask = fill.parent, assert(fill.mask)
     assert(mask.texture == "Interface\\AddOns\\NamesInRed\\Art\\AllianceProgressMask.tga")
+    local glint = assert(FindRegion(artProgress, "texture", "Interface\\AddOns\\NamesInRed\\Art\\OverviewProgressGlint.tga"))
+    assert(glint.anchor[1] == "TOPRIGHT" and glint.anchor[2] == mask and glint.anchor[3] == "TOPRIGHT")
+    assert(glint.mask.bounds == fill and glint.mask.texture == fill.texture)
     local originalFillAnchor, originalFillWidth, originalFillUV = fill.anchor, fill.width, fill.texcoords
     local function CheckFill(percent, tip)
         assert(fill.shown == (percent > 0) and fill.anchor == originalFillAnchor
             and fill.width == originalFillWidth and fill.texcoords == originalFillUV)
+        assert(glint.shown == fill.shown)
         if percent > 0 then
             assert(mask.anchor[1] == "TOPRIGHT" and mask.anchor[2] == fill and mask.anchor[3] == "TOPLEFT")
             assert(math.abs(mask.anchor[4] - fill.width * percent / 100) < 0.00001 and mask.width > fill.width)
+            assert(math.abs(glint.alpha - math.min(1, mask.anchor[4] / glint.width)) < 0.00001)
         end
         assert(GameTooltip.title == addon.L.overviewRankProgress and tooltipLines[#tooltipLines] == tip)
     end

@@ -233,13 +233,32 @@ local function IllustratedOverview(page, tips)
         mask:SetSize(fillWidth + 25 * scale, fillHeight)
         fill:AddMaskTexture(mask)
     end
+    local glintWidth = 36 * scale
+    local glint = progress:CreateTexture(nil, "OVERLAY")
+    local opening = progress:CreateMaskTexture()
+    -- Both faction fills share this alpha cutout, including the gold crest.
+    local hasGlint = hasMask and glint:SetTexture(artPath .. "OverviewProgressGlint.tga")
+        and opening:SetTexture(artPath .. "AllianceProgressFill.tga", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    glint:Hide()
+    if hasGlint then
+        opening:SetAllPoints(fill)
+        glint:SetSize(glintWidth, fillHeight)
+        glint:SetPoint("TOPRIGHT", mask, "TOPRIGHT")
+        glint:AddMaskTexture(opening)
+    end
     function progress:SetFillPercent(fraction)
-        -- The energy artwork stays fixed. Only the rounded reveal edge moves.
+        -- The energy artwork stays fixed while the reveal edge carries its glint.
+        local width = fillWidth * fraction
         if fraction > 0 then
-            mask:SetPoint("TOPRIGHT", fill, "TOPLEFT", fillWidth * fraction, 0)
+            mask:SetPoint("TOPRIGHT", fill, "TOPLEFT", width, 0)
             fill:Show()
+            if hasGlint then
+                glint:SetAlpha(math.min(1, width / glintWidth))
+                glint:Show()
+            end
         else
             fill:Hide()
+            glint:Hide()
         end
     end
     local heading = StyledLabel(canvas, "GameFontNormalLarge")
