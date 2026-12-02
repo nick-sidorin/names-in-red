@@ -223,12 +223,12 @@ local function AllianceOverview(page, tips)
     local artPath = "Interface\\AddOns\\NamesInRed\\Art\\"
     local hasFill = fill:SetTexture(artPath .. "AllianceProgressFill.tga")
         and mask:SetTexture(artPath .. "AllianceProgressMask.tga", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-    local fillWidth, fillHeight = 625 * scale, 35 * scale
+    local fillWidth, fillHeight = 627 * scale, 39 * scale
     fill:SetSize(fillWidth, fillHeight)
-    fill:SetPoint("TOPLEFT", canvas, "TOPLEFT", 411 * scale, -533 * scale)
+    fill:SetPoint("TOPLEFT", canvas, "TOPLEFT", 410 * scale, -529 * scale)
     fill:Hide()
     if hasFill then
-        mask:SetSize(650 * scale, fillHeight)
+        mask:SetSize(fillWidth + 25 * scale, fillHeight)
         fill:AddMaskTexture(mask)
     end
     function progress:SetFillPercent(fraction)

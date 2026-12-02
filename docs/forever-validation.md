@@ -2734,10 +2734,15 @@ Forever's `Blizzard_SharedXML/Camelot/ProgressBars/ColoredProgressBar.xml`
 uses a native `MaskTexture` with `CLAMPTOBLACKADDITIVE`. The Horde and
 no-art layouts keep the native progress widget. The Alliance track uses
 the supplied RGBA energy artwork, resampled once to a 2048 × 128 TGA with
-an alpha cutout fitted to the 625 × 35 design-pixel opening and its central
+an alpha cutout fitted to a 627 × 39 design-pixel area and its central
 gold crest. A separate 1024 × 64 TGA mask reveals that fixed image using
 a moving rounded edge. The mouse target and the official rank-progress
 data remain shared with the existing tooltip logic.
+
+The owner screenshot of preview `88770ae` showed a gap above the blue
+fill. The follow-up raises the top four design pixels (about 2.2 UI units),
+extends the fill one design pixel on each side and retains the bottom
+edge at y=568. The revised alpha cutout follows the upper lip and crest.
 
 Lua tests exercise faction switching, anchors, all 15 rank atlas and title
 lookups with mocked native APIs, long text, the eight preview percentages
