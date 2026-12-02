@@ -202,6 +202,11 @@ No new requirement for global synchronization or exhaustive observation.
 
 ### Skirmish views
 
+- Use a transparent broken shield for the defeat marker in skirmish cards
+  and the manual-entry choice. Use the shield on a painted square background
+  for defeat statistics.
+- Show the victory swords and defeat shield without a circular background
+  on skirmish cards. Keep the circular markers for draws and unknown results.
 - **Primary outcome:** Victory, Defeat or Draw from section 6; exceptional Unknown for genuinely unresolved endings. Show In progress separately for ongoing/settling encounters.
 - **Observed sides and roster:** identify actual Alliance and Horde participants, including meaningful support; keep known class, race, name and level. Use Blizzard's skull only for an explicitly observed skull-level value; hide an unavailable level.
 - **Casualties and timeline:** confirmed deaths, finishing blows and revivals, plus meaningful actions and available permanent aggregates. A pet finishing blow shows its verified player owner as the actor. When ownership is unresolved, show an unknown player and retain the actual source as technical evidence. Do not mark disappearance as death or fabricate a killer or individual hit from an aggregate.
@@ -344,18 +349,20 @@ The owner accepted release 2.0.0 and deferred these corrections until after publ
 - **Portrait and result layout.** The shared level digits are one UI unit smaller and centered in the badge. Both card layouts center each portrait with its displayed name. The compact result centers its icon and caption together. Wrapped localized names and multi-row rosters retain their layout.
 - **Natural score language.** Explanatory tooltips describe defeating a rival, or being defeated by them, alone or with allies. Confirmed support retains its credit. Let Blizzard size and wrap all four profile statistics tooltips and their history lines.
 - **Unit tooltip.** Its Names in Red section shows the heading plus personal rival-score icons and numbers. The profile and nameplate use the same personal total. Historical side results and the provenance of explicit manual entries remain available in the journal. Native tooltip content and the existing display options are preserved.
-- **Initial selection (existing behavior, superseded for ordinary opening by the planned Overview below).** When initially entering the Opponents view, choose a rival from the latest encounter with an eligible profile. Use the existing history chronology, including recorded time for undated manual entries, sequence and stable ties. Within a shared encounter, prefer personal win or loss credit from that encounter. Break ties by stable rival ID. Retain the empty or first alphabetical row fallback if no encounter qualifies. Keep the roster alphabetical and scroll to reveal the initial selection. Subsequent captures and refreshes keep the current selection while it remains available. Hide and reopen retain the selected rival, tab, opened skirmish, search and scroll state for the current UI session. Explicit navigation takes precedence.
+- **Initial selection (existing behavior, applies when entering Opponents from Overview).** When initially entering the Opponents view, choose a rival from the latest encounter with an eligible profile. Use the existing history chronology, including recorded time for undated manual entries, sequence and stable ties. Within a shared encounter, prefer personal win or loss credit from that encounter. Break ties by stable rival ID. Retain the empty or first alphabetical row fallback if no encounter qualifies. Keep the roster alphabetical and scroll to reveal the initial selection. Subsequent captures and refreshes keep the current selection while it remains available. Hide and reopen retain the selected rival, tab, opened skirmish, search and scroll state for the current UI session. Explicit navigation takes precedence.
 - **Open command.** The native `/nir` command opens the same journal as the minimap button, including from a macro. An already open journal stays open in its current view. Both entry points share the same frame. The minimap retains its toggle, settings and drag behavior, and `/nirreset` and `/nirdebug` keep their existing commands.
 - **Out of scope:** leave honor/currency number and icon alignment as it is (owner withdrew this request after comparing the native bag presentation). No formal duels, ally profiles, target menu, progression, new timeline features, or other future-idea implementation in this polish phase.
 
 Use focused tests and preview acceptance for the actual fixes; avoid changing the accepted Character POV scoring or old records merely for visual polish.
 
 
-## Character PvP overview (approved direction, not implemented)
+## Character PvP overview
 
-- Keep the existing 810 × 640 UI-unit journal window, native header and report
-  button. Add Overview as the first of three existing-style external right-edge
+- Use an 812 × 670 UI-unit journal window with the native header and report
+  button. The 800 × 600 content pane begins beneath the report strip. Use
+  Overview as the first of three existing-style external right-edge
   icon tabs (Overview / Opponents / Skirmishes; ruRU Обзор / Противники / Стычки).
+  Use the Character window's faction-specific PvP icon for Overview.
   Do not consume the interior with a sidebar, introduce top-level text tabs, or
   change existing rival/encounter deep links. On the first ordinary open show
   Overview; preserve explicit navigation and existing in-session view retention.
@@ -365,25 +372,55 @@ Use focused tests and preview acceptance for the actual fixes; avoid changing th
   Two secondary, equally prominent totals show skirmish victories and defeats.
   A third tier shows exactly earned Honor, Honorable Kills and total skirmishes.
   Draw and Unknown remain in history, not separate overview metrics. Win rate
-  appears only in the victory tooltip; the denominator is to be agreed before
-  implementation. Do not duplicate metrics or add a permanent explanation footer.
+  appears only in the victory tooltip. Use wins divided by wins plus losses
+  and show availability only once at least one of those outcomes exists.
+  Keep explanations in tooltips.
 - Reuse the existing honor/HK icon language, shared widgets and native typography.
-  Use the agreed broken-shield motif for both defeat contexts and the overview.
-  Establish the layout at actual UI dimensions first; final rank art, ornaments
-  and background are separate asset work. The concept images are not an approved
-  pixel specification.
+  The functional layout uses the existing defeat icon and puts the large
+  rank block and two result totals above the three smaller totals.
+- Use the supplied faction illustration to fill the 4:3 content pane edge to
+  edge. Fit the full artwork inside the existing journal frame. Use a shared
+  layout for the native rank emblem, title, localized headings, painted metric
+  icons and live numbers. Reveal blue energy for Alliance and red energy for
+  Horde from left to right with a shared rounded mask, fixed artwork scale and
+  no overlap over the gold trim. Give the moving rounded edge a soft white
+  highlight that both factions share. Hide the fill at zero or unavailable progress
+  and show it in full at maximum rank. Preserve the track tooltip and use the
+  functional layout when the faction or a required texture is unavailable.
+- Provide independent debug previews for rank (0–14) and progress (0–100),
+  with an individual reset and a test label in the mocked progress tooltip.
+  Refresh the visible Overview immediately. Keep overrides in session memory
+  and clear them on reload.
+- Allow the Overview debug preview to select either faction's art and rank
+  styling independently of rank and progress. Reset to the character's
+  faction with the command or on reload.
 - Count finalized skirmishes once using Character POV outcomes, not per-rival
   contribution credits. Maintain a derived aggregate snapshot; initialize from
   full history when missing or incompatible, and update by replacing the previous
   contribution of a changed record, including deletion, corrections and migration.
   Zero is a valid count, not a missing-cache sentinel. A localized settings action
   to recalculate overview statistics rebuilds the derived totals from history
-  without erasing any data. Reuse the existing journal index where practical;
-  persistence/versioning details must preserve consistency and avoid duplicate counts.
-- Verify matching Forever APIs for current official rank, progress, lifetime HK
-  and lifetime earned Honor. Never substitute spendable currency or incomplete
-  recorded totals for lifetime earned Honor without an explicit scope label.
-  Unavailable values are not zero. Fallback and maximum-rank presentation require
-  verified API behavior and design. Keep native awards and journal outcomes
-  independent. Separate battleground match statistics are a later idea, not part
-  of this initial overview.
+  without erasing any data. Reuse the existing in-memory journal index.
+  Keep explicit standalone manual and legacy encounters under
+  their existing outcome semantics. A reference to a shared card contributes
+  through that card alone. Demo records are outside character totals.
+- Use Forever’s official rank and progress and lifetime HK. Use recorded HK
+  when the lifetime API is unavailable. A verified maximum rank fills the bar
+  and has a maximum-rank tooltip. Missing progress gets an unavailable tooltip.
+- Show a persistent per-character total of verified Honor grants observed by
+  Names in Red, including independently confirmed rewards outside skirmishes
+  and when battleground recording is disabled. Explain its coverage in the
+  tooltip. Count separately observed grants once each when signals agree.
+  Unexplained changes to the wallet do not establish an award. Keep skirmish
+  and rival attribution independent of this total.
+- Initialize Honor once from the greater of the existing recorded total
+  and the readable character wallet for currency 1792. Seed a missing
+  recorded total from unique historical reward records after recovery.
+  Settle observed awards before applying the wallet floor. Preserve any
+  higher recorded total and defer the migration while the wallet is
+  unreadable. Spending, season changes, reload, attribution changes and
+  overview recalculation leave the cumulative total intact. The confirmed
+  full journal reset clears the total and completes initialization so the
+  wallet cannot restore cleared statistics. This metric can omit Honor
+  earned before observation. Official match and character statistics remain
+  separate from Character POV results.

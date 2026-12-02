@@ -20,6 +20,34 @@ end
 SLASH_NAMESINREDRESET1 = "/nirreset"
 SlashCmdList.NAMESINREDRESET = RequestReset
 
+local function OverviewAction()
+    local initializer = CreateSettingsButtonInitializer("", L.overviewRecalculate, function()
+        addon.Ledger.RecalculateOverview(addon.db)
+        if addon.RefreshBook then addon.RefreshBook() end
+    end, nil, true)
+    if hooksecurefunc and initializer.InitFrame and initializer.Resetter then
+        local originalWidths = setmetatable({}, { __mode = "k" })
+        -- Fit this label after native initialization and restore the width
+        -- when the settings list releases its pooled control.
+        hooksecurefunc(initializer, "Resetter", function(_, frame)
+            local button = frame.Button
+            if originalWidths[button] then
+                button:SetWidth(originalWidths[button])
+                originalWidths[button] = nil
+            end
+        end)
+        hooksecurefunc(initializer, "InitFrame", function(_, frame)
+            local button = frame.Button
+            local width, padded = button:GetWidth(), button:GetTextWidth() + (button.fitTextWidthPadding or 40)
+            if padded > width then
+                originalWidths[button] = width
+                button:SetWidth(padded)
+            end
+        end)
+    end
+    return initializer
+end
+
 local function RegisterSettings()
     if category then return true end
     if not addon.db or not Settings or not Settings.RegisterVerticalLayoutCategory or not Settings.RegisterProxySetting
@@ -48,6 +76,7 @@ local function RegisterSettings()
     Settings.CreateCheckbox(options, battlegrounds)
     layout:AddInitializer(CreateSettingsButtonInitializer("", L.resetData, RequestReset, nil, true))
     layout:AddInitializer(CreateSettingsButtonInitializer("", L.reportIssue, function() addon.OpenIssueReport() end, nil, true))
+    layout:AddInitializer(OverviewAction())
     Settings.RegisterAddOnCategory(options)
     category = options
     return true

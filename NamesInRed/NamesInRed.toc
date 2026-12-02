@@ -36,6 +36,7 @@ ManualDialog.lua
 IssueReport.lua
 EncounterCards.lua
 RivalList.lua
+Overview.lua
 Book.lua
 Nameplates.lua
 DebugSeeds.lua

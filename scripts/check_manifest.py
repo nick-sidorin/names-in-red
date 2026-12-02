@@ -9,13 +9,19 @@ entries = [
     if line.strip() and not line.lstrip().startswith("#")
 ]
 assets = {
-    "Art/Battlefield.tga": (512, 32),
-    "Art/CrossedSwords.tga": (128, 32),
-    "Art/DefeatBanner.tga": (128, 32),
-    "Art/DefeatStatIcon.tga": (128, 32),
-    "Art/HonorableKill.tga": (128, 32),
-    "Art/LevelBadge.tga": (64, 32),
-    "Art/TooltipSkull.tga": (64, 32),
+    "Art/AllianceOverview.tga": (2048, 2048, 32),
+    "Art/AllianceProgressFill.tga": (2048, 128, 32),
+    "Art/AllianceProgressMask.tga": (1024, 64, 32),
+    "Art/Battlefield.tga": (512, 512, 32),
+    "Art/CrossedSwords.tga": (128, 128, 32),
+    "Art/DefeatShield.tga": (128, 128, 32),
+    "Art/DefeatStatIcon.tga": (128, 128, 32),
+    "Art/HonorableKill.tga": (128, 128, 32),
+    "Art/HordeOverview.tga": (2048, 2048, 32),
+    "Art/HordeProgressFill.tga": (2048, 128, 32),
+    "Art/LevelBadge.tga": (64, 64, 32),
+    "Art/OverviewProgressGlint.tga": (128, 128, 32),
+    "Art/TooltipSkull.tga": (64, 64, 32),
 }
 actual = {
     path.relative_to(root).as_posix()
@@ -36,12 +42,12 @@ if (
 ):
     raise SystemExit("Runtime inventory must match the TOC and asset list")
 
-for name, (size, depth) in sorted(assets.items()):
+for name, (width, height, depth) in sorted(assets.items()):
     path = root / name
     data = path.read_bytes()
     if path.is_symlink() or path.parent.is_symlink() or (
-        len(data) < 18 + size * size * (depth // 8)
+        len(data) < 18 + width * height * (depth // 8)
         or data[:3] != bytes((0, 0, 2))
-        or data[12:17] != size.to_bytes(2, "little") * 2 + bytes((depth,))
+        or data[12:17] != width.to_bytes(2, "little") + height.to_bytes(2, "little") + bytes((depth,))
     ):
-        raise SystemExit(f"Expected an uncompressed {size}x{size} {depth}-bit TGA in {name}")
+        raise SystemExit(f"Expected an uncompressed {width}x{height} {depth}-bit TGA in {name}")

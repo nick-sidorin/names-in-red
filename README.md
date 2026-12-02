@@ -4,16 +4,18 @@ A personal PvP journal for World of Warcraft: Forever. Remember who you fought,
 what happened, and where you last met. Every rival has a story.
 
 Names in Red targets Forever 1.60.1 (interface 16001). Click the crossed swords
-on the minimap or enter `/nir` to browse rivals. The first opening after login
-or `/reload` selects a rival from the latest encounter with an available profile.
-The list stays alphabetical and scrolls to the selected rival. Later openings
-in the same session restore your current view. Information shows your skirmish
+on the minimap or enter `/nir` to open the journal. The first opening after
+login or `/reload` shows **Overview** with the character’s official PvP rank,
+completed skirmish results and rewards, with artwork for Alliance and Horde.
+Hover a metric to see its details and source. On the first visit to **Opponents**, the alphabetical list
+scrolls to the latest encounter’s eligible rival. Later openings in the
+same session restore your current view. Information shows your skirmish
 stats and the latest skirmish. The Skirmishes tab lists that rival's recorded history, newest
 first. Both card layouts show portraits with class and recorded level badges.
-Full names can wrap to two lines. Both layouts show a circular result badge
-with a caption, using crossed swords for a victory and a torn gray banner on a
-broken pole for a defeat. The defeat count uses a square version on a painted
-background. A small
+Full names can wrap to two lines. Both layouts show the result and a caption.
+Victory uses crossed swords, and defeat uses a broken shield. Both icons
+are unframed. A draw or unknown result uses a circular marker. The defeat
+count uses the shield on a painted square background. A small
 skull on a portrait marks a recorded death. Honorable Kills uses a gold chevron
 for both factions. The Honor Points counter uses the Currency tab's icon.
 Alliance is blue and Horde is red. Use the information icon on a linked card
@@ -50,6 +52,8 @@ character's rivals, skirmishes and diagnostic logs. Display preferences and
 the minimap icon position are kept. **Track Battleground Skirmishes** is on
 by default. Turn it off to stop recording new battleground activity while
 keeping previous records and recognizing familiar rivals.
+**Recalculate overview statistics** rebuilds the derived totals from existing
+journal history.
 
 ## Chat commands
 
@@ -61,6 +65,10 @@ Enter these commands in the in-game chat box.
 | `/nirreset` | Opens **Reset data**. Confirm to delete the current character's rivals, skirmishes, manual entries, demo data and diagnostic log. Display preferences and the minimap icon position are kept. |
 | `/nirdebug` | Prints the number of retained and dropped diagnostic records and the session number. |
 | `/nirdebug sample` | Adds a diagnostic snapshot of the current target, mouseover, honorable kill totals and available PvP scoreboard data. |
+| `/nirdebug stats` | Captures the native character Statistics catalog to the local diagnostic history for research. |
+| `/nirdebug rank 0–14` | Previews the chosen PvP rank emblem and title in Overview for this session. Use `/nirdebug rank reset` to restore the current rank. |
+| `/nirdebug rankprogress 0–100` | Previews the chosen progress percentage in Overview for this session. Use `/nirdebug rankprogress reset` to restore the current progress. |
+| `/nirdebug overviewfaction horde` | Previews Horde artwork and rank styling on any character. Use `alliance` for the other theme or `reset` for your character's faction. |
 | `/nirdebug seed` | Adds or refreshes the demo rivals and skirmishes for screenshots. |
 | `/nirdebug clear-seed` | Removes the demo rivals and skirmishes. Recorded and manually added entries are kept. |
 | `/nirdebug faction alliance` | Replaces the demo data with an Alliance playthrough. |

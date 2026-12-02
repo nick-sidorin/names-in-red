@@ -1206,13 +1206,14 @@ The minimap samples the same artwork in a 23.5-unit square centered on its
 existing circle mask. The
 stock mask, reagent frame and texture anchors remain native. Reference mode
 uses the full native icon and restores the branded crops when it exits.
-The defeat statistics slot uses the painted square banner with a background.
-The wide transparent banner marks defeats on cards and in the manual dialog.
+The defeat statistics slot uses a broken shield on a painted square
+background. The transparent variant marks defeats on cards and in the
+manual dialog. Both variants omit the laurels used in the Overview art.
 The small pink skull marks losses in the nameplate and unit tooltip counters
-and recorded deaths on portraits. The transparent banner comes from the
-statistics artwork.
-Its lower fragment is shorter and points inward to leave clearance at the
-left edge of the result circle. Cards draw it at 95% of the circle's diameter.
+and recorded deaths on portraits. The full and compact cards draw victory
+and defeat icons without a rim within the existing 56-unit result slot.
+The shield texture occupies 95% of the slot, with padding built into the
+texture. Draw and unknown retain the native `UI-HUD-UnitFrame-SmallCircle`.
 Compare the header to First Aid and both statistics slots to reagent icons
 in the live client at normal and reduced UI scales.
 
@@ -1229,7 +1230,7 @@ and Linen Cloth in both reagent slots at approximately the same relative
 positions. The inline captures support a visual comparison, with an estimated
 one-to-two-pixel uncertainty in locating the edges.
 
-The transparent defeat banner needed an asset encoding correction. Its
+The previous transparent defeat banner needed an asset encoding correction. Its
 TGA descriptor changed from `0x28` to `0x08`, with the scanline order
 reversed. Both decode to the same image. Check origin and scanline order
 together for future replacement art. The manifest checks uncompressed
@@ -2563,3 +2564,214 @@ opponents remain dead. A revival by the exit supersedes the prior death
 unless the opponent dies again. The regression also checks separate
 records, a pending continuation and late revival with and without renewed
 hostility. Version 6 projections are recalculated on load.
+
+### Character PvP overview
+
+The source reference is Forever 1.60.1 build 71091, the Camelot UI at
+[Gethe/wow-ui-source c01a87b](https://github.com/Gethe/wow-ui-source/tree/c01a87b549bbc19e0f284c1616d18654c91297de/Interface/AddOns).
+The first preview implements the layout and the data flow. Rank art, the
+broken-shield motif and other decoration are a separate pass after the owner
+checks proportions in the client.
+
+| Display | Source and limits |
+| --- | --- |
+| Current official rank | `Camelot/PVPRankFrame.lua` in `Blizzard_UIPanels_Game` reads `C_MajorFactions.GetMajorFactionProgressionInfo(2800)`. Use `renownLevel`, `renownReputationEarned` and `renownLevelThreshold`. The rank name follows Blizzard’s `Enum.PvPRanks.Rank_1` title key, faction, gender and `GetText`, or `PVP_RANK_0_NAME` at zero. The faction and numeric emblems use the same `UI-Character-Info-Honor-Icon-*` atlases when available. |
+| Max or unavailable progress | `MajorFactionsDocumentation.lua` identifies `maxLevel` separately from weekly caps. Equal current and positive max rank gets a filled bar and maximum-rank tooltip. Show exact current/required values only with readable valid inputs. The tooltip reports unavailable progress when inputs cannot be established. |
+| Lifetime HK | `PlayerScriptDocumentation.lua` declares `GetPVPLifetimeStats()` with lifetime HK first and lifetime maximum PvP rank second. Only the first return feeds the overview. The recorded journal HK total is the fallback. A readable native zero is valid. |
+| Earned Honor | The generated lifetime API has no Honor field. `CurrencyInfoDocumentation.lua` exposes `quantity` and `totalEarned`. `Blizzard_FrameXMLUtil/CurrencyContainer.lua` uses the latter in a cap check and `Blizzard_FrameXML/PVPUITemplates.lua` uses it for capped currency progress. This does not establish character-lifetime earned Honor for Forever. `UnitHonor` / `UnitHonorMax` serve honor-level progress in the native PvP UI, and arena season data is separate. Use the separate cumulative recorded Honor total described below. |
+| Wins, losses and total | Derived from the complete character journal after migration. Each completed card contributes one outcome through `Ledger.JournalOutcome`. Standalone manual and legacy entries use their existing result semantics. Shared references and debug seed records contribute no additional count or reward. Draws and unknown results count toward the total. Win rate is wins divided by wins plus losses. |
+
+`Book.lua` shares its full-width `Pane`, native `common-insideframe` trim
+and `LargeSideTabButtonTemplate` navigation. The native rank frame has
+a radial cooldown, detail pane and a countdown ticker tied to the character
+window. For the requested horizontal bar, the preview uses Camelot
+`ColoredProgressBarTemplate` from `Blizzard_SharedXML`, with a plain
+`StatusBar` fallback when the template cannot be created. The horizontal
+divider reuses the asset used by `MenuVariants.CreateDivider`. The settings
+action uses `CreateSettingsButtonInitializer`. Its own initializer fits the
+native button to long translations and restores the width on control release.
+Layout and tooltip behavior
+are tested with UI mocks. Native atlas availability, proportions, and final
+localized label fit still require in-client review.
+
+Rank and lifetime HK refresh when the visible page opens and on the native
+faction, renown, rank and PvP kill events. Entering the world and leaving combat
+can refresh inputs that were previously unavailable. Reads guard secret values
+before inspection, table accessibility before field access, and each individual
+numeric field. There is no timer. The ledger index uses immutable numeric
+contributions per shared battle and standalone-rival totals. Replacements
+subtract the old contribution first. The character’s unassigned reward bucket
+is read directly, and per-battle rewards use the same `Ledger.SkirmishRewards`
+helper as `Ledger.JournalRewards`. An explicit rebuild or storage reload
+recreates the index from history without persisting new fields.
+
+#### Cumulative Honor in the Overview
+
+The owner verified in live Forever that `GetPVPLifetimeStats()` returned
+`71, 0` and that `C_MajorFactions.GetMajorFactionProgressionInfo(2800)`
+returned rank 0, progress 0 / 750 and maximum rank 14.
+`C_CurrencyInfo.GetCurrencyInfo(Constants.CurrencyConsts.CLASSIC_HONOR_CURRENCY_ID)`
+returned no entry. The entry for 1792 (`HONOR_CURRENCY_ID` in
+`CurrencyConstantsDocumentation.lua`) returned quantity 341, totalEarned 0,
+quantityEarnedThisWeek 0, maxQuantity 25000 and false for isAccountWide,
+useTotalEarnedForMaxQty and canEarnPerWeek. These live values support the
+character-specific wallet ID and do not provide lifetime earned Honor.
+
+- `CurrencyInfoDocumentation.lua` lists currency ID, balance, signed change,
+  gain source and destruction reason as independently nullable on
+  `CURRENCY_DISPLAY_UPDATE`. Camelot Token UI uses the event to redraw.
+  `Blizzard_CurrencyTransfer.lua` unpacks the source and reason but does not
+  interpret them. The generated definitions do not map the event's numeric
+  gain source to reward or refund categories. `CurrencyGainFlags` is a
+  separate enum. A raw positive delta, an initialization event, an ambiguous
+  source and the current wallet balance supply no independent award evidence.
+- `Blizzard_CombatText/Shared/CombatText.lua` reads
+  `C_CombatText.GetCurrentEventInfo()` synchronously for
+  `COMBAT_TEXT_UPDATE`. A readable positive `HONOR_GAINED` amount is an
+  explicit, language-independent award signal. Delivery and restrictions can
+  vary in Forever. The existing recognized combat Honor messages also
+  provide explicit evidence, with chat line ID deduplication.
+- `QUEST_TURNED_IN` and `C_QuestLog.GetQuestRewardCurrencies(questID)` provide
+  the turn-in and its expected currency amounts. A nearby unused positive
+  1792 delta corroborates an exact reward, or a uniquely compatible partial
+  reward when the observed balance reaches a readable cap. A quest preview
+  alone does not establish a grant. A balance snapshot qualifies changes
+  and supplies the one-time floor described below.
+- Match nearby complementary signals one-to-one. Repeated same-source
+  awards remain distinct. The interfaces expose no common award ID, so
+  indistinguishable equal awards from different channels or signals outside
+  the correlation interval cannot always be resolved. Explicit combat award
+  amounts come from the client signal. A capped quest uses the corroborated
+  applied change and does not infer a lost overflow amount. A currency
+  change with no readable supporting reward remains uncounted.
+- After recovery, a missing recorded total is seeded from unique reward
+  owners. Demo records and rival references to shared cards are excluded.
+  Version 1 of the wallet migration also applies to the earlier preview
+  that already stored `recordedHonor`. At the first readable wallet
+  settlement in-world, compare the recorded total, including the settled
+  grant batch, against the readable 1792 wallet. Keep the larger value
+  without adding the wallet. A valid initial wallet observation is retained
+  through the short settlement interval if spending lowers the current
+  balance. Restricted or missing reads leave migration pending. World
+  entry, a wallet update or leaving combat can retry it. Zero is a valid
+  balance. A full reset clears the total, cancels pending writes and marks
+  the migration complete. Global evidence remains separate from combat
+  attribution and no routine refresh re-seeds the total.
+
+Live follow-up on this preview should compare an ordinary world PvP reward,
+a quest with Honor, and a battleground reward with skirmish tracking disabled.
+Check whether each delivers readable combat text, chat and currency fields,
+whether combat signals show credited or nominal points at the cap, and which
+payloads distinguish non-combat rewards from refunds. No additional reward
+source code values have been inferred from the source snapshot.
+The existing bounded local diagnostics retain the readable 1792 event fields
+and field statuses as `HONOR_CURRENCY_UPDATE` for that comparison, including
+when skirmish tracking is disabled.
+
+#### Native character Statistics catalog
+
+In Forever 1.60.1 build 71091 the Camelot
+[StatisticsFrame.lua](https://github.com/Gethe/wow-ui-source/blob/c01a87b549bbc19e0f284c1616d18654c91297de/Interface/AddOns/Blizzard_Statistics/Camelot/StatisticsFrame.lua)
+builds its tree from `GetStatisticsCategoryList()` and
+`GetCategoryInfo(categoryID)`. The latter returns the localized name and
+parent category ID, with `-1` for a root. For each category, the first
+return from `GetCategoryNumAchievements(categoryID)` bounds the index.
+The actual call is `GetStatistic(categoryID, statIndex)`, returning raw
+quantity, skip flag and statistic ID. The second return of
+`GetAchievementInfo(statID)` supplies the localized name. The visible
+native pane rebuilds on `CRITERIA_UPDATE`.
+
+The Lua source contains no catalog of statistic IDs or a mapping of metric
+names to categories. The frame suppresses skipped rows and displays `--`
+when a raw value is zero or cannot be parsed as a positive number. That
+rendered string cannot establish whether a counter is unavailable. Even a
+readable counter with a promising label needs a live scope check.
+
+| Requested metric | What the build's sources establish |
+| --- | --- |
+| Lifetime Honor earned | No verified lifetime total. The wallet fields and ranking progress have different semantics. A matching catalog entry, if present, still needs a controlled earn/spend check before it can replace the add-on total. |
+| World HK and battleground HK | `GetPVPLifetimeStats()` supplies lifetime HK overall, independent of the catalog. No split by activity is established from the frame source. |
+| Killing blows | `PvpInfoDocumentation.lua` exposes `killingBlows` in the current PvP scoreboard. The character-lifetime statistic ID and scope require catalog evidence. |
+| Battleground matches, wins and losses, including individual maps | Match state and scoreboard data describe the current match. Lifetime totals and map-specific categories or IDs require catalog evidence. |
+| Duel wins and losses | No verified catalog IDs, or evidence that a row includes both duel modes. |
+| Deaths to players and to the opposite faction | No verified catalog IDs or scope. These would be official death counters, independent of the add-on's encounter outcomes. |
+
+With the preview in Forever, `/nirdebug stats` captures the catalog on demand.
+The latest `NATIVE_STATISTICS` row in the local `NamesInRedDebugDB` keeps the
+category ID, parent, localized name, index, statistic ID, skip flag, raw
+quantity and readability statuses. It preserves zero and nonnumeric values
+as returned. A second command replaces that snapshot. To persist it, run
+`/reload` afterwards. The command does not touch the character ledger, ask
+the server for new statistics or subscribe to native refresh events. No
+catalog-derived number enters the Overview or affects Character POV.
+
+#### Faction Overview artwork layout
+
+Forever's `Blizzard_UIPanels_Game/Camelot/CharacterFrame.lua` selects
+`INV_SideTab_Honor_Alliance_c60` or `INV_SideTab_Honor_Horde_c60` in
+`CharacterFrameMixin:SetupModeTabs` for `CharacterFrameModeTab4`.
+The Overview uses those same client textures on its existing
+`LargeSideTabButtonTemplate` with the native interior fill. The debug
+faction preview also updates this icon, and an unavailable faction uses
+the default journal icon.
+
+The retouched 4:3 surface fills the 800 × 600 UI-unit pane. The outer
+window is 812 × 670, including the 5-unit left and 7-unit right frame
+insets, the 21-unit title region and the 44-unit report strip above the
+art, and the 5-unit bottom frame inset. Existing opponent and skirmish
+panes derive their sizes from those same dimensions.
+The layout maps the entire 1448 × 1086 source rectangle into the texture’s
+UVs. The retouched art preserves darkened edges and removes its decorative
+outer border. It replaces the functional pane’s interior background and
+trim when it loads. The journal frame and side tab anchors remain native.
+The installed `Art/AllianceOverview.tga` and `Art/HordeOverview.tga` are
+uncompressed bottom-origin 32-bit TGAs on 2048 × 2048 canvases. The
+1448 × 1086 content round-trips pixel-for-pixel from the supplied PNGs,
+with padding outside its visible UVs. Comparing the supplied art with
+the shared anchors places the upper numbers inside both pairs of plaques,
+the rank emblem inside each banner, the title above the track and the
+three lower counters under the matching icons.
+
+Rank reuses the native atlas and keeps the aspect ratio reported by
+`C_Texture.GetAtlasInfo`. The illustrated view leaves the banner empty when the rank
+atlas is unavailable. Metrics share the existing data and tooltip
+callbacks. Their icons are painted into the art. Font objects remain
+native, with shadowed labels and numbers and two-line allowance for rank
+titles and metric labels. The lower counters align to x coordinates 286,
+724 and 1163 in the art, matching the retouched icons and dividers, and use
+the native 24-unit `GameFontHighlightHuge2` font in place of the 20-unit
+`GameFontHighlightHuge`. The two top numbers move up two UI units and the
+rank title moves down 1.5 UI units.
+
+Forever's `Blizzard_SharedXML/Camelot/ProgressBars/ColoredProgressBar.xml`
+uses a native `MaskTexture` with `CLAMPTOBLACKADDITIVE`. The functional
+view keeps the native progress widget when faction or art is unavailable. The Alliance track uses
+the supplied RGBA energy artwork, resampled once to a 2048 × 128 TGA with
+an alpha cutout fitted to a 627 × 39 design-pixel area and its central
+gold crest. A separate 1024 × 64 TGA mask reveals that fixed image using
+a moving rounded edge. The mouse target and the official rank-progress
+data remain shared with the existing tooltip logic. The Horde fill is a
+red RGB recolor of the installed Alliance fill with identical dimensions
+and alpha. Both textures use the same reveal mask and coordinates.
+
+A 128 × 128 white-alpha glint follows the rounded reveal mask on the
+overlay layer. Its shape fades inward and towards the ends of the arc.
+The same fixed fill alpha clips it at the opening and around the gold
+crest. Fade the glint in over the first 36 design pixels of travel to
+keep very small values legible.
+
+The owner screenshot of preview `88770ae` showed a gap above the blue
+fill. The follow-up raises the top four design pixels (about 2.2 UI units),
+extends the fill one design pixel on each side and retains the bottom
+edge at y=568. The revised alpha cutout follows the upper lip and crest.
+
+Lua tests exercise faction switching, anchors, all 15 rank atlas and title
+lookups with mocked native APIs, long text, the eight preview percentages
+0, 1, 10, 25, 50, 75, 99 and 100, resets, and the exact, maximum, unavailable
+and test tooltips. The Horde checks also cover the localized rank lookup,
+unchanged anchors and mask across faction switches, and the fallback if a
+background or fill is unavailable. The debug faction preview is tested on
+an Alliance character with independent rank and progress overrides and
+reset on reload. Offline composites check alignment
+against the background pixels for both factions. Actual texture loading,
+mask rendering and font legibility remain live Forever checks.

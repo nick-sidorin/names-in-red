@@ -89,10 +89,54 @@ SlashCmdList.NAMESINREDDEBUG("seed")
 SlashCmdList.NAMESINREDDEBUG("clear-seed")
 local debugPrint, printed = print
 print = function(title, message) printed = title .. " " .. message end
+local overrides = {}
+function standardAddon.SetOverviewDebugValue(kind, value) overrides[kind] = value end
+local beforeMocks = db.rows[1000]
+for _, command in ipairs({ "RANK 0", "rankprogress 100  ", "rank 15", "rankprogress 101", "rank -1",
+    "rankprogress 9.5", "rank 14 extra", "rankprogress", "rankprogress +12" }) do
+    SlashCmdList.NAMESINREDDEBUG(command)
+end
+assert(overrides.rank == 0 and overrides.rankprogress == 100)
+SlashCmdList.NAMESINREDDEBUG("rank 14")
+SlashCmdList.NAMESINREDDEBUG("rankprogress 0")
+assert(overrides.rank == 14 and overrides.rankprogress == 0)
+SlashCmdList.NAMESINREDDEBUG("rank   reset")
+assert(overrides.rank == nil and overrides.rankprogress == 0)
+SlashCmdList.NAMESINREDDEBUG("rankprogress reset")
+SlashCmdList.NAMESINREDDEBUG("overviewfaction Alliance")
+assert(overrides.overviewfaction == "Alliance")
+SlashCmdList.NAMESINREDDEBUG("overviewfaction HoRdE")
+SlashCmdList.NAMESINREDDEBUG("overviewfaction neutral")
+assert(overrides.overviewfaction == "Horde")
+SlashCmdList.NAMESINREDDEBUG("overviewfaction reset")
+assert(not next(overrides) and not next(standardAddon.db) and db.rows[1000] == beforeMocks)
 SlashCmdList.NAMESINREDDEBUG("sample")
 print = debugPrint
 assert(db.rows[1000].kind == "MANUAL_SAMPLE")
 assert(printed:find("Names in Red Diagnose", 1, true) == 1)
+function GetStatisticsCategoryList() return { [3] = 90, [1] = 45, [6] = 90, [7] = secret } end
+function GetCategoryInfo(id) return "Section " .. id, id == 90 and 45 or -1 end
+function GetCategoryNumAchievements(id) return id == 90 and 3 or 0 end
+function GetStatistic(id, index)
+    assert(id == 90 and index >= 1 and index <= 3)
+    if index == 1 then return "0", false, 150 end
+    if index == 2 then return "--", true, 151 end
+    return secret, false, 152
+end
+function GetAchievementInfo(id) return id, "Statistic " .. id end
+SlashCmdList.NAMESINREDDEBUG("stats")
+local stats = db.rows[#db.rows]
+assert(stats.kind == "NATIVE_STATISTICS" and #stats.categories == 2)
+local pvp = stats.categories[2]
+assert(pvp.id == 90 and pvp.parentID == 45 and pvp.count == 3)
+assert(pvp.statistics[1].quantity == "0" and pvp.statistics[1].name == "Statistic 150")
+assert(pvp.statistics[2].quantity == "--" and pvp.statistics[2].skip == true)
+assert(pvp.statistics[3].quantity == nil and pvp.statistics[3].status.quantity == "secret")
+function GetStatisticsCategoryList() return secret end
+SlashCmdList.NAMESINREDDEBUG("stats")
+stats = db.rows[#db.rows]
+assert(stats.kind == "NATIVE_STATISTICS" and stats.status.catalog == "secret" and not stats.categories)
+assert(db.rows[#db.rows - 1].kind == "MANUAL_SAMPLE" and NamesInRedDB == nil)
 print("Debug capture checks passed")
 
 local addon = {}

@@ -98,8 +98,8 @@ for _, supported in ipairs({
     if supported == "esMX" then assert(addon.L.recentView == spanish) end
     if supported == "ruRU" then
         assert(addon.L.winTooltip == "Победа" and addon.L.lossTooltip == "Поражение")
-        assert(addon.L.rivalWinsHint == "Сколько раз ты одолел этого соперника сам или вместе с союзниками.")
-        assert(addon.L.rivalLossesHint == "Сколько раз этот соперник одолел тебя сам или вместе с союзниками.")
+        assert(addon.L.rivalWinsHint == "Сколько раз ты одолел этого противника сам или вместе с союзниками.")
+        assert(addon.L.rivalLossesHint == "Сколько раз этот противник одолел тебя сам или вместе с союзниками.")
     end
 end
 
@@ -122,6 +122,7 @@ assert(loadfile("NamesInRed/Encounter.lua"))("NamesInRed", addon)
 assert(loadfile("NamesInRed/Portraits.lua"))("NamesInRed", addon)
 assert(loadfile("NamesInRed/EncounterCards.lua"))("NamesInRed", addon)
 assert(loadfile("NamesInRed/Core.lua"))("NamesInRed", addon)
+assert(loadfile("NamesInRed/Overview.lua"))("NamesInRed", addon)
 assert(addon.HonorIconTexture("Alliance") == 463450 and addon.HonorIconTexture("Horde") == 463451)
 Constants = { CurrencyConsts = { CLASSIC_HONOR_CURRENCY_ID = 1901 } }
 local listedHonorIcon = 900101
@@ -321,6 +322,7 @@ callback(GameTooltip, { guid = duelGUID })
 assert(refreshes == 2 and #tooltipLines == 6)
 assert(tooltipLines[6] == swordCounter .. " 2   " .. loss .. " 1")
 
+local unavailableTexture
 local function MockRegion(parent)
     local region = { parent = parent, children = {}, shown = true, scripts = {} }
     if parent then parent.children[#parent.children + 1] = region end
@@ -341,6 +343,7 @@ local function MockRegion(parent)
     function region:SetSnapToPixelGrid(enabled) self.snapToGrid = enabled end
     function region:SetTexelSnappingBias(bias) self.texelBias = bias end
     function region:GetStringWidth() return #(tostring(self.text or "")) * 6 end
+    region.GetUnboundedStringWidth = region.GetStringWidth
     function region:GetStringHeight()
         local lines = self.width and math.ceil(self:GetStringWidth() / self.width) or 1
         return 10 * math.min(math.max(1, lines), self.maxLines or 1)
@@ -349,6 +352,7 @@ local function MockRegion(parent)
     function region:SetBlendMode(mode) self.blend = mode end
     function region:SetHighlightTexture(texture) self.highlight = texture end
     function region:SetHighlightFontObject(font) self.hoverFont = font end
+    function region:SetFontObject(font) self.font = font end
     function region:SetFontString(label) self.buttonLabel = label end
     function region:LockHighlight() self.highlightLocked = true end
     function region:UnlockHighlight() self.highlightLocked = false end
@@ -370,7 +374,11 @@ local function MockRegion(parent)
     function region:AddMaskTexture(mask) self.mask = mask end
     function region:SetAllPoints(target) self.bounds = target end
     function region:SetSize(width, height) self.width, self.height = width, height end
-    function region:SetTexture(texture) self.texture, self.atlas = texture, nil end
+    function region:SetTexture(texture)
+        if unavailableTexture and texture == unavailableTexture then return false end
+        self.texture, self.atlas = texture, nil
+        return true
+    end
     function region:SetTexCoord(...) self.texcoords = { ... } end
     function region:SetAtlas(atlas, _, _, resetTexCoords)
         -- Reassigning an atlas already on the texture preserves its custom coordinates.
@@ -384,6 +392,7 @@ local function MockRegion(parent)
     function region:SetHeight(height) self.height = height end
     function region:SetWidth(width) self.width = width end
     function region:SetScript(event, handler) self.scripts[event] = handler end
+    function region:GetScript(event) return self.scripts[event] end
     function region:HookScript(event, handler)
         local previous = self.scripts[event]
         self:SetScript(event, function(...)
@@ -743,24 +752,28 @@ local fullVictory = assert(FindRegion(card, "texture", addon.swordsIconPath)).pa
 local fullOutcome = fullVictory.parent
 assert(fullOutcome.anchor[4] == 0 and FindText(fullOutcome, addon.L.winTooltip))
 assert(fullVictory.width == 56 and fullVictory.height == 56)
-assert(FindRegion(fullVictory, "atlas", "UI-HUD-UnitFrame-SmallCircle"))
+assert(not FindRegion(fullVictory, "atlas", "UI-HUD-UnitFrame-SmallCircle"))
+assert(not FindRegion(fullVictory, "texture", addon.levelBadgePath))
 assert(not fullVictory.scripts.OnEnter)
 card:SetSkirmish({ allies = finished.allies, enemies = finished.enemies,
     personalOutcome = { lifecycle = "finalized", outcome = "loss" }, events = {} })
 assert(CheckRewards(card, "0", "0", 463450) == rewardIcon)
 assert(not FindText(card, addon.L.finishingBlows) and not FindText(card, "0:11"))
 assert(not GameTooltip.shown and not fullVictory.shown)
-local fullDefeat = assert(FindRegion(card, "texture", addon.defeatBannerPath)).parent
+local fullDefeat = assert(FindRegion(card, "texture", addon.defeatShieldPath)).parent
 assert(FindText(fullOutcome, addon.L.lossTooltip))
 assert(fullDefeat.width == fullVictory.width and fullDefeat.height == fullVictory.height)
-local bannerArt = assert(FindRegion(fullDefeat, "texture", addon.defeatBannerPath))
-assert(bannerArt.width >= 0.9 * fullDefeat.width and not fullDefeat.scripts.OnEnter)
+local shieldArt = assert(FindRegion(fullDefeat, "texture", addon.defeatShieldPath))
+assert(not FindRegion(fullDefeat, "atlas", "UI-HUD-UnitFrame-SmallCircle"))
+assert(not FindRegion(fullDefeat, "texture", addon.levelBadgePath))
+assert(shieldArt.width >= 0.9 * fullDefeat.width and not fullDefeat.scripts.OnEnter)
 card:SetSkirmish({ allies = finished.allies, enemies = finished.enemies, outcome = "win", events = {} })
 assert(FindText(fullOutcome, addon.L.legacyResult) and not FindText(fullOutcome, addon.L.winTooltip))
 fullVictory.scripts.OnEnter(fullVictory)
 assert(GameTooltip.shown and GameTooltip.title:find(addon.L.winTooltip, 1, true))
 card:SetSkirmish(directBattle)
 assert(FindText(fullOutcome, addon.L.drawOutcome) and FindText(fullOutcome, "="))
+assert(FindRegion(FindText(fullOutcome, "=").parent, "atlas", "UI-HUD-UnitFrame-SmallCircle"))
 assert(not GameTooltip.shown)
 directBattle.personalOutcome = { lifecycle = "awaiting", outcome = "win" }
 card:SetSkirmish(directBattle)
@@ -771,6 +784,7 @@ assert(FindText(fullOutcome, addon.L.ongoingOutcome))
 directBattle.personalOutcome = { lifecycle = "finalized", outcome = "unknown" }
 card:SetSkirmish(directBattle)
 assert(FindText(fullOutcome, addon.L.shortUnknownOutcome) and FindText(fullOutcome, "?"))
+assert(FindRegion(FindText(fullOutcome, "?").parent, "atlas", "UI-HUD-UnitFrame-SmallCircle"))
 card:SetSkirmish({ allies = { allies[1] }, enemies = { enemies[1] }, events = {} })
 assert(not GameTooltip.shown and not fullDefeat.shown and FindText(card, "?"))
 assert(not name.parent.highlightLocked)
@@ -930,10 +944,10 @@ local function CheckPortraitMarker(rim, texture, corner)
     assert(marker.anchor[3] == corner and marker.anchor[4] == x and marker.anchor[5] == -10)
     return marker
 end
-local swords, skull, banner = addon.swordsIconPath, addon.smallSkullIconPath, addon.defeatBannerPath
+local swords, skull, shield = addon.swordsIconPath, addon.smallSkullIconPath, addon.defeatShieldPath
 local victory = assert(CenterMarker(swords))
-assert(victory.width == fullVictory.width and victory.parent.anchor[4] == 0 and not CenterMarker(banner))
-assert(FindRegion(victory, "atlas", "UI-HUD-UnitFrame-SmallCircle"))
+assert(victory.width == fullVictory.width and victory.parent.anchor[4] == 0 and not CenterMarker(shield))
+assert(not FindRegion(victory, "atlas", "UI-HUD-UnitFrame-SmallCircle"))
 local caption = assert(FindText(victory.parent, addon.L.winTooltip))
 assert(victory.parent.height == -caption.anchor[3] + caption:GetStringHeight() and not victory.scripts.OnEnter)
 assert(rivalPortrait.desaturated and not playerPortrait.desaturated)
@@ -999,19 +1013,20 @@ assert(openedMap and mapped == first)
 
 compact:SetEncounter({ skirmishID = "battle-loss", contributionLosses = 1, playerDeathIndex = 1 })
 assert(not GameTooltip.shown and not CenterMarker(swords))
-local defeat = assert(CenterMarker(banner))
+local defeat = assert(CenterMarker(shield))
+assert(not FindRegion(defeat, "atlas", "UI-HUD-UnitFrame-SmallCircle"))
 assert(not CenterMarker(skull))
 assert(FindText(defeat.parent, addon.L.lossTooltip) and not defeat.scripts.OnEnter)
 CheckPortraitMarker(myRim, skull, "TOPRIGHT")
 assert(not PortraitMarker(opponentRim, swords) and defeat.parent.anchor[4] == 0)
 compact:SetEncounter({ skirmishID = "win-while-dead", contributionWins = 1, playerDeathIndex = 1, opponentDeathIndex = 2 })
-assert(not GameTooltip.shown and CenterMarker(swords) and not CenterMarker(banner))
+assert(not GameTooltip.shown and CenterMarker(swords) and not CenterMarker(shield))
 CheckPortraitMarker(myRim, skull, "TOPRIGHT")
 CheckPortraitMarker(opponentRim, skull, "TOPLEFT")
 portraitDeath.scripts.OnEnter(portraitDeath)
 assert(GameTooltip.shown and GameTooltip.title == addon.L.portraitDeath)
 compact:SetEncounter({ skirmishID = "player-casualty", playerDeathIndex = 1 })
-assert(not GameTooltip.shown and not CenterMarker(swords) and not CenterMarker(banner))
+assert(not GameTooltip.shown and not CenterMarker(swords) and not CenterMarker(shield))
 assert(PortraitMarker(myRim, skull) and not PortraitMarker(opponentRim, skull))
 local noCreditMark = assert(FindText(compact, "–"))
 assert(noCreditMark.parent.shown and FindText(noCreditMark.parent.parent, addon.L.noRivalCredit))
@@ -1050,13 +1065,13 @@ assert(not CenterMarker(swords) and noCreditMark.parent.shown)
 local rivalSummary = assert(addon.Ledger.RivalSkirmishes(addon.db, duelGUID)[1])
 compact:SetEncounter(rivalSummary, nil, duelGUID)
 assert(FindText(compact, addon.FormatRivalCounters(2, 1, false, 0)))
-assert(not CenterMarker(swords) and not CenterMarker(banner))
+assert(not CenterMarker(swords) and not CenterMarker(shield))
 compact:SetEncounter({ contributionLosses = 2 })
-assert(FindText(compact, addon.L.resultCount:format(addon.L.lossTooltip, 2)) and CenterMarker(banner))
+assert(FindText(compact, addon.L.resultCount:format(addon.L.lossTooltip, 2)) and CenterMarker(shield))
 compact:SetEncounter({ manual = true, direction = "killsAgainstThem" })
 assert(FindText(compact, addon.L.qualifiedOutcome:format(addon.L.manual, addon.L.winTooltip)))
 compact:SetEncounter({ outcome = "loss" })
-assert(FindText(compact, addon.L.legacyResult) and CenterMarker(banner))
+assert(FindText(compact, addon.L.legacyResult) and CenterMarker(shield))
 compact:SetEncounter(first)
 AssertFullPortrait(rivalPortrait, true)
 compact:SetEncounter(nil)
@@ -1116,6 +1131,15 @@ local function CheckBookLifecycle()
     local createFrame = CreateFrame
     local book, shortcut, openProfile, sideTabs, rivalList, query, profileTabs
     local scrollFrames, reveals, opened, closed, settingsOpened = {}, 0, 0, 0, 0
+    local rankProgress, lifetime = { renownLevel = 0, maxLevel = 14, renownReputationEarned = 40,
+        renownLevelThreshold = 100 }, 121
+    PVP_RANK_0_NAME = "Unranked"
+    C_MajorFactions = { GetMajorFactionProgressionInfo = function() return rankProgress end }
+    function GetPVPLifetimeStats() return lifetime end
+    ColoredProgressBarMixin = {}
+    local originalFaction = UnitFactionGroup
+    local faction
+    function UnitFactionGroup() return faction end
     UIParent, Minimap = MockRegion(), MockRegion()
     Minimap:SetSize(120, 120)
     function Minimap:GetFrameLevel() return 1 end
@@ -1200,7 +1224,11 @@ local function CheckBookLifecycle()
         if template == "LargeSideTabButtonTemplate" then
             frame.Icon = MockRegion(frame)
             frame.SetCustomOnMouseUpHandler = frame.SetOnClickHandler
+            function frame:SetChecked(checked) self.checked = checked end
             sideTabs[#sideTabs + 1] = frame
+        end
+        if template == "ColoredProgressBarTemplate" then
+            function frame:SetFillPercent(fill) self.fill = fill end
         end
         if frameName == "NamesInRedMinimapButton" then shortcut = frame end
         if frameName == "NamesInRedRivalBook" then
@@ -1233,6 +1261,202 @@ local function CheckBookLifecycle()
     slash("")
     local openedBook = book
     assert(book:IsShown() and opened == 1 and closed == 0)
+    assert(#sideTabs == 3 and sideTabs[1].checked and sideTabs[1].tooltipText == addon.L.overviewView)
+    assert(sideTabs[1].Icon.texture == "Interface\\Icons\\Achievement_General")
+    assert(sideTabs[2].tooltipText == addon.L.rivalsView and sideTabs[3].tooltipText == addon.L.historyTab)
+    assert(sideTabs[2].anchor[2] == sideTabs[1] and sideTabs[3].anchor[2] == sideTabs[2])
+    assert(reveals == 0 and FindText(book, addon.L.overviewTotal).parent:IsVisible())
+    local overview = FindText(book, addon.L.overviewTotal).parent.parent.parent
+    assert(book:GetWidth() == 812 and book:GetHeight() == 670)
+    assert(overview:GetWidth() == 800 and overview:GetHeight() == 600)
+    assert(overview.anchor[2] == 5 and overview.anchor[3] == -65)
+    assert(FindText(overview, "Unranked") and FindText(overview, "121"))
+    addon.db.recordedHonor = 54321
+    addon.RefreshBook()
+    local honorMetric = FindText(overview, addon.L.overviewHonor).parent
+    assert(FindText(honorMetric, "54321"))
+    honorMetric.scripts.OnEnter(honorMetric)
+    assert(tooltipLines[#tooltipLines] == addon.L.overviewRecordedHonor)
+    honorMetric.scripts.OnLeave(honorMetric)
+    local progress = assert(FindRegion(overview, "template", "ColoredProgressBarTemplate"))
+    assert(progress.fill == 0.4 and not progress.text)
+    progress.scripts.OnEnter(progress)
+    assert(GameTooltip.title == addon.L.overviewRankProgress and tooltipLines[#tooltipLines] == "40 / 100")
+    progress.scripts.OnLeave(progress)
+    lifetime, rankProgress.maxLevel, rankProgress.renownLevel = 122, 14, 14
+    overview.scripts.OnEvent(overview, "PLAYER_PVP_KILLS_CHANGED", "target")
+    assert(FindText(overview, "121"))
+    overview.scripts.OnEvent(overview, "PLAYER_PVP_KILLS_CHANGED", "player")
+    assert(FindText(overview, "122") and progress.fill == 1)
+    progress.scripts.OnEnter(progress)
+    assert(tooltipLines[#tooltipLines] == addon.L.overviewMaxRank)
+    progress.scripts.OnLeave(progress)
+    local wins = FindText(overview, addon.L.wins).parent
+    wins.scripts.OnEnter(wins)
+    local tally = addon.Ledger.Overview(addon.db)
+    assert(tooltipLines[#tooltipLines] == addon.L.overviewWinRate:format(100 * tally.totalWins / (tally.totalWins + tally.totalLosses)))
+    wins.scripts.OnLeave(wins)
+    faction, rankProgress.renownLevel = "Alliance", 0
+    local oldAtlasInfo = C_Texture.GetAtlasInfo
+    local rankAtlas = "UI-Character-Info-Honor-Icon-Alliance"
+    C_Texture.GetAtlasInfo = function(atlas)
+        if atlas == rankAtlas then return { width = 72, height = 84 } end
+        return oldAtlasInfo(atlas)
+    end
+    overview.scripts.OnEvent(overview, "UPDATE_FACTION")
+    assert(sideTabs[1].Icon.texture == "Interface/ICONS/INV_SideTab_Honor_Alliance_c60")
+    local art = assert(FindRegion(overview, "texture", "Interface\\AddOns\\NamesInRed\\Art\\AllianceOverview.tga"))
+    assert(art.parent.bounds == overview and art.parent.parent == overview)
+    assert(art.texcoords[2] == 1448 / 2048 and art.texcoords[4] == 1086 / 2048)
+    assert(FindText(art.parent, addon.L.overviewSkirmishStats))
+    local allianceTitle = assert(FindText(art.parent, "Unranked"))
+    assert(allianceTitle.maxLines == 2 and allianceTitle.anchor[5] == -403 * (800 / 1448) - 1.5)
+    for label, amount in pairs({ [addon.L.overviewHonor] = "54321", [addon.L.honorableKills] = "122" }) do
+        local heading = assert(FindText(art.parent, label))
+        local number = assert(FindText(heading.parent, amount))
+        assert(heading.maxLines == 2 and heading.anchor[1] == "TOP" and not heading.anchor[2])
+        assert(number.anchor[2] == heading and number.anchor[3] == "BOTTOM" and number.anchor[5] == 2)
+    end
+    local rankBadge = assert(FindRegion(art.parent, "atlas", rankAtlas))
+    assert(math.abs(rankBadge.width / rankBadge.height - 72 / 84) < 0.00001)
+    assert(not FindRegion(overview, "template", "ColoredProgressBarTemplate"))
+    assert(not FindRegion(art.parent, "texture", addon.swordsIconPath) and not FindRegion(art.parent, "texture", addon.defeatStatIconPath))
+    for label, x in pairs({ [addon.L.wins] = 286, [addon.L.overviewTotal] = 724, [addon.L.losses] = 1163 }) do
+        local heading = assert(FindText(art.parent, label))
+        local anchor = heading.parent.anchor
+        assert(anchor[2] == art.parent and math.abs(anchor[4] - x * 800 / 1448) < 0.00001)
+        local number = assert(FindRegion(heading.parent, "font", "GameFontHighlightHuge2"))
+        assert(heading.font == "GameFontNormal" and number.anchor[2] == heading and number.anchor[5] == 0)
+    end
+    local fill = assert(FindRegion(art.parent, "texture", "Interface\\AddOns\\NamesInRed\\Art\\AllianceProgressFill.tga"))
+    local artProgress, mask = fill.parent, assert(fill.mask)
+    assert(mask.texture == "Interface\\AddOns\\NamesInRed\\Art\\AllianceProgressMask.tga")
+    local glint = assert(FindRegion(artProgress, "texture", "Interface\\AddOns\\NamesInRed\\Art\\OverviewProgressGlint.tga"))
+    assert(glint.anchor[1] == "TOPRIGHT" and glint.anchor[2] == mask and glint.anchor[3] == "TOPRIGHT")
+    assert(glint.mask.bounds == fill and glint.mask.texture == fill.texture)
+    local originalFillAnchor, originalFillWidth, originalFillUV = fill.anchor, fill.width, fill.texcoords
+    local function CheckFill(percent, tip)
+        assert(fill.shown == (percent > 0) and fill.anchor == originalFillAnchor
+            and fill.width == originalFillWidth and fill.texcoords == originalFillUV)
+        assert(glint.shown == fill.shown)
+        if percent > 0 then
+            assert(mask.anchor[1] == "TOPRIGHT" and mask.anchor[2] == fill and mask.anchor[3] == "TOPLEFT")
+            assert(math.abs(mask.anchor[4] - fill.width * percent / 100) < 0.00001 and mask.width > fill.width)
+            assert(math.abs(glint.alpha - math.min(1, mask.anchor[4] / glint.width)) < 0.00001)
+        end
+        assert(GameTooltip.title == addon.L.overviewRankProgress and tooltipLines[#tooltipLines] == tip)
+    end
+    artProgress.scripts.OnEnter(artProgress)
+    CheckFill(40, "40 / 100")
+    local longTitle = "Верховный главнокомандующий объединёнными силами Альянса"
+    local originalGetText, originalSex, originalRanks = GetText, UnitSex, Enum.PvPRanks
+    Enum.PvPRanks = { Rank_1 = 10 }
+    function UnitSex() return 3 end
+    function GetText(key, sex)
+        assert(sex == 3)
+        return key == "PVP_RANK_23_1" and longTitle or ("Localized " .. key)
+    end
+    C_Texture.GetAtlasInfo = function() return { width = 72, height = 84 } end
+    for rank = 0, 14 do
+        addon.SetOverviewDebugValue("rank", rank)
+        local expectedTitle = rank == 0 and "Unranked"
+            or rank == 14 and longTitle or ("Localized PVP_RANK_%d_1"):format(9 + rank)
+        local expectedAtlas = rank == 0 and rankAtlas or ("UI-Character-Info-Honor-Icon-%d"):format(rank)
+        assert(allianceTitle.text == expectedTitle and rankBadge.atlas == expectedAtlas)
+        CheckFill(40, "40 / 100")
+    end
+    for _, percent in ipairs({ 0, 1, 10, 25, 50, 75, 99, 100 }) do
+        addon.SetOverviewDebugValue("rankprogress", percent)
+        CheckFill(percent, addon.L.overviewTestProgress:format(percent))
+        assert(allianceTitle.text == longTitle and allianceTitle.wordWrap and allianceTitle.maxLines == 2)
+    end
+    overview.scripts.OnEvent(overview, "PLAYER_PVP_RANK_CHANGED")
+    CheckFill(100, addon.L.overviewTestProgress:format(100))
+    assert(allianceTitle.text == longTitle)
+    addon.SetOverviewDebugValue("rank", nil)
+    assert(allianceTitle.text == "Unranked" and rankBadge.atlas == rankAtlas)
+    CheckFill(100, addon.L.overviewTestProgress:format(100))
+    addon.SetOverviewDebugValue("rank", 14)
+    addon.SetOverviewDebugValue("rankprogress", nil)
+    assert(allianceTitle.text == longTitle and rankProgress.renownLevel == 0)
+    CheckFill(40, "40 / 100")
+    rankProgress.renownLevel = 14
+    overview.scripts.OnEvent(overview, "PLAYER_PVP_RANK_CHANGED")
+    CheckFill(100, addon.L.overviewMaxRank)
+    rankProgress.renownLevel, rankProgress.renownLevelThreshold = 0, nil
+    overview.scripts.OnEvent(overview, "PLAYER_PVP_RANK_CHANGED")
+    CheckFill(0, addon.L.overviewUnavailable)
+    rankProgress.renownLevelThreshold = 100
+    addon.SetOverviewDebugValue("rank", nil)
+    overview:Hide()
+    addon.SetOverviewDebugValue("rankprogress", 25)
+    CheckFill(40, "40 / 100")
+    overview:Show()
+    overview:RefreshCharacter()
+    CheckFill(25, addon.L.overviewTestProgress:format(25))
+    addon.SetOverviewDebugValue("rankprogress", nil)
+    local hordeTitle = "Верховный вождь Орды"
+    local allianceTotal = FindText(art.parent, addon.L.overviewTotal)
+    local hordeArt = "Interface\\AddOns\\NamesInRed\\Art\\HordeOverview.tga"
+    local hordeFill = "Interface\\AddOns\\NamesInRed\\Art\\HordeProgressFill.tga"
+    function GetText(key, sex)
+        assert(sex == 3)
+        if key == "PVP_RANK_22_0" or key == "PVP_RANK_23_0" then return hordeTitle end
+        return "Alliance Rank"
+    end
+    addon.SetOverviewDebugValue("overviewfaction", "Horde")
+    assert(sideTabs[1].Icon.texture == "Interface/ICONS/INV_SideTab_Honor_Horde_c60")
+    assert(FindRegion(overview, "texture", hordeArt) == art and FindRegion(overview, "texture", hordeFill) == fill)
+    assert(FindText(art.parent, addon.L.overviewTotal) == allianceTotal and fill.mask == mask)
+    assert(FindRegion(art.parent, "atlas", "UI-Character-Info-Honor-Icon-Horde") == rankBadge)
+    rankProgress.renownLevel = 13
+    overview.scripts.OnEvent(overview, "PLAYER_PVP_RANK_CHANGED")
+    assert(allianceTitle.text == hordeTitle and UnitFactionGroup("player") == "Alliance")
+    assert(addon.ReadOverviewCharacter().rankTitle == "Alliance Rank")
+    addon.SetOverviewDebugValue("rank", 14)
+    CheckFill(40, "40 / 100")
+    assert(FindText(art.parent, hordeTitle) == allianceTitle and rankBadge.atlas == "UI-Character-Info-Honor-Icon-14")
+    addon.SetOverviewDebugValue("rankprogress", 0)
+    CheckFill(0, addon.L.overviewTestProgress:format(0))
+    addon.SetOverviewDebugValue("rankprogress", 75)
+    CheckFill(75, addon.L.overviewTestProgress:format(75))
+    addon.SetOverviewDebugValue("rank", nil)
+    addon.SetOverviewDebugValue("overviewfaction", nil)
+    assert(sideTabs[1].Icon.texture == "Interface/ICONS/INV_SideTab_Honor_Alliance_c60")
+    assert(allianceTitle.text == "Alliance Rank" and art.texture:match("AllianceOverview%.tga$"))
+    CheckFill(75, addon.L.overviewTestProgress:format(75))
+    addon.SetOverviewDebugValue("rankprogress", nil)
+    rankProgress.renownLevel = 0
+    artProgress.scripts.OnLeave(artProgress)
+
+    for _, missing in ipairs({ hordeArt, hordeFill }) do
+        faction = nil
+        overview.scripts.OnEvent(overview, "UPDATE_FACTION")
+        unavailableTexture, faction = missing, "Horde"
+        overview.scripts.OnEvent(overview, "UPDATE_FACTION")
+        assert(FindRegion(overview, "template", "ColoredProgressBarTemplate") == progress)
+        assert(progress.fill == 0.4 and not art.parent:IsVisible())
+        unavailableTexture = nil
+    end
+    faction = "Alliance"
+    GetText, UnitSex, Enum.PvPRanks = originalGetText, originalSex, originalRanks
+    PVP_RANK_0_NAME = longTitle
+    addon.db.recordedHonor = 1234567890123456
+    overview.scripts.OnEvent(overview, "UPDATE_FACTION")
+    assert(FindRegion(overview, "texture", "Interface\\AddOns\\NamesInRed\\Art\\AllianceOverview.tga") == art)
+    assert(FindRegion(overview, "texture", "Interface\\AddOns\\NamesInRed\\Art\\AllianceProgressFill.tga") == fill)
+    assert(FindText(art.parent, longTitle).wordWrap)
+    assert(FindText(art.parent, "1234567890123456"))
+    addon.db.recordedHonor = 54321
+    PVP_RANK_0_NAME = "Unranked"
+    C_Texture.GetAtlasInfo = oldAtlasInfo
+    faction = nil
+    overview.scripts.OnEvent(overview, "UPDATE_FACTION")
+    assert(FindRegion(overview, "template", "ColoredProgressBarTemplate") and not art.parent:IsVisible())
+    UnitFactionGroup = originalFaction
+    slash("")
+    assert(sideTabs[1].checked and reveals == 0 and opened == 1)
+    sideTabs[2].scripts.OnClick(sideTabs[2], "LeftButton", true)
     assert(rivalList.selected == duelGUID and reveals == 1 and rivalList.scroll > 40)
     assert(rivalList.entries[1].name == "Alpha Row 01" and FindText(book, "Reciprocal Rival"))
     slash("")
@@ -1241,6 +1465,8 @@ local function CheckBookLifecycle()
     query:SetText("Reciprocal")
     profileTabs[2].scripts.OnClick(profileTabs[2])
     local details = scrollFrames[1]
+    assert(details:GetHeight() == 542 and scrollFrames[2]:GetHeight() == 544 and scrollFrames[3]:GetHeight() == 544)
+    assert(scrollFrames[2]:GetWidth() == 738 and scrollFrames[3]:GetWidth() == 738)
     details:SetVerticalScroll(160)
     local chosenTab = profileTabs[2]
     shortcut.scripts.OnClick(shortcut, "LeftButton")
@@ -1273,7 +1499,7 @@ local function CheckBookLifecycle()
     slash("")
     assert(rivalList.selected == duelGUID and rivalList.scroll == 33 and reveals == 1)
     addon.db.unassignedRewards = { honorableKills = 1, honor = 4 }
-    local journalTab = sideTabs[2]
+    local journalTab = sideTabs[3]
     journalTab.scripts.OnClick(journalTab, "LeftButton", true)
     local legacyHeading = "Rewards without a skirmish"
     local function HasLegacyHeading(region)
@@ -1285,6 +1511,8 @@ local function CheckBookLifecycle()
     assert(totals.unassignedHK == 1 and totals.unassignedHonor == 4)
     addon.db.unassignedRewards = nil
     sideTabs[1].scripts.OnClick(sideTabs[1], "LeftButton", true)
+    assert(sideTabs[1].checked and not rivalList:IsVisible())
+    sideTabs[2].scripts.OnClick(sideTabs[2], "LeftButton", true)
     openProfile(duelGUID)
     local function ProfileStat(label, value)
         assert(FindText(book, addon.L.statValue:format(label, value)))
@@ -1368,7 +1596,7 @@ local function CheckBookLifecycle()
     ProfileStat(addon.L.honorableKills, 0)
     ProfileStat(addon.L.honor, 0)
     compact:SetEncounter(addon.RivalEncounters(addon.db, archiveRival)[1], record, archiveRival)
-    assert(CenterMarker(banner) and FindText(compact, addon.L.lossTooltip))
+    assert(CenterMarker(shield) and FindText(compact, addon.L.lossTooltip))
     local petProof = archiveBattle.recoveredDeathRecaps[1].petFinisher
     assert(petProof.sourceName == "Fixture Pet")
     card:SetSkirmish(archiveBattle, archiveRival, true)
@@ -1421,7 +1649,7 @@ local function CheckBookLifecycle()
     ProfileStat(addon.L.honorableKills, 1)
     ProfileStat(addon.L.honor, 6)
     compact:SetEncounter(encounters[1], addon.db.rivals[opponent], opponent)
-    assert(CenterMarker(banner) and FindText(compact, addon.L.lossTooltip))
+    assert(CenterMarker(shield) and FindText(compact, addon.L.lossTooltip))
     callback(GameTooltip, { guid = opponent })
     assert(tooltipLines[#tooltipLines] == addon.FormatRivalCounters(1, 1, false))
 
@@ -1470,12 +1698,33 @@ local function CheckBookLifecycle()
         assert(loadfile("NamesInRed/Book.lua"))("NamesInRed", addon)
         SlashCmdList.NAMESINREDOPEN("")
     end
+    addon.SetOverviewDebugValue("rank", 14)
+    addon.SetOverviewDebugValue("rankprogress", 0)
+    addon.SetOverviewDebugValue("overviewfaction", "Horde")
+    assert(loadfile("NamesInRed/Overview.lua"))("NamesInRed", addon)
     Rebuild()
-    assert(book ~= openedBook and book:IsShown() and FindText(book, addon.L.empty) and reveals == 1)
+    assert(book ~= openedBook and book:IsShown() and sideTabs[1].checked and reveals == 1)
+    assert(FindText(book, "Unranked"))
+    assert(not FindRegion(book, "texture", hordeArt))
+    local reloadedProgress = FindRegion(book, "template", "ColoredProgressBarTemplate")
+    if reloadedProgress then
+        assert(reloadedProgress.fill == 0.4)
+    else
+        local reloadedFill = assert(FindRegion(book, "texture", fill.texture))
+        assert(reloadedFill.mask.anchor[4] == reloadedFill.width * 0.4)
+    end
+    local noWins = FindText(book, addon.L.wins).parent
+    noWins.scripts.OnEnter(noWins)
+    assert(tooltipLines[#tooltipLines] == addon.L.overviewWinRateUnavailable)
+    noWins.scripts.OnLeave(noWins)
+    sideTabs[2].scripts.OnClick(sideTabs[2], "LeftButton", true)
+    assert(FindText(book, addon.L.empty))
     addon.Ledger.Add(addon.db, "Player-a", "Alpha Rival")
     local last = addon.Ledger.Add(addon.db, "manual:typed rival", "Typed Rival")
     last.encounters = { { recordedAt = 123, manual = true, outcome = "win" } }
     Rebuild()
+    assert(sideTabs[1].checked and reveals == 1)
+    sideTabs[2].scripts.OnClick(sideTabs[2], "LeftButton", true)
     assert(book:IsShown() and rivalList.selected == "manual:typed rival" and FindText(book, "Typed Rival"))
     assert(reveals == 2 and rivalList.entries[1].name == "Alpha Rival")
 end
