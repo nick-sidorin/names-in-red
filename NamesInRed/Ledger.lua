@@ -151,6 +151,7 @@ function Ledger.Open(saved, diagnostics)
         end
         local meterWindows = addon.IndexMeterSourceTotalWindows and addon.IndexMeterSourceTotalWindows(diagnostics, saved.skirmishes or {})
         if meterWindows and addon.RestoreMissingOutgoingSkirmishes then addon.RestoreMissingOutgoingSkirmishes(saved, meterWindows) end
+        if meterWindows and addon.RestoreBattlegroundMeterWindows then addon.RestoreBattlegroundMeterWindows(saved, meterWindows) end
         if type(saved.skirmishes) == "table" then
             for id, battle in pairs(saved.skirmishes) do
                 if IsSkirmish(battle) then
@@ -182,6 +183,7 @@ function Ledger.Clear(db)
     db.unassignedRewards = nil
     db.recordedHonor = 0
     db.honorBalanceVersion = honorBalanceVersion
+    db.honorQuestRecoveryChecked = true
     db.recoveredMeterWindows = nil
     if addon.RestoreCombatDiagnostics then addon.RestoreCombatDiagnostics(db) end
     skirmishIndexes[db], legacyIndexes[db] = nil, nil

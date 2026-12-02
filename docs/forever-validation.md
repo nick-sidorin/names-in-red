@@ -2623,8 +2623,11 @@ character-specific wallet ID and do not provide lifetime earned Honor.
   `Blizzard_CurrencyTransfer.lua` unpacks the source and reason but does not
   interpret them. The generated definitions do not map the event's numeric
   gain source to reward or refund categories. `CurrencyGainFlags` is a
-  separate enum. A raw positive delta, an initialization event, an ambiguous
-  source and the current wallet balance supply no independent award evidence.
+  separate enum. The 2 December live capture identifies source 3 for the
+  +30 quest exchange. Reason 18 occurs on this and observed positive PvP
+  deposits. Require a matching positive change in the wallet for a source-3
+  grant carrying reason 18. Unknown sources, mismatched deltas and other
+  destruction reasons are insufficient to establish a quest grant.
 - `Blizzard_CombatText/Shared/CombatText.lua` reads
   `C_CombatText.GetCurrentEventInfo()` synchronously for
   `COMBAT_TEXT_UPDATE`. A readable positive `HONOR_GAINED` amount is an
@@ -2633,7 +2636,7 @@ character-specific wallet ID and do not provide lifetime earned Honor.
   provide explicit evidence, with chat line ID deduplication.
 - `QUEST_TURNED_IN` and `C_QuestLog.GetQuestRewardCurrencies(questID)` provide
   the turn-in and its expected currency amounts. A nearby unused positive
-  1792 delta corroborates an exact reward, or a uniquely compatible partial
+  1792 quest-source delta corroborates an exact reward or a compatible partial
   reward when the observed balance reaches a readable cap. A quest preview
   alone does not establish a grant. A balance snapshot qualifies changes
   and supplies the one-time floor described below.
@@ -2643,7 +2646,8 @@ character-specific wallet ID and do not provide lifetime earned Honor.
   the correlation interval cannot always be resolved. Explicit combat award
   amounts come from the client signal. A capped quest uses the corroborated
   applied change and does not infer a lost overflow amount. A currency
-  change with no readable supporting reward remains uncounted.
+  change with an unverified source remains uncounted. A source-3 grant
+  with a corroborated wallet delta works when the quest reward table is unavailable.
 - After recovery, a missing recorded total is seeded from unique reward
   owners. Demo records and rival references to shared cards are excluded.
   Version 1 of the wallet migration also applies to the earlier preview
@@ -2658,15 +2662,39 @@ character-specific wallet ID and do not provide lifetime earned Honor.
   the migration complete. Global evidence remains separate from combat
   attribution and no routine refresh re-seeds the total.
 
-Live follow-up on this preview should compare an ordinary world PvP reward,
-a quest with Honor, and a battleground reward with skirmish tracking disabled.
-Check whether each delivers readable combat text, chat and currency fields,
-whether combat signals show credited or nominal points at the cap, and which
-payloads distinguish non-combat rewards from refunds. No additional reward
-source code values have been inferred from the source snapshot.
-The existing bounded local diagnostics retain the readable 1792 event fields
-and field statuses as `HONOR_CURRENCY_UPDATE` for that comparison, including
-when skirmish tracking is disabled.
+The 2 December archive records 343 before Warsong Gulch, 621 after the
+match, 651 after the +30 quest grant, and 666 after subsequent rewards.
+The installed add-on saved 636. On the first readable wallet after upgrade,
+recover a single matching missed quest delta only when the retained wallet
+chain is consistent and the current balance equals the recorded total plus
+that delta. This repair runs once and is disabled by a full reset.
+The old archive did not log `QUEST_TURNED_IN`, so it cannot establish that
+the event was delivered or that its reward data survived turn-in.
+`HONOR_QUEST_TURNED_IN` now records the quest ID, readable Honor amount and
+reward table status locally for the next live check. Currency and quest
+diagnostics remain available when skirmish tracking is disabled outside BG.
+
+#### Warsong Gulch with restricted combat identities
+
+The private 2 December archive contains 14 local combat ends for session 109
+on instance map 489. The baseline restores zero BG cards. Among the
+scoped meter reads with no existing card, window 11 has a readable local
+player source and one positive direct player hit in its DamageTaken detail
+(184 damage). The other windows lack equivalent data, are interrupted, or
+fail the update, duration or overlap checks. Record the observed attacker's
+display name and class on this card alone. A window-local ID keeps it
+unlinked to rival profiles. The resulting card has incomplete coverage,
+unknown outcome, no timed events and zero attributed rewards.
+
+The Camelot Damage Meter source GUID and name are conditional secrets.
+The fallback queries only the already readable local player source and
+uses the existing copied detail rows, rejecting unavailable fields, pets,
+mobs, friendly names, foreign sessions and overlapping Current slots.
+The scoreboard's 36 HK, 6 killing blows and 0 deaths cover the match and
+have no window attribution. Reload reuses the saved diagnostic scope
+and will neither duplicate recovered cards nor override the BG toggle.
+The source inspection and private replay do not establish which fields
+will be readable on the next live match.
 
 #### Native character Statistics catalog
 

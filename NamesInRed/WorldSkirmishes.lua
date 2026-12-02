@@ -783,6 +783,16 @@ function addon.WorldMeterContext(window, row)
     return window, anchors, faction, enemies
 end
 
+function addon.QueueScopedBattlegroundMeterBattle(window, start, finish)
+    local battle = addon.ScopedBattlegroundMeterBattle(start, finish)
+    if not battle then return end
+    C_Timer.After(math.max(0, window.ended + lateEvent - GetTime()) + 0.1, function()
+        if Valid(window) and window.area == area and not window.record and Origin() == "battleground" then
+            addon.SaveScopedBattlegroundMeterBattle(addon.db, start, battle, true)
+        end
+    end)
+end
+
 function addon.ReconcileSupersededMeter(window, start, finish, nextStart, row, previousEnd)
     if not Valid(window) or window.area ~= area or not window.record then return end
     local record = window.record

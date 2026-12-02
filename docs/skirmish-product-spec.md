@@ -21,6 +21,10 @@ A skirmish is more than a collection of killing blows. Healers, supporters, pets
 - Record PvP confrontations between opposing player characters in the **open world**.
 - **Battlegrounds are supported and enabled by default.** The player can opt out of **recording** battleground encounters using one settings checkbox: **Track Battleground Skirmishes** (default **ON**). **This option controls recording only, not recognition or display of existing rival history.**
 - When the checkbox is ON, battleground skirmishes follow the same fundamental idea as open-world skirmishes: track the **local, connected confrontation**, not automatically the entire battleground match, its full team rosters, or its final scoreboard.
+- When a battleground window has verified local player damage and the meter
+  identifies a direct attacker by readable name and class, keep the observed
+  participant on that window's partial card even if their GUID is unavailable.
+  Leave the result Unknown and keep rival identity and match totals separate.
 - When the checkbox is OFF, **do not record new battleground skirmishes, kills, deaths, rewards, or battleground-driven changes to rival history and scores**. Existing records remain saved and browseable; open-world tracking is unaffected.
 - **Always recognize previously recorded rivals in battlegrounds and the open world, regardless of this checkbox.** The unit tooltip shows their personal rival score, including explicit manual results. Nameplates use the same score and keep their labelled historical fallback. Both surfaces obey their independent display settings.
 - The same opposing player can be recognized later in the world or on another battleground, **even when battleground recording is disabled**. Keep **one rival identity and shared history**, with each individual encounter labelled by its origin; do not create duplicate rival profiles for each context.

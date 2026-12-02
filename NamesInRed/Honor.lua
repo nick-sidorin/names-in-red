@@ -4,6 +4,9 @@ local windowSeconds, lineLimit = 2, 256
 local pending, lastHK
 local lines, lineOrder, lineIndex = {}, {}, 0
 local earned, currencyReady, lastBalance
+-- Observed on Forever for a quest grant. The generated event documents
+-- numbers, not gain-source enum names. Other sources still need a witness.
+local questGainSource, observedGrantDestroyReason = 3, 18
 
 local function Amount(value)
     if type(value) == "number" and value >= 1 and value < math.huge then return math.floor(value) end
@@ -94,8 +97,13 @@ local function FlushEarned(batch, deferBalance)
             end
             if matched then
                 MergeCappedQuest(awards, currency, batch.quests[matched].amount)
-                batch.quests[matched] = false
+                batch.quests[matched], currency.used = false, true
             end
+        end
+    end
+    for _, currency in ipairs(batch.currency) do
+        if currency.questSource and not currency.used then
+            MergeWitness(awards, currency, "quest")
         end
     end
     local total = 0
@@ -297,9 +305,38 @@ end
 
 local handlers = {}
 
+local function RecoverHistoricalQuest(balance)
+    local db, ledger = addon.db, addon.Ledger
+    if not balance or earned or db.honorQuestRecoveryChecked or ledger.NeedsHonorBalance(db) then return end
+    db.honorQuestRecoveryChecked = true
+    local log = NamesInRedDebugDB
+    if type(log) ~= "table" or log.version ~= 1 or type(log.rows) ~= "table" then return end
+    local before, missing
+    for _, row in ipairs(log.rows) do
+        if type(row) == "table" and row.kind == "HONOR_CURRENCY_UPDATE" and row.currencyID == addon.characterHonorCurrencyID then
+            local status = row.status or {}
+            local quantity = status.quantity == "readable" and Balance(row.quantity) or nil
+            local delta = status.quantityChange == "readable" and row.quantityChange or nil
+            if not before or not quantity or type(delta) ~= "number" or delta < 0 or quantity - before ~= delta then
+                missing = nil
+            elseif delta > 0 and row.instanceType == "none" and row.inCombat == false
+                and status.quantityGainSource == "readable" and row.quantityGainSource == questGainSource
+                and status.destroyReason == "readable" and row.destroyReason == observedGrantDestroyReason then
+                missing = missing == nil and delta or false
+            end
+            before = quantity
+        end
+    end
+    if missing and before == balance and ledger.RecordedHonor(db) + missing == balance then
+        ledger.RecordEarnedHonor(db, missing)
+        if addon.RefreshBook then addon.RefreshBook() end
+    end
+end
+
 function handlers.PLAYER_ENTERING_WORLD()
     addon.ResetHonorTracking()
     lastBalance = CurrencyBalance()
+    RecoverHistoricalQuest(lastBalance)
     currencyReady = true
     ScheduleHonorBalance(lastBalance)
 end
@@ -364,22 +401,31 @@ function handlers.COMBAT_TEXT_UPDATE(kind)
     if amount then EarnedWitness("text", { amount = amount }) end
 end
 
-function handlers.QUEST_TURNED_IN(questID)
-    questID = Readable(questID)
-    if not Amount(questID) then return end
+local function QuestRewardHonor(questID)
     local rows = SafeRead(C_QuestLog and C_QuestLog.GetQuestRewardCurrencies, questID)
-    if not Accessible(rows) then return end
+    if not Accessible(rows) then return nil, "unavailable" end
+    if #rows == 0 then return 0, "empty" end
     local total = 0
     for _, row in ipairs(rows) do
         row = Readable(row)
-        if not Accessible(row) then return end
-        if Readable(row.currencyID) == addon.characterHonorCurrencyID then
+        if not Accessible(row) then return nil, "unavailable" end
+        local id = Readable(row.currencyID)
+        if not Amount(id) then return nil, "unavailable" end
+        if id == addon.characterHonorCurrencyID then
             local amount = Amount(Readable(row.totalRewardAmount))
-            if not amount then return end
+            if not amount then return nil, "unavailable" end
             total = total + amount
         end
     end
-    if total > 0 then EarnedWitness("quests", { amount = total }) end
+    return total, "readable"
+end
+
+function handlers.QUEST_TURNED_IN(questID)
+    questID = Readable(questID)
+    if not Amount(questID) then return end
+    local total, status = QuestRewardHonor(questID)
+    if addon.ObserveHonorQuest then addon.ObserveHonorQuest(questID, status, total) end
+    if total and total > 0 then EarnedWitness("quests", { amount = total }) end
 end
 
 function handlers.CURRENCY_DISPLAY_UPDATE(currencyID, quantity, change, gainSource, destroyReason)
@@ -396,17 +442,19 @@ function handlers.CURRENCY_DISPLAY_UPDATE(currencyID, quantity, change, gainSour
         ScheduleHonorBalance(balance)
         local before = lastBalance
         lastBalance = balance
-        if amount and not destroyReason and (not before or not balance or balance - before == amount) then
+        local questSource = gainSource == questGainSource and before and balance and balance - before == amount
+        if amount and gainSource == questGainSource
+            and (not destroyReason or (questSource and destroyReason == observedGrantDestroyReason))
+            and (not before or not balance or balance - before == amount) then
             local info = balance and HonorCurrency()
             local cap = info and Amount(Readable(info.maxQuantity))
-            -- The generated event exposes a numeric source but its values
-            -- are undocumented. Only a separate reward witness can use it.
-            EarnedWitness("currency", { amount = amount, capped = cap ~= nil and balance == cap })
+            EarnedWitness("currency", { amount = amount, capped = cap ~= nil and balance == cap,
+                questSource = questSource })
         end
     end
     -- Preserve the existing local combat corroboration. A currency-only
     -- update never assigns an award to a combat window on its own.
-    if not amount or destroyReason or not addon.RecordingPvPOrigin() then return end
+    if not amount or destroyReason or gainSource == questGainSource or not addon.RecordingPvPOrigin() then return end
     local batch = CurrentBatch()
     batch.currencyUpdates = batch.currencyUpdates + 1
     batch.currencyHonor = amount

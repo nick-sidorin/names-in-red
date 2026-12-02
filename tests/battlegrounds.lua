@@ -224,4 +224,51 @@ Fire("PARTY_KILL", me, rival)
 assert(addon.db.skirmishes["world:4"].origin == "world")
 assert(addon.db.skirmishes["bg:1"] == first and addon.FindVisibleRival(rival, "target") == addon.db.rivals[rival])
 
+-- A dedicated Current window directly identifies a player damaging the local
+-- character. The unit token and enemy GUID are unavailable throughout.
+End()
+Advance(4)
+instanceType, archive = "pvp", {}
+addon.ResetData()
+addon.SetBattlegroundTrackingEnabled(true)
+Fire("PLAYER_ENTERING_WORLD")
+Enum.DamageMeterType.DamageTaken = 7
+C_DamageMeter.GetCombatSessionFromType = function()
+    return { durationSeconds = 8, totalAmount = 184,
+        combatSources = { { sourceGUID = me, isLocalPlayer = true, totalAmount = 184 } } }
+end
+C_DamageMeter.GetCombatSessionSourceFromType = function(_, _, guid)
+    assert(guid == me)
+    return { combatSpells = { { combatSpellDetails = { unitName = "Hidden Attacker", unitClassFilename = "SHAMAN",
+        amount = 184, isPet = false, isMob = false } } } }
+end
+Begin()
+Advance(4)
+Fire("DAMAGE_METER_COMBAT_SESSION_UPDATED", 7, 0)
+Advance(4)
+End()
+Advance(4)
+local restrictedBattle = assert(addon.db.skirmishes["bg:1"])
+assert(restrictedBattle.instanceMapID == 489 and #restrictedBattle.enemies == 1
+    and restrictedBattle.enemies[1].name == "Hidden Attacker" and not restrictedBattle.enemies[1].rivalID)
+assert(addon.Ledger.JournalOutcome(restrictedBattle) == "unknown" and #restrictedBattle.events == 0)
+local restrictedHK, restrictedHonor = addon.Ledger.SkirmishRewards(restrictedBattle)
+assert(restrictedHK == 0 and restrictedHonor == 0 and not next(addon.db.rivals))
+local diagnostics = NamesInRedDebugDB
+local recovered = addon.Ledger.Open({ version = 1, rivals = {} }, diagnostics)
+assert(recovered.skirmishes["bg:1"] and recovered.encounterSequence == 1)
+assert(addon.Ledger.Open(recovered, diagnostics).encounterSequence == 1)
+assert(not addon.Ledger.Open({ version = 1, rivals = {}, trackBattlegroundSkirmishes = false }, diagnostics).skirmishes)
+local endRow
+for _, row in ipairs(diagnostics.rows) do if row.kind == "COMBAT_END" then endRow = row end end
+assert(endRow and endRow.meterEvidence.DamageTaken == "eligible")
+local target = endRow.meter.DamageTaken.sources[1].spells[1].target
+target.status.unitName, target.unitName = "secret", nil
+assert(not addon.Ledger.Open({ version = 1, rivals = {} }, diagnostics).skirmishes)
+target.status.unitName, target.unitName = "readable", "Local Hunter"
+assert(not addon.Ledger.Open({ version = 1, rivals = {} }, diagnostics).skirmishes)
+target.unitName = "Hidden Attacker"
+endRow.meterEvidence.DamageTaken = "current-overlaps-previous-window"
+assert(not addon.Ledger.Open({ version = 1, rivals = {} }, diagnostics).skirmishes)
+
 print("Battleground settings, linked support, continuations, respawn, repeated kills, outcomes, and legacy records passed")

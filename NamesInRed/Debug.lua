@@ -1082,6 +1082,9 @@ function handlers.PLAYER_REGEN_ENABLED()
                 addon.SnapshotWorldContacts(context, finished.contacts, finished.earlyContacts)
             end
             if not context.record and not row.status.meterWindow then row.status.meterWindow = "no-linked-pvp" end
+            if not context.record and row.instanceType == "pvp" then
+                addon.QueueScopedBattlegroundMeterBattle(context, finished.startRow, row)
+            end
         end
         AttachReport()
         local predecessor = finished.superseded
@@ -1430,6 +1433,12 @@ function addon.ObserveHonorCurrencyUpdate(id, quantity, change, gainSource, dest
     Capture(row, "quantityChange", change)
     Capture(row, "quantityGainSource", gainSource)
     Capture(row, "destroyReason", destroyReason)
+end
+
+function addon.ObserveHonorQuest(questID, status, amount)
+    if not db then return end
+    local row = Add("HONOR_QUEST_TURNED_IN")
+    row.questID, row.status.rewards, row.honor = questID, status, amount
 end
 
 function addon.CancelDiagnosticCombat()

@@ -113,11 +113,11 @@ assert(not addon.db.skirmishes["world:1"] and addon.db.skirmishes.known.rewards[
 
 -- Two rapid quest turn-ins. The matching currency signal can arrive
 -- before or after the turn-in, and matching combat text remains one grant.
-Currency(20, 2)
+Currency(20, 3, 18)
 Fire("QUEST_TURNED_IN", 3)
 Advance(0.2)
 Fire("QUEST_TURNED_IN", 4)
-Currency(20, 2)
+Currency(20, 3, 18)
 CombatText(20)
 Advance(3)
 Check(93)
@@ -127,7 +127,7 @@ balance = cap - 7
 Fire("PLAYER_LEAVING_WORLD")
 Fire("PLAYER_ENTERING_WORLD")
 Fire("QUEST_TURNED_IN", 5)
-Currency(7, 2)
+Currency(7, 3, 18)
 Chat(20, 7)
 CombatText(7)
 Fire("CURRENCY_DISPLAY_UPDATE", 1792, balance, 0, 2)
@@ -234,4 +234,43 @@ Currency(5, 5)
 CombatText(5)
 Advance(3)
 Check(5)
+
+-- Observed Forever grant: source 3, non-nil loss sentinel and a real
+-- wallet delta. The quest event may arrive without a readable reward.
+LoadForBalance({ version = 1, rivals = {}, recordedHonor = 621, honorBalanceVersion = 1 }, 621)
+Currency(30, 3, 18)
+Fire("QUEST_TURNED_IN", 10)
+Advance(3)
+Check(651)
+Currency(-12, nil, 4)
+Currency(12, 3, 4)
+Currency(8, 6, 18)
+Advance(3)
+Check(651)
+Currency(20, 3, 18)
+Fire("QUEST_TURNED_IN", 2)
+CombatText(20)
+Chat(20, 112)
+Advance(3)
+Check(671)
+
+local function CurrencyRow(quantity, delta, source)
+    return { kind = "HONOR_CURRENCY_UPDATE", currencyID = 1792, quantity = quantity,
+        quantityChange = delta, quantityGainSource = source, destroyReason = 18, instanceType = "none", inCombat = false,
+        status = { quantity = "readable", quantityChange = "readable", quantityGainSource = "readable",
+            destroyReason = "readable" } }
+end
+NamesInRedDebugDB = { version = 1, rows = { CurrencyRow(621, 80, 49), CurrencyRow(651, 30, 3), CurrencyRow(666, 15, 6) } }
+local droppedQuest = { version = 1, rivals = {}, recordedHonor = 636, honorBalanceVersion = 1 }
+LoadForBalance(droppedQuest, 666)
+Check(666)
+LoadForBalance(droppedQuest, 666)
+Check(666)
+LoadForBalance({ version = 1, rivals = {}, recordedHonor = 610, honorBalanceVersion = 1 }, 666)
+Check(610) -- a different discrepancy does not justify a repair
+LoadForBalance({ version = 1, rivals = {}, recordedHonor = 666, honorBalanceVersion = 1 }, 666)
+Check(666) -- already recorded through another witness
+addon.ResetData()
+LoadForBalance(addon.db, 666)
+Check(0)
 print("Global Honor awards, matching, caps, scope, migration and resets passed")
