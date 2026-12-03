@@ -2,6 +2,8 @@
 
 **Status:** Owner-approved Character POV milestone contract, 24 November 2026. The owner approved moving to implementation after discussion of the hybrid observed-resolution/casualty model. Refine genuinely new edge cases during development; do not reopen settled rules merely to delay implementation. This is the target behavior for development after 1.1.0, not a description of its shipped behavior. It supersedes the previous side-outcome and rival-score semantics. The evidence and implementation details belong in [Forever validation](forever-validation.md).
 
+**3 December 2026 — product direction update:** Read [World PvP and Battlegrounds](battleground-product-direction.md) before further BG development. The owner favors world-only primary skirmish history, a separate match archive and a separate direct-frag rival score on BG. The new direction supersedes the earlier unified BG-skirmish target in this document; exact attribution, migration, settings and Overview design remain open. Existing world Character POV rules and the current implementation contract remain intact until the relevant changes are approved and implemented. Sections below document the previous/current unified behavior, not a requirement to continue pursuing incomplete BG cards.
+
 ## 1. Product goal: Character POV
 
 Names in Red is a **personal combat journal of an individual character**, for connected PvP skirmishes in the open world and on enabled battlegrounds. It is not a neutral referee, a global combat log, a scoreboard for all participants, or a reconstruction of the whole battlefield. It should feel like the character's own recollection of adventures in Azeroth.
