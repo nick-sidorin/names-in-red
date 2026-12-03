@@ -5,8 +5,10 @@ what happened, and where you last met. Every rival has a story.
 
 Names in Red targets Forever 1.60.1 (interface 16001). Click the crossed swords
 on the minimap or enter `/nir` to open the journal. The first opening after
-login or `/reload` shows **Overview** with the character’s official PvP rank,
-completed skirmish results and rewards, with artwork for Alliance and Horde.
+login or `/reload` shows **PvP Rank** with the character’s official PvP rank,
+earned Honor, Honorable Kills, and lifetime battlegrounds played and won, with
+artwork for Alliance and Horde. Unavailable totals display a dash. Forever’s
+native losses counter has not been verified.
 Hover a metric to see its details and source. On the first visit to **Opponents**, the alphabetical list
 scrolls to the latest encounter’s eligible rival. Later openings in the
 same session restore your current view. Information shows your skirmish
@@ -49,11 +51,11 @@ Right-click the minimap icon or open **Options → AddOns → Names in Red**.
 Nameplate icons and unit tooltip information are enabled by default and can
 be toggled independently. **Reset data** confirms before deleting the current
 character's rivals, skirmishes and diagnostic logs. Display preferences and
-the minimap icon position are kept. **Track Battleground Skirmishes** is on
-by default. Turn it off to stop recording new battleground activity while
-keeping previous records and recognizing familiar rivals.
-**Recalculate overview statistics** rebuilds the derived totals from existing
-journal history.
+the minimap icon position are kept. **Capture Battleground Diagnostics** is on
+by default. Saved battleground encounters and rival recognition remain
+available. New battleground activity goes to diagnostics while skirmish
+capture covers World PvP. **Recalculate journal statistics** rebuilds the
+derived totals from existing journal history.
 
 ## Chat commands
 
@@ -67,8 +69,8 @@ Enter these commands in the in-game chat box.
 | `/nirdebug sample` | Adds a diagnostic snapshot of the current target, mouseover, honorable kill totals and available PvP scoreboard data. |
 | `/nirdebug bgresearch on` | Arms one full-match research capture. Use `status` to check and `off` to stop. |
 | `/nirdebug stats` | Captures the native character Statistics catalog to the local diagnostic history for research. |
-| `/nirdebug rank 0–14` | Previews the chosen PvP rank emblem and title in Overview for this session. Use `/nirdebug rank reset` to restore the current rank. |
-| `/nirdebug rankprogress 0–100` | Previews the chosen progress percentage in Overview for this session. Use `/nirdebug rankprogress reset` to restore the current progress. |
+| `/nirdebug rank 0–14` | Previews the chosen PvP rank emblem and title in PvP Rank for this session. Use `/nirdebug rank reset` to restore the current rank. |
+| `/nirdebug rankprogress 0–100` | Previews the chosen progress percentage in PvP Rank for this session. Use `/nirdebug rankprogress reset` to restore the current progress. |
 | `/nirdebug overviewfaction horde` | Previews Horde artwork and rank styling on any character. Use `alliance` for the other theme or `reset` for your character's faction. |
 | `/nirdebug seed` | Adds or refreshes the demo rivals and skirmishes for screenshots. |
 | `/nirdebug clear-seed` | Removes the demo rivals and skirmishes. Recorded and manually added entries are kept. |

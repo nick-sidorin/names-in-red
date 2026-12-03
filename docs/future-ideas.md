@@ -6,7 +6,7 @@ in the [PvP skirmish product specification](skirmish-product-spec.md), not here.
 
 ## Battleground direction (3 December 2026)
 
-The match archive and separate BG rival history have progressed beyond a generic future idea. See the [product direction checkpoint](battleground-product-direction.md) for the owner's preferred structure, live feasibility evidence and open questions. The exact design and implementation remain pending. The older Overview and skirmish-progression ideas below should be read in light of that checkpoint.
+The match archive and separate BG rival history have progressed beyond a generic future idea. See the [product direction checkpoint](battleground-product-direction.md) for the owner's preferred structure, live feasibility evidence and open questions. The exact design and implementation remain pending. The PvP Rank page already shows the native lifetime battleground totals for matches played and won. The match archive is a separate feature.
 
 ## PvP progression
 
@@ -41,7 +41,7 @@ several progress rewards for the same event without an explicit design decision.
 Unknown-outcome skirmishes must not be counted as wins.
 
 If progression eventually supports both open-world and battleground records,
-decide how the optional **Track Battleground Skirmishes** recording switch
+decide how the optional **Capture Battleground Diagnostics** switch
 affects the progression source data. Do not invent unrecorded BG rewards or
 retroactively change score semantics.
 

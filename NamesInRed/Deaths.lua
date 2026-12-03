@@ -143,7 +143,8 @@ function addon.RestoreLegacyPetRecaps(skirmishes, diagnostics)
     if not next(windows) then return end
     local matches, claims, changed = {}, {}, {}
     for _, battle in pairs(skirmishes) do
-        if type(battle) == "table" and type(battle.events) == "table" and type(battle.allies) == "table" and not battle.manual then
+        if type(battle) == "table" and battle.origin ~= "battleground" and type(battle.events) == "table"
+            and type(battle.allies) == "table" and not battle.manual then
             local me
             for _, ally in ipairs(battle.allies) do if ally.isSelf then me = ally.id; break end end
             local segments

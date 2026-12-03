@@ -121,15 +121,15 @@ Running the command again replaces the previous fixtures. Run
 `/nirdebug clear-seed` to remove them. Real and manual records stay in
 the journal and can appear alongside the demo data.
 
-## Overview faction, rank and progress
+## PvP Rank faction, rank and progress
 
 Use `/nirdebug overviewfaction horde` on any character to preview the
 Horde background, red fill and localized rank styling. Pass `alliance` to
 preview Alliance or `reset` to restore your character's faction. This
-preview applies only to Overview, survives normal updates and clears on
+preview applies only to PvP Rank, survives normal updates and clears on
 `/reload`.
 
-Open Overview with `/nir`. Use `/nirdebug rank 0` for the unranked emblem
+Open PvP Rank with `/nir`. Use `/nirdebug rank 0` for the unranked emblem
 and title, or pass any integer from 1 through 14 for the corresponding
 native emblem and localized title. Use `/nirdebug rankprogress 25` for a
 quarter-filled bar, or pass any integer from 0 through 100. Hover over the
@@ -170,7 +170,7 @@ health bar. Plates whose identity is restricted do not show counters.
 
 ## Full battleground research capture
 
-1. Install the research preview and keep **Track Battleground Skirmishes**
+1. Install the research preview and keep **Capture Battleground Diagnostics**
    enabled. While outside a battleground, enter
    `/nirdebug bgresearch on`. The chat shows `armed`.
 2. Enter and play one match. `/nirdebug bgresearch status` shows

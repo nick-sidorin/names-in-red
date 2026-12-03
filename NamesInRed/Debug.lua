@@ -534,7 +534,7 @@ local researchCategories = { "DamageDone", "Dps", "HealingDone", "Hps", "Absorbs
     "DamageTaken", "AvoidableDamageTaken", "Deaths", "EnemyDamageTaken" }
 local statFields = { "pvpStatID", "pvpStatValue", "orderIndex", "name", "tooltip", "iconName" }
 local statColumnFields = { "pvpStatID", "columnHeaderID", "orderIndex", "name", "tooltipTitle", "tooltip" }
-local researchFrame, researchRoster, researchRosterIndex, researchRosterMatch
+local researchRoster, researchRosterIndex, researchRosterMatch
 local researchRecaps, researchRecapMatch
 
 local function CopyResearchList(parent, key, list, fields, limit)
@@ -669,35 +669,13 @@ local function ResearchSnapshot(phase, meter, archives, lifecycle)
     return row
 end
 
-local function ResearchEventFrame()
-    if researchFrame then return researchFrame end
-    researchFrame = CreateFrame("Frame")
-    researchFrame:SetScript("OnEvent", function(_, event, ...)
-        local trace = addon.BattlegroundResearchCurrent()
-        if not trace then return end
-        trace.combatLogEvents = (trace.combatLogEvents or 0) + 1
-        -- Retail/Forever may reject registration or deliver only a callback.
-        -- Do not call legacy readers or alter Blizzard's combat log filters.
-        if trace.combatLogEvents > 8 then return end
-        local row = NewRow("BG_RESEARCH_COMBAT_LOG")
-        row.event = event
-        for index = 1, math.min(select("#", ...), 16) do Capture(row, "arg" .. index, select(index, ...)) end
-        addon.AppendBattlegroundResearch(row)
-    end)
-    return researchFrame
-end
-
 local function StartResearch(map, reload)
     if not addon.EnterBattlegroundResearch or not db then return end
     local trace = addon.EnterBattlegroundResearch(map, reload, db.session, GetServerTime())
     if not trace then return end
-    local probe = ResearchEventFrame()
-    local ok, registered = pcall(probe.RegisterEvent, probe, "COMBAT_LOG_EVENT_UNFILTERED")
-    trace.combatLogRegistration = ok and registered ~= false and "registered" or ok and "unavailable" or "error"
     local row = ResearchSnapshot(reload and "reload" or "entry", true, false)
     if row then
         row.registration = diagnosticRegistration
-        row.combatLogRegistration = trace.combatLogRegistration
         row.build = diagnosticBuild
         row.preview = addon.PreviewRevision()
     end
@@ -708,7 +686,6 @@ local function EndResearch(reason, suspend)
     if addon.BattlegroundResearchCurrent() then
         ResearchSnapshot(reason, false, false, true)
     end
-    if researchFrame then researchFrame:UnregisterEvent("COMBAT_LOG_EVENT_UNFILTERED") end
     if suspend then addon.SuspendBattlegroundResearch() else addon.StopBattlegroundResearch(reason) end
 end
 
@@ -1414,9 +1391,6 @@ function handlers.PLAYER_REGEN_ENABLED()
                 addon.SnapshotWorldContacts(context, finished.contacts, finished.earlyContacts)
             end
             if not context.record and not row.status.meterWindow then row.status.meterWindow = "no-linked-pvp" end
-            if not context.record and row.instanceType == "pvp" then
-                addon.QueueScopedBattlegroundMeterBattle(context, finished.startRow, row)
-            end
         end
         AttachReport()
         ResearchSnapshot("window-settled", true, false)
@@ -1726,7 +1700,7 @@ function handlers.PVP_MATCH_ACTIVE()
 end
 
 function handlers.UPDATE_BATTLEFIELD_SCORE()
-    if bgMatch and not bgMatch.complete and not bgDuring and addon.RecordingPvPOrigin() == "battleground"
+    if bgMatch and not bgMatch.complete and not bgDuring and addon.IsBattlegroundMatchActive()
         and (not bgMatch.scoreRetryAt or GetTime() >= bgMatch.scoreRetryAt) then
         local row = BattlegroundRoster("during")
         bgDuring = row and row.scoreCount and row.scoreCount > 0
@@ -1760,14 +1734,12 @@ function handlers.PVP_MATCH_COMPLETE(winner, duration)
     local match, rows, journal = bgMatch, db.rows, addon.db
     local immediate = BattlegroundRoster("complete")
     row.finalScore = immediate and immediate.matchTotals
-    if journal then addon.Ledger.RecordBattlegroundMatch(journal, row) end
     if not (C_Timer and C_Timer.After) then return end
     C_Timer.After(2, function()
         if rows ~= db.rows or journal ~= addon.db or match ~= bgMatch
             or addon.BattlegroundMapID() ~= row.instanceMapID or not addon.IsBattlegroundTrackingEnabled() then return end
         local delayed = BattlegroundRoster("complete-delayed")
         row.finalScore = delayed and delayed.matchTotals or row.finalScore
-        if journal then addon.Ledger.RecordBattlegroundMatch(journal, row) end
         local api = C_DamageMeter
         if api and match.archiveBaseline then
             local now = SessionIDs(row, api)
@@ -1783,10 +1755,6 @@ function handlers.PVP_MATCH_COMPLETE(winner, duration)
                 local id = ids[index]
                 row.archives[#row.archives + 1] = { id = id, meter = BattlegroundMeter(meterCategories, id, priority) }
             end
-        end
-        if addon.RestoreBattlegroundMeterWindows and journal then
-            local windows, scoreboards, archives = addon.IndexMeterSourceTotalWindows(db, journal.skirmishes or {})
-            addon.RestoreBattlegroundMeterWindows(journal, windows, scoreboards, archives, true)
         end
     end)
 end

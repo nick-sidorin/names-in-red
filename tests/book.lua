@@ -1136,6 +1136,15 @@ local function CheckBookLifecycle()
     PVP_RANK_0_NAME = "Unranked"
     C_MajorFactions = { GetMajorFactionProgressionInfo = function() return rankProgress end }
     function GetPVPLifetimeStats() return lifetime end
+    local played, matchWins, reordered, skipWins = "12", "5", false, false
+    function GetStatisticsCategoryList() return { [2] = 77, [5] = 88, [7] = 77 } end
+    function GetCategoryNumAchievements(category) return category == 77 and 3 or 1 end
+    function GetStatistic(category, index)
+        if category == 88 then error("temporarily unavailable") end
+        if index == 1 then return "1000", false, 841 end
+        if (index == 2) ~= reordered then return played, false, 839 end
+        return matchWins, skipWins, 840
+    end
     ColoredProgressBarMixin = {}
     local originalFaction = UnitFactionGroup
     local faction
@@ -1292,10 +1301,41 @@ local function CheckBookLifecycle()
     assert(tooltipLines[#tooltipLines] == addon.L.overviewMaxRank)
     progress.scripts.OnLeave(progress)
     local wins = FindText(overview, addon.L.wins).parent
+    local playedMetric = FindText(overview, addon.L.overviewTotal).parent
+    local losses = FindText(overview, addon.L.losses).parent
+    assert(FindText(wins, "5") and FindText(playedMetric, "12") and FindText(losses, "—"))
     wins.scripts.OnEnter(wins)
-    local tally = addon.Ledger.Overview(addon.db)
-    assert(tooltipLines[#tooltipLines] == addon.L.overviewWinRate:format(100 * tally.totalWins / (tally.totalWins + tally.totalLosses)))
+    assert(tooltipLines[#tooltipLines] == addon.L.overviewWinRate:format(100 * 5 / 12))
     wins.scripts.OnLeave(wins)
+    losses.scripts.OnEnter(losses)
+    assert(tooltipLines[#tooltipLines] == addon.L.overviewLossesHint)
+    losses.scripts.OnLeave(losses)
+    played, matchWins, reordered = "13", "6", true
+    overview.scripts.OnEvent(overview, "CRITERIA_UPDATE")
+    assert(FindText(wins, "6") and FindText(playedMetric, "13"))
+    played, matchWins = "--", "0"
+    overview.scripts.OnEvent(overview, "CRITERIA_UPDATE")
+    assert(FindText(wins, "0") and FindText(playedMetric, "—"))
+    played, matchWins = secret, "7"
+    overview.scripts.OnEvent(overview, "CRITERIA_UPDATE")
+    assert(FindText(wins, "7") and FindText(playedMetric, "—"))
+    played, matchWins = "4", "5"
+    overview.scripts.OnEvent(overview, "CRITERIA_UPDATE")
+    wins.scripts.OnEnter(wins)
+    assert(tooltipLines[#tooltipLines] == addon.L.overviewWinRateUnavailable)
+    wins.scripts.OnLeave(wins)
+    played, matchWins, skipWins = "14", "7", true
+    overview.scripts.OnEvent(overview, "CRITERIA_UPDATE")
+    assert(FindText(wins, "—") and FindText(playedMetric, "14"))
+    book:Hide()
+    played, matchWins, skipWins = "15", "8", false
+    slash("")
+    assert(FindText(wins, "8") and FindText(playedMetric, "15"))
+    wins.scripts.OnEnter(wins)
+    assert(tooltipLines[#tooltipLines] == addon.L.overviewWinRate:format(100 * 8 / 15))
+    wins.scripts.OnLeave(wins)
+    -- Keep the window lifecycle counters used below relative to first open.
+    opened, closed = opened - 1, closed - 1
     faction, rankProgress.renownLevel = "Alliance", 0
     local oldAtlasInfo = C_Texture.GetAtlasInfo
     local rankAtlas = "UI-Character-Info-Honor-Icon-Alliance"
@@ -1308,7 +1348,7 @@ local function CheckBookLifecycle()
     local art = assert(FindRegion(overview, "texture", "Interface\\AddOns\\NamesInRed\\Art\\AllianceOverview.tga"))
     assert(art.parent.bounds == overview and art.parent.parent == overview)
     assert(art.texcoords[2] == 1448 / 2048 and art.texcoords[4] == 1086 / 2048)
-    assert(FindText(art.parent, addon.L.overviewSkirmishStats))
+    assert(FindText(art.parent, addon.L.overviewBattlegroundStats))
     local allianceTitle = assert(FindText(art.parent, "Unranked"))
     assert(allianceTitle.maxLines == 2 and allianceTitle.anchor[5] == -403 * (800 / 1448) - 1.5)
     for label, amount in pairs({ [addon.L.overviewHonor] = "54321", [addon.L.honorableKills] = "122" }) do
@@ -1713,6 +1753,10 @@ local function CheckBookLifecycle()
         local reloadedFill = assert(FindRegion(book, "texture", fill.texture))
         assert(reloadedFill.mask.anchor[4] == reloadedFill.width * 0.4)
     end
+    assert(FindText(FindText(book, addon.L.overviewTotal).parent, "15"))
+    played, matchWins = "0", nil
+    local activeOverview = FindText(book, addon.L.overviewTotal).parent.parent.parent
+    activeOverview.scripts.OnEvent(activeOverview, "CRITERIA_UPDATE")
     local noWins = FindText(book, addon.L.wins).parent
     noWins.scripts.OnEnter(noWins)
     assert(tooltipLines[#tooltipLines] == addon.L.overviewWinRateUnavailable)

@@ -1298,11 +1298,11 @@ canonical meter summary. Each segment emits that summary once. Evicted rows and 
 Automated tests exercise the projection and EditBox actions. Native sizing,
 scrolling and clipboard selection still need a client smoke check.
 
-### Battleground combat windows
+### Historical battleground combat-window prototype
 
 Forever build 70959 exposes the instance type and map ID through
 [`GetInstanceInfo`](https://github.com/Gethe/wow-ui-source/blob/3d8abb1da73acd38e412e24fb3f99454a6392346/Interface/AddOns/Blizzard_APIDocumentationGenerated/InstanceDocumentation.lua#L103-L121).
-The recorder accepts an open-world context or an enabled instance whose
+The former skirmish recorder accepted an open-world context or an enabled instance whose
 `IsInInstance` type is `pvp`. It does not extend recording to arenas,
 dungeons or raids. The stored map ID identifies the battleground map, not
 the match, and Damage Meter session IDs identify data sources. Neither
@@ -2565,21 +2565,20 @@ unless the opponent dies again. The regression also checks separate
 records, a pending continuation and late revival with and without renewed
 hostility. Version 6 projections are recalculated on load.
 
-### Character PvP overview
+### PvP Rank
 
 The source reference is Forever 1.60.1 build 71091, the Camelot UI at
 [Gethe/wow-ui-source c01a87b](https://github.com/Gethe/wow-ui-source/tree/c01a87b549bbc19e0f284c1616d18654c91297de/Interface/AddOns).
-The first preview implements the layout and the data flow. Rank art, the
-broken-shield motif and other decoration are a separate pass after the owner
-checks proportions in the client.
+PvP Rank retains the approved illustrated layout for both factions.
 
 | Display | Source and limits |
 | --- | --- |
 | Current official rank | `Camelot/PVPRankFrame.lua` in `Blizzard_UIPanels_Game` reads `C_MajorFactions.GetMajorFactionProgressionInfo(2800)`. Use `renownLevel`, `renownReputationEarned` and `renownLevelThreshold`. The rank name follows Blizzard’s `Enum.PvPRanks.Rank_1` title key, faction, gender and `GetText`, or `PVP_RANK_0_NAME` at zero. The faction and numeric emblems use the same `UI-Character-Info-Honor-Icon-*` atlases when available. |
 | Max or unavailable progress | `MajorFactionsDocumentation.lua` identifies `maxLevel` separately from weekly caps. Equal current and positive max rank gets a filled bar and maximum-rank tooltip. Show exact current/required values only with readable valid inputs. The tooltip reports unavailable progress when inputs cannot be established. |
-| Lifetime HK | `PlayerScriptDocumentation.lua` declares `GetPVPLifetimeStats()` with lifetime HK first and lifetime maximum PvP rank second. Only the first return feeds the overview. The recorded journal HK total is the fallback. A readable native zero is valid. |
+| Lifetime HK | `PlayerScriptDocumentation.lua` declares `GetPVPLifetimeStats()` with lifetime HK first and lifetime maximum PvP rank second. Only the first return feeds PvP Rank. The recorded journal HK total is the fallback. A readable native zero is valid. |
 | Earned Honor | The generated lifetime API has no Honor field. `CurrencyInfoDocumentation.lua` exposes `quantity` and `totalEarned`. `Blizzard_FrameXMLUtil/CurrencyContainer.lua` uses the latter in a cap check and `Blizzard_FrameXML/PVPUITemplates.lua` uses it for capped currency progress. This does not establish character-lifetime earned Honor for Forever. `UnitHonor` / `UnitHonorMax` serve honor-level progress in the native PvP UI, and arena season data is separate. Use the separate cumulative recorded Honor total described below. |
-| Wins, losses and total | Derived from the complete character journal after migration. Each completed card contributes one outcome through `Ledger.JournalOutcome`. Standalone manual and legacy entries use their existing result semantics. Shared references and debug seed records contribute no additional count or reward. Draws and unknown results count toward the total. Win rate is wins divided by wins plus losses. |
+| Battleground matches and wins | Native Statistics IDs 839 (played) and 840 (won). These are character totals independent of when the journal was installed. Refresh on page open and `CRITERIA_UPDATE`. In the wins tooltip, divide wins by played when both are available, the denominator is positive and wins do not exceed played. |
+| Battleground losses | No verified lifetime counter. Display a dash pending evidence about draw, leave and queue semantics. |
 
 `Book.lua` shares its full-width `Pane`, native `common-insideframe` trim
 and `LargeSideTabButtonTemplate` navigation. The native rank frame has
@@ -2605,7 +2604,7 @@ is read directly, and per-battle rewards use the same `Ledger.SkirmishRewards`
 helper as `Ledger.JournalRewards`. An explicit rebuild or storage reload
 recreates the index from history without persisting new fields.
 
-#### Cumulative Honor in the Overview
+#### Cumulative Honor on PvP Rank
 
 The owner verified in live Forever that `GetPVPLifetimeStats()` returned
 `71, 0` and that `C_MajorFactions.GetMajorFactionProgressionInfo(2800)`
@@ -2675,6 +2674,10 @@ reward table status locally for the next live check. Currency and quest
 diagnostics remain available when skirmish tracking is disabled outside BG.
 
 #### Warsong Gulch with restricted combat identities
+
+This section records the earlier prototype and its offline findings. PR #71
+keeps its research captures and any already saved cards. The journal and reload
+no longer create or reconstruct battleground skirmishes or import match totals.
 
 The private 2 December archive contains 14 local combat ends for session 109
 on instance map 489. The baseline restores zero BG cards. Among the
@@ -2773,7 +2776,8 @@ readable counter with a promising label needs a live scope check.
 | Lifetime Honor earned | No verified lifetime total. The wallet fields and ranking progress have different semantics. A matching catalog entry, if present, still needs a controlled earn/spend check before it can replace the add-on total. |
 | World HK and battleground HK | `GetPVPLifetimeStats()` supplies lifetime HK overall, independent of the catalog. No split by activity is established from the frame source. |
 | Killing blows | `PvpInfoDocumentation.lua` exposes `killingBlows` in the current PvP scoreboard. The character-lifetime statistic ID and scope require catalog evidence. |
-| Battleground matches, wins and losses, including individual maps | Match state and scoreboard data describe the current match. Lifetime totals and map-specific categories or IDs require catalog evidence. |
+| Battleground matches and wins | Earlier live catalog inspection found statistic ID **839** (played) and **840** (won). PvP Rank reads them by ID through the category/index API, revalidating cached slots and rescanning when they move. |
+| Battleground losses and map-specific statistics | No verified lifetime loss or map-specific counter for this page. IDs 839 and 840 do not establish which played matches would count as losses. An ongoing match scoreboard describes that match only. |
 | Duel wins and losses | No verified catalog IDs, or evidence that a row includes both duel modes. |
 | Deaths to players and to the opposite faction | No verified catalog IDs or scope. These would be official death counters, independent of the add-on's encounter outcomes. |
 
@@ -2783,10 +2787,12 @@ category ID, parent, localized name, index, statistic ID, skip flag, raw
 quantity and readability statuses. It preserves zero and nonnumeric values
 as returned. A second command replaces that snapshot. To persist it, run
 `/reload` afterwards. The command does not touch the character ledger, ask
-the server for new statistics or subscribe to native refresh events. No
-catalog-derived number enters the Overview or affects Character POV.
+the server for new statistics or subscribe to native refresh events. PvP Rank
+reads the two known IDs separately. It displays numeric zero as zero, and
+a dash for skipped, secret, unavailable or nonnumeric quantities. These
+values do not affect Character POV.
 
-#### Faction Overview artwork layout
+#### Faction PvP Rank artwork layout
 
 Forever's `Blizzard_UIPanels_Game/Camelot/CharacterFrame.lua` selects
 `INV_SideTab_Honor_Alliance_c60` or `INV_SideTab_Honor_Horde_c60` in
@@ -2870,7 +2876,7 @@ inputs to battle outcome or reward attribution.
 | `DamageMeterDocumentation.lua`, `DamageMeterConstantsDocumentation.lua` and `Blizzard_DamageMeter/DamageMeterSourceWindow.lua` | Read the Current view and session catalogue at window boundaries and match milestones. Inspect all eleven Camelot categories, including DPS, HPS and avoidable damage. Read spell and target details from safely queryable local, pet and linked sources. Log session IDs and source positions. After completion, retry Current and inspect recent archive IDs with the archived APIs. |
 | `UnitDocumentation.lua` and the existing diagnostic event handlers | Keep readable target and nameplate identities, class, race, faction, health, dead/ghost/feign flags, target references and owner evidence. Store `UNIT_COMBAT` and spellcast samples with per-field statuses, and retain `PARTY_KILL` without fabricating endpoints. A secret `UNIT_COMBAT.amount` remains secret. |
 | `DeathRecapDocumentation.lua` | In addition to regular local death recaps, try `C_DeathRecap.GetRecapEvents(recapID)` with a readable native ID from the meter's Deaths category. Record results once per recap per active/completed phase, so the final scan can revisit an earlier restricted recap. |
-| `CombatLogDocumentation.lua` | Record `C_CombatLog.IsCombatLogRestricted` and the result of a protected registration probe for the documented callback event `COMBAT_LOG_EVENT_UNFILTERED`. Record up to eight callback payload samples if delivered. Observe availability of the legacy reader without calling it. |
+| `CombatLogDocumentation.lua` | Read `C_CombatLog.IsCombatLogRestricted` and observe the availability of the legacy reader without calling it. The preview has no combat-log callback registration or cleanup. |
 
 Normal copied rows preserve combat-window boundaries, recognized Honor
 chat and signed wallet updates, local HK counters, kills and death recaps.
@@ -2897,7 +2903,7 @@ spell and target counts even when detail samples are capped. After +5 s,
 it enumerates the available archive catalogue and staggers up to eight
 archive detail reads. `not-selected` and `probe-budget` indicate sampling
 decisions. API errors, unavailable APIs, absent values, secret values and
-restricted tables have distinct statuses. The ordinary BG setting continues
-to control normal recording.
+restricted tables have distinct statuses. The battleground diagnostics setting controls these probes. Saved battleground
+history can still be browsed with the setting off.
 
 The intended procedure is in [the debug capture guide](debug-preview.md#full-battleground-research-capture).

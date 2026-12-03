@@ -42,12 +42,17 @@ end
 function addon.RecordingPvPOrigin()
     local inside, instanceType = SafeRead(IsInInstance)
     if instanceType == "none" and inside == false then return "world" end
-    if instanceType ~= "pvp" or inside ~= true or battlegroundEnded or not addon.IsBattlegroundTrackingEnabled() then return end
+end
+
+-- Identify the active match for diagnostics without enabling skirmish capture.
+function addon.IsBattlegroundMatchActive()
+    local inside, instanceType = SafeRead(IsInInstance)
+    if instanceType ~= "pvp" or inside ~= true or battlegroundEnded or not addon.IsBattlegroundTrackingEnabled() then return false end
 
     local states = Enum and Enum.PvPMatchState
     local state = SafeRead(C_PvP and C_PvP.GetActiveMatchState)
     if states and states.Complete ~= nil and state == states.Complete then return end
-    return "battleground"
+    return true
 end
 
 function addon.BattlegroundMapID()

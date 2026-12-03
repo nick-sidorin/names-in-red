@@ -2,11 +2,14 @@
 
 **Status:** Owner-approved Character POV milestone contract, 24 November 2026. The owner approved moving to implementation after discussion of the hybrid observed-resolution/casualty model. Refine genuinely new edge cases during development; do not reopen settled rules merely to delay implementation. This is the target behavior for development after 1.1.0, not a description of its shipped behavior. It supersedes the previous side-outcome and rival-score semantics. The evidence and implementation details belong in [Forever validation](forever-validation.md).
 
-**3 December 2026 — product direction update:** Read [World PvP and Battlegrounds](battleground-product-direction.md) before further BG development. The owner favors world-only primary skirmish history, a separate match archive and a separate direct-frag rival score on BG. The new direction supersedes the earlier unified BG-skirmish target in this document; exact attribution, migration, settings and Overview design remain open. Existing world Character POV rules and the current implementation contract remain intact until the relevant changes are approved and implemented. Sections below document the previous/current unified behavior, not a requirement to continue pursuing incomplete BG cards.
+**3 December 2026 — product direction update:** See the [World PvP and
+Battlegrounds product direction](battleground-product-direction.md). Skirmish
+capture covers World PvP. Existing battleground history remains available and
+a separate match archive and battleground rival scores are deferred.
 
 ## 1. Product goal: Character POV
 
-Names in Red is a **personal combat journal of an individual character**, for connected PvP skirmishes in the open world and on enabled battlegrounds. It is not a neutral referee, a global combat log, a scoreboard for all participants, or a reconstruction of the whole battlefield. It should feel like the character's own recollection of adventures in Azeroth.
+Names in Red is a **personal combat journal of an individual character**, for connected PvP skirmishes in the open world. It is not a neutral referee, a global combat log, a scoreboard for all participants, or a reconstruction of the whole battlefield. It should feel like the character's own recollection of adventures in Azeroth.
 
 A solo player must find the journal useful without any other player installing the addon. A character may enter an ongoing battle, die, be revived, leave, or lose observation. The record includes the locally available evidence, including reliable information about others from the client's APIs. It does not assume knowledge of off-screen events before arrival or after observation is lost. Voice chat and a friend's account of later events are not automatically known to the character's addon.
 
@@ -18,24 +21,17 @@ The journal answers three independent questions:
 
 A skirmish is more than a collection of killing blows. Healers, supporters, pets, multiple targets and battles with zero kills, HKs or honor belong in the journal. Preserve meaningful facts and reasonable local inferences; never invent a death, participant, action, reward or certainty. Missing one ideal API field is not sufficient reason to discard otherwise compelling evidence.
 
-## 2. Scope: open-world PvP and optional battleground PvP
+## 2. Scope: World PvP and battleground diagnostics
 
-- Record PvP confrontations between opposing player characters in the **open world**.
-- **Battlegrounds are supported and enabled by default.** The player can opt out of **recording** battleground encounters using one settings checkbox: **Track Battleground Skirmishes** (default **ON**). **This option controls recording only, not recognition or display of existing rival history.**
-- When the checkbox is ON, battleground skirmishes follow the same fundamental idea as open-world skirmishes: track the **local, connected confrontation**, not automatically the entire battleground match, its full team rosters, or its final scoreboard.
-- When a battleground window has verified local player damage and the meter
-  identifies a direct attacker by readable name and class, keep the observed
-  participant on that window's partial card even if their GUID is unavailable.
-  Leave the result Unknown when it lacks independent evidence. A unique
-  same-match roster match may supply a readable rival GUID for a proved
-  participant or identify an explicitly observed local killing blow with
-  a readable victim GUID. Persist confirmed native match totals separately.
-- When the checkbox is OFF, **do not record new battleground skirmishes, kills, deaths, rewards, or battleground-driven changes to rival history and scores**. Existing records remain saved and browseable; open-world tracking is unaffected.
-- **Always recognize previously recorded rivals in battlegrounds and the open world, regardless of this checkbox.** The unit tooltip shows their personal rival score, including explicit manual results. Nameplates use the same score and keep their labelled historical fallback. Both surfaces obey their independent display settings.
-- The same opposing player can be recognized later in the world or on another battleground, **even when battleground recording is disabled**. Keep **one rival identity and shared history**, with each individual encounter labelled by its origin; do not create duplicate rival profiles for each context.
-- Other instanced PvP modes are outside this specification. Do not silently expand scope to them.
-- Do not turn ordinary PvE encounters, friendly activity, nearby spectators, or independent fights into this skirmish.
-- This is a locally observed personal account, not a global reconstruction of an entire battlefield.
+- Record connected PvP confrontations between opposing players in the open world.
+- Keep existing battleground cards, rival scores and identities visible. Unit
+  tooltips and nameplates continue to recognize familiar rivals, subject to
+  their display settings.
+- **Capture Battleground Diagnostics** controls battleground probes. New
+  battleground activity does not produce skirmish cards. Match archives and
+  battleground-specific rival scores belong to future iterations.
+- Arenas, PvE, friendly activity, nearby spectators and unrelated fights are
+  outside the skirmish recorder's scope.
 
 ## 3. What is one skirmish?
 
@@ -358,32 +354,32 @@ The owner accepted release 2.0.0 and deferred these corrections until after publ
 - **Portrait and result layout.** The shared level digits are one UI unit smaller and centered in the badge. Both card layouts center each portrait with its displayed name. The compact result centers its icon and caption together. Wrapped localized names and multi-row rosters retain their layout.
 - **Natural score language.** Explanatory tooltips describe defeating a rival, or being defeated by them, alone or with allies. Confirmed support retains its credit. Let Blizzard size and wrap all four profile statistics tooltips and their history lines.
 - **Unit tooltip.** Its Names in Red section shows the heading plus personal rival-score icons and numbers. The profile and nameplate use the same personal total. Historical side results and the provenance of explicit manual entries remain available in the journal. Native tooltip content and the existing display options are preserved.
-- **Initial selection (existing behavior, applies when entering Opponents from Overview).** When initially entering the Opponents view, choose a rival from the latest encounter with an eligible profile. Use the existing history chronology, including recorded time for undated manual entries, sequence and stable ties. Within a shared encounter, prefer personal win or loss credit from that encounter. Break ties by stable rival ID. Retain the empty or first alphabetical row fallback if no encounter qualifies. Keep the roster alphabetical and scroll to reveal the initial selection. Subsequent captures and refreshes keep the current selection while it remains available. Hide and reopen retain the selected rival, tab, opened skirmish, search and scroll state for the current UI session. Explicit navigation takes precedence.
+- **Initial selection (existing behavior, applies when entering Opponents from PvP Rank).** When initially entering the Opponents view, choose a rival from the latest encounter with an eligible profile. Use the existing history chronology, including recorded time for undated manual entries, sequence and stable ties. Within a shared encounter, prefer personal win or loss credit from that encounter. Break ties by stable rival ID. Retain the empty or first alphabetical row fallback if no encounter qualifies. Keep the roster alphabetical and scroll to reveal the initial selection. Subsequent captures and refreshes keep the current selection while it remains available. Hide and reopen retain the selected rival, tab, opened skirmish, search and scroll state for the current UI session. Explicit navigation takes precedence.
 - **Open command.** The native `/nir` command opens the same journal as the minimap button, including from a macro. An already open journal stays open in its current view. Both entry points share the same frame. The minimap retains its toggle, settings and drag behavior, and `/nirreset` and `/nirdebug` keep their existing commands.
 - **Out of scope:** leave honor/currency number and icon alignment as it is (owner withdrew this request after comparing the native bag presentation). No formal duels, ally profiles, target menu, progression, new timeline features, or other future-idea implementation in this polish phase.
 
 Use focused tests and preview acceptance for the actual fixes; avoid changing the accepted Character POV scoring or old records merely for visual polish.
 
 
-## Character PvP overview
+## PvP Rank
 
 - Use an 812 × 670 UI-unit journal window with the native header and report
   button. The 800 × 600 content pane begins beneath the report strip. Use
-  Overview as the first of three existing-style external right-edge
-  icon tabs (Overview / Opponents / Skirmishes; ruRU Обзор / Противники / Стычки).
-  Use the Character window's faction-specific PvP icon for Overview.
+  PvP Rank as the first of three existing-style external right-edge icon tabs
+  (PvP Rank / Opponents / Skirmishes, ruRU Ранг PvP / Противники / Стычки).
+  Use the Character window's faction-specific PvP icon for PvP Rank.
   Do not consume the interior with a sidebar, introduce top-level text tabs, or
   change existing rival/encounter deep links. On the first ordinary open show
-  Overview; preserve explicit navigation and existing in-session view retention.
+  PvP Rank; preserve explicit navigation and existing in-session view retention.
   The latest eligible rival remains the initial selection when entering Opponents.
 - The hero is the official current PvP rank emblem and title, with a progress bar
   toward the next rank. Exact current / required values appear on hover only.
-  Two secondary, equally prominent totals show skirmish victories and defeats.
-  A third tier shows exactly earned Honor, Honorable Kills and total skirmishes.
-  Draw and Unknown remain in history, not separate overview metrics. Win rate
-  appears only in the victory tooltip. Use wins divided by wins plus losses
-  and show availability only once at least one of those outcomes exists.
-  Keep explanations in tooltips.
+  The upper metrics show earned Honor and Honorable Kills. The lower metrics
+  show lifetime Native Statistics battleground wins (840), matches played
+  (839), and losses (currently unavailable). Use a dash for unavailable
+  values. Show wins divided by matches played in the wins tooltip when both
+  values are available, played is positive and wins do not exceed played.
+  Refresh from the native catalog when the page opens and on criteria updates.
 - Reuse the existing honor/HK icon language, shared widgets and native typography.
   The functional layout uses the existing defeat icon and puts the large
   rank block and two result totals above the three smaller totals.
@@ -398,9 +394,9 @@ Use focused tests and preview acceptance for the actual fixes; avoid changing th
   functional layout when the faction or a required texture is unavailable.
 - Provide independent debug previews for rank (0–14) and progress (0–100),
   with an individual reset and a test label in the mocked progress tooltip.
-  Refresh the visible Overview immediately. Keep overrides in session memory
+  Refresh the visible PvP Rank page immediately. Keep overrides in session memory
   and clear them on reload.
-- Allow the Overview debug preview to select either faction's art and rank
+- Allow the PvP Rank debug preview to select either faction's art and rank
   styling independently of rank and progress. Reset to the character's
   faction with the command or on reload.
 - Count finalized skirmishes once using Character POV outcomes, not per-rival
@@ -408,7 +404,7 @@ Use focused tests and preview acceptance for the actual fixes; avoid changing th
   full history when missing or incompatible, and update by replacing the previous
   contribution of a changed record, including deletion, corrections and migration.
   Zero is a valid count, not a missing-cache sentinel. A localized settings action
-  to recalculate overview statistics rebuilds the derived totals from history
+  to recalculate journal statistics rebuilds the derived totals from history
   without erasing any data. Reuse the existing in-memory journal index.
   Keep explicit standalone manual and legacy encounters under
   their existing outcome semantics. A reference to a shared card contributes
