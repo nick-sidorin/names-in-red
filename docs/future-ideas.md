@@ -4,6 +4,10 @@ This is a list of possible later enhancements, **not implemented features, appro
 requirements, or a committed roadmap**. The agreed core skirmish behavior belongs
 in the [PvP skirmish product specification](skirmish-product-spec.md), not here.
 
+## Battleground direction (3 December 2026)
+
+The match archive and separate BG rival history have progressed beyond a generic future idea. See the [product direction checkpoint](battleground-product-direction.md) for the owner's preferred structure, live feasibility evidence and open questions. The exact design and implementation remain pending. The older Overview and skirmish-progression ideas below should be read in light of that checkpoint.
+
 ## PvP progression
 
 Add optional long-term goals to the existing personal rival journal. The idea
