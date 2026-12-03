@@ -167,3 +167,25 @@ also completes older half-name records. New manual entries require both names.
 Visible player nameplates show the nonzero counters in a centered row directly
 above the name. When the name is hidden, the row sits just above the visible
 health bar. Plates whose identity is restricted do not show counters.
+
+## Full battleground research capture
+
+1. Install the research preview and keep **Track Battleground Skirmishes**
+   enabled. While outside a battleground, enter
+   `/nirdebug bgresearch on`. The chat shows `armed`.
+2. Enter and play one match. `/nirdebug bgresearch status` shows
+   `recording` once the add-on is collecting. The mode needs no manual
+   sampling during play.
+3. When the scoreboard appears, stay in the instance for at least eight
+   seconds. This allows both late probes and the staged archive reads to run.
+   Leave the battleground normally. The status should read `saved`.
+4. Use `/reload` or log out normally to write SavedVariables to disk.
+   Send this one file privately:
+   `_forever_/WTF/Account/<account>/<realm>/<character>/SavedVariables/NamesInRed.lua`.
+   It contains `NamesInRedBattlegroundDebugDB` alongside the ordinary
+   diagnostic buffer and journal.
+
+`/nirdebug bgresearch off` stops and saves an in-progress capture, or
+disarms a capture before entry. The mode preserves the latest archived
+capture while recording a new one. A reload inside the same battleground
+resumes the active capture and starts a new diagnostic session within it.

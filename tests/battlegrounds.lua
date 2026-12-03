@@ -89,7 +89,7 @@ local function Aura(source, target)
 end
 
 for _, file in ipairs({ "Locale", "Ledger", "SkirmishOutcomes", "SkirmishDeathEvidence", "PersonalSkirmishOutcomes", "Encounter", "Core", "SkirmishEvidence", "MeterSourceTotals",
-    "WorldSkirmishes", "Honor", "Kills", "Deaths", "IssueReport", "Debug" }) do
+    "CombatDiagnostics", "WorldSkirmishes", "Honor", "Kills", "Deaths", "IssueReport", "BattlegroundResearch", "Debug" }) do
     assert(loadfile("NamesInRed/" .. file .. ".lua"))("NamesInRed", addon)
 end
 addon.db = addon.Ledger.Open()
@@ -369,5 +369,52 @@ meterEnd.meterReset = true
 assert(not addon.Ledger.Open({ version = 1, rivals = {} }, NamesInRedDebugDB).skirmishes)
 addon.ResetData()
 assert(not addon.db.battlegroundMatchTotals)
+
+-- A deliberately armed capture survives eviction from the standard buffer.
+instanceType, match, archive = "none", 3, {}
+SlashCmdList.NAMESINREDDEBUG("bgresearch on")
+assert(addon.BattlegroundResearchStatus() == "armed")
+Fire("PLAYER_ENTERING_WORLD")
+assert(not NamesInRedBattlegroundDebugDB.active)
+instanceType = "pvp"
+matchRows[1].stats = { { pvpStatID = 42, pvpStatValue = restricted } }
+C_PvP.GetMatchPVPStatColumns = function() return { { pvpStatID = 42, name = "Flag Captures" } } end
+Fire("PLAYER_ENTERING_WORLD")
+local trace = assert(NamesInRedBattlegroundDebugDB.active)
+local entry = assert(trace.rows[1])
+assert(entry.phase == "entry" and entry.scoreSnapshot.roster[2].status.guid == "secret")
+assert(entry.scoreSnapshot.roster[1].stats[1].status.pvpStatValue == "secret")
+assert(entry.scoreSnapshot.columns[1].pvpStatID == 42)
+assert(entry.current.DamageDone.sources[14].sourceGUID == me and entry.current.DamageDone.sources[15].sourceGUID == pet)
+Fire("PVP_MATCH_ACTIVE")
+Fire("UPDATE_BATTLEFIELD_SCORE")
+assert(trace.rows[#trace.rows].scoreSnapshotRef == 1)
+Fire("UNIT_COMBAT", "player", "WOUND", "CRITICAL", restricted, 1)
+local feedback = trace.rows[#trace.rows]
+assert(feedback.kind == "BG_RESEARCH_UNIT_COMBAT" and feedback.status.amount == "secret" and feedback.amount == nil)
+Fire("UNIT_COMBAT", "player", "WOUND", "CRITICAL", restricted, 1)
+assert(trace.rows[#trace.rows] == feedback)
+for _ = 1, 1001 do addon.ObserveHonorCurrencyUpdate(1792, 666, 0, nil, nil) end
+assert(#NamesInRedDebugDB.rows == 1000 and trace.rows[1] == entry and #trace.rows > 1000)
+Fire("PLAYER_LEAVING_WORLD")
+assert(not addon.BattlegroundResearchCurrent() and NamesInRedBattlegroundDebugDB.active == trace)
+assert(loadfile("NamesInRed/BattlegroundResearch.lua"))("NamesInRed", addon)
+Fire("PLAYER_ENTERING_WORLD", false, true)
+assert(addon.BattlegroundResearchCurrent() == trace)
+match, archive = 5, { { sessionID = 99 } }
+matchRows[1].stats[1].pvpStatValue = 2
+Fire("PVP_MATCH_COMPLETE", 1, 300)
+Advance(8)
+assert(trace.complete and trace.rows[1] == entry)
+local completed
+for _, row in ipairs(trace.rows) do if row.phase == "complete+5" then completed = row end end
+assert(completed and completed.archives[1].id == 99 and completed.sessions[1].sessionID == 99)
+local finalSnapshot = completed.scoreSnapshot or trace.rows[completed.scoreSnapshotRef].scoreSnapshot
+assert(finalSnapshot.roster[2].guid == "Player-delta" and finalSnapshot.roster[1].stats[1].pvpStatValue == 2)
+Fire("PLAYER_LEAVING_WORLD")
+instanceType = "none"
+Fire("PLAYER_ENTERING_WORLD")
+assert(NamesInRedBattlegroundDebugDB.last == trace and addon.BattlegroundResearchStatus() == "saved")
+assert(not addon.db.skirmishes and not next(addon.db.rivals))
 
 print("Battleground settings, linked support, continuations, respawn, repeated kills, outcomes, and legacy records passed")

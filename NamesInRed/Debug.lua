@@ -13,6 +13,7 @@ local diagnosticRegistration, diagnosticBuild
 local debugFactions = { alliance = "Alliance", horde = "Horde" }
 
 local function ClearDiagnostics()
+    if addon.ClearBattlegroundResearch then addon.ClearBattlegroundResearch() end
     if not db then
         NamesInRedDebugDB = nil
         return
@@ -132,7 +133,7 @@ local function Unit(unit)
     return data
 end
 
-local function Add(kind)
+local function NewRow(kind)
     local row = {
         kind = kind, status = {}, session = db.session,
         combatSequence = combatSequence > 0 and combatSequence or nil,
@@ -156,11 +157,19 @@ local function Add(kind)
     end
     Call(row, "inCombat", InCombatLockdown)
     Call(row, "zone", GetRealZoneText)
+    return row
+end
+
+local researchMilestone = { COMBAT_START = true, COMBAT_END = true, PVP_MATCH_COMPLETE = true,
+    PARTY_KILL = true, PLAYER_DEAD = true, RECAP = true, HONOR_CURRENCY_UPDATE = true }
+local function Add(kind)
+    local row = NewRow(kind)
     if #db.rows >= limit then
         table.remove(db.rows, 1)
         db.dropped = db.dropped + 1
     end
     db.rows[#db.rows + 1] = row
+    if addon.AppendBattlegroundResearch then addon.AppendBattlegroundResearch(row, researchMilestone[kind]) end
     return row
 end
 
@@ -402,13 +411,13 @@ local function SpellTargets(entry, sample, actor, category, evidence, counts, sc
     return retry
 end
 
-local function MeterSources(result, sources, readSource, evidence, category, sampleLimit, accept, probe, priority)
+local function MeterSources(result, sources, readSource, evidence, category, sampleLimit, accept, probe, priority, research)
     local counts, linkedActors = {}, {}
     result.sourceCount = #sources
     result.sources = {}
     if evidence then result.resolution = counts end
     local sourceScratch, targetScratch = { status = {} }, { status = {} }
-    local retry = false
+    local retry, secondaryReads = false, 0
     sampleLimit = sampleLimit or 12
     for index = 1, (evidence or priority) and #sources or math.min(#sources, sampleLimit) do
         local retain = index <= sampleLimit
@@ -425,6 +434,7 @@ local function MeterSources(result, sources, readSource, evidence, category, sam
         end
         if rowStatus == "readable" then
             local guid, creature = source.sourceGUID, source.sourceCreatureID
+            if research and retain then Capture(source, "amountPerSecond", sources[index].amountPerSecond) end
             local actor
             if evidence then
                 local why
@@ -434,7 +444,9 @@ local function MeterSources(result, sources, readSource, evidence, category, sam
             end
             local canSample = retain and ((source.isLocalPlayer and (guid or creature))
                 or (type(guid) == "string" and (guid:match("^Player%-") or guid:match("^Pet%-"))))
-            if actor or canSample then
+            local primary = preferred and (priority[guid] == 2 or source.isLocalPlayer == true)
+            if actor or (canSample and (not research or (preferred and (primary or secondaryReads < 6)))) then
+                if research and not primary then secondaryReads = secondaryReads + 1 end
                 local detail = readSource(source, guid, creature)
                 local spells = detail and detail.combatSpells
                 local hasSpells, why = AccessibleTable(spells)
@@ -450,6 +462,11 @@ local function MeterSources(result, sources, readSource, evidence, category, sam
                         local sample
                         if retain and spellIndex <= spellLimit then
                             sample = CopyRow(entry, spellFields)
+                            if research and readable then
+                                Capture(sample, "amountPerSecond", entry.amountPerSecond)
+                                Capture(sample, "isAvoidable", entry.isAvoidable)
+                                Capture(sample, "isDeadly", entry.isDeadly)
+                            end
                             source.spells[spellIndex] = sample
                         end
                         if readable then
@@ -469,6 +486,12 @@ local function MeterSources(result, sources, readSource, evidence, category, sam
                     if probe then addon.SampleCombatMeter(probe, category, actor, source, {}, nil, "spells-" .. reason) end
                     retry = retry or Retryable(reason)
                 end
+            elseif research and retain then
+                if preferred then
+                    source.status.detail = canSample and "probe-budget" or ("source-key-" .. source.status.sourceGUID)
+                else
+                    source.status.detail = "not-selected"
+                end
             end
         elseif evidence then
             Count(counts, "source-row-" .. rowStatus)
@@ -478,7 +501,7 @@ local function MeterSources(result, sources, readSource, evidence, category, sam
     return retry, linkedActors
 end
 
-local function BattlegroundMeter(categories, id, priority)
+local function BattlegroundMeter(categories, id, priority, research)
     local api, types = C_DamageMeter, Enum and Enum.DamageMeterType
     local selector = id or (Enum and Enum.DamageMeterSessionType and Enum.DamageMeterSessionType.Current)
     if not api or not types or selector == nil then return end
@@ -499,12 +522,222 @@ local function BattlegroundMeter(categories, id, priority)
                 if readable then
                     MeterSources(result, session.combatSources, function(source, guid, creature)
                         return ReadResult(source, "detail", readSource, selector, kind, guid, creature)
-                    end, nil, category, 0, nil, nil, priority)
+                    end, nil, category, research and 160 or 0, nil, nil, priority, research)
                 end
             end
         end
     end
     return snapshot
+end
+
+local researchCategories = { "DamageDone", "Dps", "HealingDone", "Hps", "Absorbs", "Interrupts", "Dispels",
+    "DamageTaken", "AvoidableDamageTaken", "Deaths", "EnemyDamageTaken" }
+local statFields = { "pvpStatID", "pvpStatValue", "orderIndex", "name", "tooltip", "iconName" }
+local statColumnFields = { "pvpStatID", "columnHeaderID", "orderIndex", "name", "tooltipTitle", "tooltip" }
+local researchFrame, researchRoster, researchRosterIndex, researchRosterMatch
+local researchRecaps, researchRecapMatch
+
+local function CopyResearchList(parent, key, list, fields, limit)
+    local readable, status = AccessibleTable(list)
+    parent.status[key] = readable and "readable" or status
+    if not readable then return end
+    parent[key .. "Count"], parent[key] = #list, {}
+    for index = 1, math.min(#list, limit) do parent[key][index] = CopyRow(list[index], fields) end
+end
+
+-- Only existing copied scalar values enter the comparison.
+local function EqualSnapshot(first, second)
+    if type(first) ~= type(second) then return false end
+    if type(first) ~= "table" then return first == second end
+    for key, value in pairs(first) do if not EqualSnapshot(value, second[key]) then return false end end
+    for key in pairs(second) do if first[key] == nil then return false end end
+    return true
+end
+
+local function ResearchScore(row, trace)
+    local pvp = C_PvP
+    Call(row, "scoreCount", GetNumBattlefieldScores)
+    local snapshot = { status = { scoreCount = row.status.scoreCount }, count = row.scoreCount, roster = {} }
+    local count = row.scoreCount
+    if type(count) == "number" and count >= 0 and count == math.floor(count) then
+        for index = 1, math.min(100, count) do
+            local score = { status = {} }
+            snapshot.roster[index] = score
+            local raw = ReadResult(score, "row", pvp and pvp.GetScoreInfo, index)
+            if raw then
+                for _, key in ipairs(scoreFields) do Capture(score, key, raw[key]) end
+                for _, key in ipairs(matchTotalFields) do Capture(score, key, raw[key]) end
+                CopyResearchList(score, "stats", raw.stats, statFields, 32)
+            end
+        end
+    end
+    local columns = ReadResult(snapshot, "columnsAPI", pvp and pvp.GetMatchPVPStatColumns)
+    if columns then CopyResearchList(snapshot, "columns", columns, statColumnFields, 32) end
+    if researchRosterMatch == trace and EqualSnapshot(snapshot, researchRoster) then
+        row.scoreSnapshotRef = researchRosterIndex
+    else
+        row.scoreSnapshot = snapshot
+        researchRosterMatch, researchRoster, researchRosterIndex = trace, snapshot, #trace.rows + 1
+    end
+end
+
+local function ResearchState(row)
+    local pvp = C_PvP
+    Call(row, "matchState", pvp and pvp.GetActiveMatchState)
+    Call(row, "matchWinner", pvp and pvp.GetActiveMatchWinner)
+    Call(row, "matchDuration", pvp and pvp.GetActiveMatchDuration)
+    Call(row, "matchBracket", pvp and pvp.GetActiveMatchBracket)
+    Call(row, "matchFactional", pvp and pvp.IsMatchFactional)
+    Call(row, "combatLogRestricted", C_CombatLog and C_CombatLog.IsCombatLogRestricted)
+    Capture(row, "legacyCombatLogReader", type(CombatLogGetCurrentEventInfo) == "function")
+    local wallet = ReadResult(row, "honorWallet", C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo, addon.characterHonorCurrencyID)
+    if wallet then Capture(row, "honor", wallet.quantity) end
+    Call(row, "lifetimeHK", GetPVPLifetimeStats)
+end
+
+local function ResearchDeathRecaps(parent, meter, trace, completed)
+    if researchRecapMatch ~= trace then researchRecaps, researchRecapMatch = {}, trace end
+    local deaths = meter and meter.Deaths
+    if not deaths or not deaths.sources then return end
+    local recaps = {}
+    parent.deathRecaps = recaps
+    for _, source in ipairs(deaths.sources) do
+        local id = source.deathRecapID
+        if type(id) == "number" and id > 0 and #recaps < 8 then
+            local key = tostring(completed) .. ":" .. id
+            if not researchRecaps[key] then
+                researchRecaps[key] = true
+                local recap = { id = id, sourceIndex = source.sourceIndex, status = {} }
+                local api = C_DeathRecap
+                Call(recap, "hasEvents", api and api.HasRecapEvents, id)
+                local events = ReadResult(recap, "eventsAPI", api and api.GetRecapEvents, id)
+                if events then CopyResearchList(recap, "events", events, recapFields, 32) end
+                recaps[#recaps + 1] = recap
+            end
+        end
+    end
+end
+
+local function ResearchSnapshot(phase, meter, archives, lifecycle)
+    local trace = addon.BattlegroundResearchCurrent and addon.BattlegroundResearchCurrent()
+    if not trace then return end
+    local row = NewRow("BG_RESEARCH_SNAPSHOT")
+    if row.instanceMapID ~= trace.map then
+        if not lifecycle then return end
+        row.observedInstanceMapID, row.instanceMapID = row.instanceMapID, trace.map
+        row.phase = phase
+        addon.AppendBattlegroundResearch(row, true)
+        return
+    end
+    row.phase = phase
+    Sample(row)
+    ResearchState(row)
+    ResearchScore(row, trace)
+    row.pet = Unit("pet")
+    local priority = {}
+    for guid in pairs(bgMatch and bgMatch.priority or {}) do priority[guid] = true end
+    if row.player.guid then priority[row.player.guid] = 2 end
+    if row.pet.guid then priority[row.pet.guid] = 2 end
+    if meter then
+        row.current = BattlegroundMeter(researchCategories, nil, priority, true)
+        row.status.current = row.current and "sampled" or "unavailable"
+        ResearchDeathRecaps(row, row.current, trace, trace.complete == true)
+    end
+    if meter or archives then
+        local api = C_DamageMeter
+        local sessions = ReadResult(row, "sessionCatalog", api and api.GetAvailableCombatSessions)
+        if sessions then CopyResearchList(row, "sessions", sessions, { "sessionID", "name", "durationSeconds" }, 80) end
+        if archives and not trace.archivesCaptured and row.sessions then
+            row.archives, trace.archivesCaptured = {}, true
+            local first = math.max(1, #row.sessions - 7)
+            row.omittedArchiveDetails = first - 1
+            for index = first, #row.sessions do
+                local id = row.sessions[index].sessionID
+                if type(id) == "number" then
+                    local function ReadArchive()
+                        if addon.BattlegroundResearchCurrent() ~= trace or addon.BattlegroundMapID() ~= row.instanceMapID then return end
+                        local entry = { id = id, uptime = GetTime(), meter = BattlegroundMeter(researchCategories, id, priority, true) }
+                        ResearchDeathRecaps(entry, entry.meter, trace, true)
+                        row.archives[#row.archives + 1] = entry
+                    end
+                    if C_Timer and C_Timer.After then C_Timer.After((index - first) * 0.2, ReadArchive) else ReadArchive() end
+                end
+            end
+        end
+    end
+    addon.AppendBattlegroundResearch(row, true)
+    return row
+end
+
+local function ResearchEventFrame()
+    if researchFrame then return researchFrame end
+    researchFrame = CreateFrame("Frame")
+    researchFrame:SetScript("OnEvent", function(_, event, ...)
+        local trace = addon.BattlegroundResearchCurrent()
+        if not trace then return end
+        trace.combatLogEvents = (trace.combatLogEvents or 0) + 1
+        -- Retail/Forever may reject registration or deliver only a callback.
+        -- Do not call legacy readers or alter Blizzard's combat log filters.
+        if trace.combatLogEvents > 8 then return end
+        local row = NewRow("BG_RESEARCH_COMBAT_LOG")
+        row.event = event
+        for index = 1, math.min(select("#", ...), 16) do Capture(row, "arg" .. index, select(index, ...)) end
+        addon.AppendBattlegroundResearch(row)
+    end)
+    return researchFrame
+end
+
+local function StartResearch(map, reload)
+    if not addon.EnterBattlegroundResearch or not db then return end
+    local trace = addon.EnterBattlegroundResearch(map, reload, db.session, GetServerTime())
+    if not trace then return end
+    local probe = ResearchEventFrame()
+    local ok, registered = pcall(probe.RegisterEvent, probe, "COMBAT_LOG_EVENT_UNFILTERED")
+    trace.combatLogRegistration = ok and registered ~= false and "registered" or ok and "unavailable" or "error"
+    local row = ResearchSnapshot(reload and "reload" or "entry", true, false)
+    if row then
+        row.registration = diagnosticRegistration
+        row.combatLogRegistration = trace.combatLogRegistration
+        row.build = diagnosticBuild
+        row.preview = addon.PreviewRevision()
+    end
+end
+
+local function EndResearch(reason, suspend)
+    if not addon.BattlegroundResearchCurrent then return end
+    if addon.BattlegroundResearchCurrent() then
+        ResearchSnapshot(reason, false, false, true)
+    end
+    if researchFrame then researchFrame:UnregisterEvent("COMBAT_LOG_EVENT_UNFILTERED") end
+    if suspend then addon.SuspendBattlegroundResearch() else addon.StopBattlegroundResearch(reason) end
+end
+
+local researchUnitAt, researchUnitTrace
+local function ResearchUnit(unit, reason)
+    local trace = addon.BattlegroundResearchCurrent and addon.BattlegroundResearchCurrent()
+    if not trace then return end
+    if researchUnitTrace ~= trace then researchUnitAt, researchUnitTrace = {}, trace end
+    local now = GetTime()
+    local force = reason == "target" or reason == "nameplate-added" or reason == "nameplate-removed" or reason == "combat-start"
+    if not force and researchUnitAt[unit] and now - researchUnitAt[unit] < 0.25 then return end
+    researchUnitAt[unit] = now
+    local row = NewRow("BG_RESEARCH_UNIT")
+    row.unit, row.reason, row.observed = unit, reason, Unit(unit)
+    local sample = row.observed
+    Call(sample, "dead", UnitIsDeadOrGhost, unit)
+    Call(sample, "ghost", UnitIsGhost, unit)
+    Call(sample, "feign", UnitIsFeignDeath, unit)
+    Call(sample, "combat", UnitAffectingCombat, unit)
+    Call(sample, "health", UnitHealth, unit)
+    Call(sample, "maxHealth", UnitHealthMax, unit)
+    Call(sample, "targetGUID", UnitGUID, unit .. "target")
+    Call(sample, "race", UnitRace, unit)
+    Call(sample, "sex", UnitSex, unit)
+    local parts = {}
+    for _, key in ipairs({ "guid", "name", "surname", "class", "opponent", "faction", "dead", "ghost", "feign", "combat", "targetGUID" }) do
+        parts[#parts + 1] = tostring(sample[key] == nil and sample.status[key] or sample[key])
+    end
+    addon.BattlegroundResearchSample(row, "unit:" .. unit .. ":" .. reason, table.concat(parts, "\000"), 0.25)
 end
 
 local function ScopedMeterUpdate(window, signals, ended)
@@ -738,6 +971,7 @@ end
 
 local function Observe(unit, reason)
     if type(unit) ~= "string" then return end
+    ResearchUnit(unit, reason)
     if not combat then
         if reason ~= "nameplate-removed" and reason ~= "pet" then ObserveEarly(unit) end
         return
@@ -894,6 +1128,7 @@ function handlers.PLAYER_REGEN_DISABLED()
         if world then addon.BindCombatDiagnostics(world, combat.primary) end
     end
     ObserveCurrent(row, "combat-start")
+    ResearchSnapshot("window-start", true, false)
 end
 
 local function CombatRestricted(row)
@@ -1038,6 +1273,7 @@ end
 function handlers.PLAYER_REGEN_ENABLED()
     if not combat then return end
     local row = Add("COMBAT_END")
+    ResearchSnapshot("window-end", false, false)
     Sample(row)
     if row.instanceType == "pvp" then row.pet = Unit("pet") end
     CopyGroup(row)
@@ -1183,6 +1419,7 @@ function handlers.PLAYER_REGEN_ENABLED()
             end
         end
         AttachReport()
+        ResearchSnapshot("window-settled", true, false)
         local predecessor = finished.superseded
         if predecessor and not finished.hadPartyKill and (not context or not context.record) and addon.ReconcileSupersededMeter then
             addon.ReconcileSupersededMeter(predecessor.window, predecessor.start, predecessor.finish,
@@ -1225,12 +1462,34 @@ if addon.CombatCastDiagnosticsEvents then
     function handlers.UNIT_COMBAT(unit, effect, flag, amount, school)
         local capture, token = DiagnosticUnit(unit)
         if capture then addon.ObserveCombatFeedback(capture, token, effect, flag, amount, school) end
+        if addon.BattlegroundResearchCurrent and addon.BattlegroundResearchCurrent() and IsTracked(Value(unit)) then
+            local row = NewRow("BG_RESEARCH_UNIT_COMBAT")
+            Capture(row, "unit", unit)
+            Capture(row, "effect", effect)
+            Capture(row, "flag", flag)
+            Capture(row, "amount", amount)
+            Capture(row, "school", school)
+            local key = "combat:" .. row.unit .. ":" .. tostring(row.effect)
+            local stamp = tostring(row.amount or row.status.amount) .. ":" .. tostring(row.flag) .. ":" .. tostring(row.school)
+            addon.BattlegroundResearchSample(row, key, stamp, 0.2)
+        end
     end
     for name in addon.CombatCastDiagnosticsEvents() do
         local event = name
         handlers[event] = function(unit, castGUID, spellID, interruptedBy)
             local capture, token = DiagnosticUnit(unit)
             if capture then addon.ObserveCombatCast(capture, event, token, castGUID, spellID, interruptedBy) end
+            token = Value(unit)
+            if addon.BattlegroundResearchCurrent and addon.BattlegroundResearchCurrent()
+                and (token == "player" or token == "pet" or IsTracked(token)) then
+                local row = NewRow("BG_RESEARCH_CAST")
+                row.event, row.unit = event, token
+                Capture(row, "castGUID", castGUID)
+                Capture(row, "spellID", spellID)
+                Capture(row, "interruptedBy", interruptedBy)
+                local stamp = tostring(row.castGUID or row.status.castGUID) .. ":" .. tostring(row.spellID or row.status.spellID)
+                addon.BattlegroundResearchSample(row, "cast:" .. token .. ":" .. event, stamp, 0.2)
+            end
         end
     end
 end
@@ -1299,7 +1558,19 @@ function handlers.GROUP_ROSTER_UPDATE()
     if #combat.groupChanges < 6 then combat.groupChanges[#combat.groupChanges + 1] = row end
 end
 
+local function ResearchMeterSignal(event, kind, id)
+    local trace = addon.BattlegroundResearchCurrent and addon.BattlegroundResearchCurrent()
+    if not trace then return end
+    local row = NewRow("BG_RESEARCH_METER_SIGNAL")
+    row.event = event
+    Capture(row, "meterType", kind)
+    Capture(row, "meterSessionID", id)
+    local key = event .. ":" .. tostring(row.meterType) .. ":" .. tostring(row.meterSessionID)
+    addon.BattlegroundResearchSample(row, key, tostring(row.uptime), 1)
+end
+
 function handlers.DAMAGE_METER_COMBAT_SESSION_UPDATED(meterType, sessionID)
+    ResearchMeterSignal("session-updated", meterType, sessionID)
     local window = combat or settling
     if window then window.meterUpdateCount = window.meterUpdateCount + 1 end
     local id, kind = Value(sessionID), Value(meterType)
@@ -1320,6 +1591,7 @@ function handlers.DAMAGE_METER_COMBAT_SESSION_UPDATED(meterType, sessionID)
 end
 
 function handlers.DAMAGE_METER_CURRENT_SESSION_UPDATED()
+    ResearchMeterSignal("current-updated")
     if passive and passive.session == 0 then
         addon.WorldMeterObservation(passive.window, "current-changed")
         passive = nil
@@ -1333,6 +1605,7 @@ function handlers.DAMAGE_METER_CURRENT_SESSION_UPDATED()
 end
 
 function handlers.DAMAGE_METER_RESET()
+    ResearchMeterSignal("reset")
     if passive then
         addon.WorldMeterObservation(passive.window, "reset")
         passive = nil
@@ -1366,6 +1639,7 @@ function handlers.ZONE_CHANGED_NEW_AREA()
     end
 end
 function handlers.PLAYER_LEAVING_WORLD()
+    EndResearch("before-leave", true)
     AreaChanged("PLAYER_LEAVING_WORLD")
     bgMatch, bgDuring = nil, nil
 end
@@ -1432,7 +1706,11 @@ function handlers.CHAT_MSG_COMBAT_HONOR_GAIN(message, sender, _, _, _, _, _, _, 
     Sample(row)
 end
 
-function handlers.PLAYER_ENTERING_WORLD()
+function handlers.PLAYER_ENTERING_WORLD(_, reloading)
+    if addon.BattlegroundResearchStatus and addon.BattlegroundResearchStatus() ~= "off"
+        and addon.BattlegroundResearchStatus() ~= "saved" then
+        StartResearch(addon.BattlegroundMapID(), Value(reloading) == true)
+    end
     local row = BattlegroundRoster("enter")
     if row and bgMatch and C_DamageMeter then bgMatch.archiveBaseline = SessionIDs(row, C_DamageMeter) end
 end
@@ -1444,6 +1722,7 @@ function handlers.PVP_MATCH_ACTIVE()
     if row and bgMatch and C_DamageMeter then
         bgMatch.archiveBaseline = bgMatch.archiveBaseline or SessionIDs(row, C_DamageMeter)
     end
+    ResearchSnapshot("active", true, false)
 end
 
 function handlers.UPDATE_BATTLEFIELD_SCORE()
@@ -1452,6 +1731,7 @@ function handlers.UPDATE_BATTLEFIELD_SCORE()
         local row = BattlegroundRoster("during")
         bgDuring = row and row.scoreCount and row.scoreCount > 0
         bgMatch.scoreRetryAt = GetTime() + 10
+        ResearchSnapshot("score-update", false, false)
     end
 end
 
@@ -1462,6 +1742,21 @@ function handlers.PVP_MATCH_COMPLETE(winner, duration)
     Capture(row, "winner", winner)
     Capture(row, "matchDuration", duration)
     bgMatch.complete = true
+    local trace = addon.BattlegroundResearchCurrent and addon.BattlegroundResearchCurrent()
+    if trace then
+        trace.complete = true
+        ResearchSnapshot("complete", true, false)
+        if C_Timer and C_Timer.After then
+            for _, delay in ipairs({ 2, 5 }) do
+                local seconds = delay
+                C_Timer.After(seconds, function()
+                    if addon.BattlegroundResearchCurrent() == trace then
+                        ResearchSnapshot("complete+" .. seconds, true, seconds == 5)
+                    end
+                end)
+            end
+        end
+    end
     local match, rows, journal = bgMatch, db.rows, addon.db
     local immediate = BattlegroundRoster("complete")
     row.finalScore = immediate and immediate.matchTotals
@@ -1494,6 +1789,18 @@ function handlers.PVP_MATCH_COMPLETE(winner, duration)
             addon.RestoreBattlegroundMeterWindows(journal, windows, scoreboards, archives, true)
         end
     end)
+end
+
+function handlers.PVP_MATCH_STATE_CHANGED()
+    ResearchSnapshot("match-state", false, false)
+end
+
+function handlers.PVP_MATCH_INACTIVE()
+    ResearchSnapshot("match-inactive", false, false)
+end
+
+function handlers.PLAYER_LOGOUT()
+    EndResearch("logout", true)
 end
 
 local function CurrentContactWindow()
@@ -1696,6 +2003,21 @@ frame:SetScript("OnEvent", function(self, event, ...)
     SlashCmdList.NAMESINREDDEBUG = function(message)
         local normalized = message:lower()
         local command, argument = normalized:match("^%s*(%S+)%s*(.-)%s*$")
+        if command == "bgresearch" and addon.BattlegroundResearchStatus then
+            if argument == "on" then
+                addon.ArmBattlegroundResearch()
+                if not addon.BattlegroundResearchCurrent() and addon.IsBattlegroundTrackingEnabled() then
+                    StartResearch(addon.BattlegroundMapID(), false)
+                end
+            elseif argument == "off" then
+                EndResearch("manual-stop", false)
+            elseif argument ~= "" and argument ~= "status" then
+                print(addon.title, "/nirdebug bgresearch on | off | status")
+                return
+            end
+            print(addon.title, L.debugBGResearch, addon.BattlegroundResearchStatus())
+            return
+        end
         if command == "overviewfaction" then
             if argument == "reset" or debugFactions[argument] then
                 addon.SetOverviewDebugValue(command, debugFactions[argument])

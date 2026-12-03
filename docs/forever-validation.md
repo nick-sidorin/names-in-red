@@ -2856,3 +2856,48 @@ an Alliance character with independent rank and progress overrides and
 reset on reload. Offline composites check alignment
 against the background pixels for both factions. Actual texture loading,
 mask rendering and font legibility remain live Forever checks.
+
+#### Opt-in complete match research in Camelot
+
+The research recorder observes the same Character POV scope as the regular
+journal. Captures are evidence for future work, with flag defense and
+joining already active local fights as test cases. The recorder supplies no
+inputs to battle outcome or reward attribution.
+
+| Source in the pinned Forever UI | Research capture |
+| --- | --- |
+| `PvpInfoDocumentation.lua`, `Blizzard_PVPMatch/PVPMatchTable.lua` and `PVPMatchUtil.lua` | Read `GetNumBattlefieldScores`, indexed `C_PvP.GetScoreInfo`, local `GetScoreInfoByPlayerGuid`, match state, bracket, winner and duration. Save both teams' readable identity and personal match totals. Pair `GetMatchPVPStatColumns` with `PVPScoreInfo.stats` by `pvpStatID`, preserving per-value restrictions. |
+| `DamageMeterDocumentation.lua`, `DamageMeterConstantsDocumentation.lua` and `Blizzard_DamageMeter/DamageMeterSourceWindow.lua` | Read the Current view and session catalogue at window boundaries and match milestones. Inspect all eleven Camelot categories, including DPS, HPS and avoidable damage. Read spell and target details from safely queryable local, pet and linked sources. Log session IDs and source positions. After completion, retry Current and inspect recent archive IDs with the archived APIs. |
+| `UnitDocumentation.lua` and the existing diagnostic event handlers | Keep readable target and nameplate identities, class, race, faction, health, dead/ghost/feign flags, target references and owner evidence. Store `UNIT_COMBAT` and spellcast samples with per-field statuses, and retain `PARTY_KILL` without fabricating endpoints. A secret `UNIT_COMBAT.amount` remains secret. |
+| `DeathRecapDocumentation.lua` | In addition to regular local death recaps, try `C_DeathRecap.GetRecapEvents(recapID)` with a readable native ID from the meter's Deaths category. Record results once per recap per active/completed phase, so the final scan can revisit an earlier restricted recap. |
+| `CombatLogDocumentation.lua` | Record `C_CombatLog.IsCombatLogRestricted` and the result of a protected registration probe for the documented callback event `COMBAT_LOG_EVENT_UNFILTERED`. Record up to eight callback payload samples if delivered. Observe availability of the legacy reader without calling it. |
+
+Normal copied rows preserve combat-window boundaries, recognized Honor
+chat and signed wallet updates, local HK counters, kills and death recaps.
+Research snapshots add phase and counter values, including the native local
+scoreboard counters and Honor wallet. The timestamps allow offline
+differencing. End snapshots still record why the journal's normal meter
+association was rejected. Postmatch snapshots at completion, +2 s, +5 s
+and before leaving allow direct comparisons with entry, activation and
+in-match evidence. The client can expose fewer fields than the generated
+documentation suggests. Check actual availability from a fresh live capture.
+
+A dedicated per-character SavedVariables table
+(`NamesInRedBattlegroundDebugDB`, in the same `NamesInRed.lua` file)
+stores one active and one previous sealed capture. The collector preserves
+milestones and the beginning of the match when the normal 1,000-row buffer
+rolls over. A 12,000-row budget applies to non-milestone samples. Suppression
+counts are recorded per event type. Repeated roster snapshots reference their
+first matching row; unit and event samples are deduplicated and throttled.
+The collector reads up to 100 scoreboard rows and reports the native count,
+retains up to 160 basic meter source rows per category plus prioritized
+sources regardless of their position, and prioritizes local/player pet
+detail plus up to six linked source reads per category. It preserves native
+spell and target counts even when detail samples are capped. After +5 s,
+it enumerates the available archive catalogue and staggers up to eight
+archive detail reads. `not-selected` and `probe-budget` indicate sampling
+decisions. API errors, unavailable APIs, absent values, secret values and
+restricted tables have distinct statuses. The ordinary BG setting continues
+to control normal recording.
+
+The intended procedure is in [the debug capture guide](debug-preview.md#full-battleground-research-capture).

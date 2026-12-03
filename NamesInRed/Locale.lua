@@ -92,6 +92,7 @@ local dictionaries = {
         debugSeedsAdded = "Sample rivals added: %d",
         debugSeedsRemoved = "Sample rivals removed: %d",
         debugStatus = "Diagnostics · Records: %d · Dropped: %d · Session: %d",
+        debugBGResearch = "Battleground diagnostics",
     },
     deDE = {
         overviewView = "Übersicht",
@@ -185,6 +186,7 @@ local dictionaries = {
         debugSeedsAdded = "Beispielgegner hinzugefügt: %d",
         debugSeedsRemoved = "Beispielgegner entfernt: %d",
         debugStatus = "Diagnose · Einträge: %d · Verworfen: %d · Sitzung: %d",
+        debugBGResearch = "Schlachtfelddiagnose",
     },
     esES = {
         overviewView = "Resumen",
@@ -278,6 +280,7 @@ local dictionaries = {
         debugSeedsAdded = "Adversarios de ejemplo añadidos: %d",
         debugSeedsRemoved = "Adversarios de ejemplo eliminados: %d",
         debugStatus = "Diagnóstico · Registros: %d · Descartados: %d · Sesión: %d",
+        debugBGResearch = "Diagnóstico de campo de batalla",
     },
     frFR = {
         overviewView = "Aperçu",
@@ -371,6 +374,7 @@ local dictionaries = {
         debugSeedsAdded = "Exemples d’adversaires ajoutés : %d",
         debugSeedsRemoved = "Exemples d’adversaires supprimés : %d",
         debugStatus = "Diagnostic · Entrées : %d · Écartées : %d · Session : %d",
+        debugBGResearch = "Diagnostic de champ de bataille",
     },
     itIT = {
         overviewView = "Panoramica",
@@ -464,6 +468,7 @@ local dictionaries = {
         debugSeedsAdded = "Avversari di esempio aggiunti: %d",
         debugSeedsRemoved = "Avversari di esempio rimossi: %d",
         debugStatus = "Diagnostica · Voci: %d · Scartate: %d · Sessione: %d",
+        debugBGResearch = "Diagnostica campo di battaglia",
     },
     koKR = {
         overviewView = "개요",
@@ -557,6 +562,7 @@ local dictionaries = {
         debugSeedsAdded = "추가한 예시 상대: %d",
         debugSeedsRemoved = "삭제한 예시 상대: %d",
         debugStatus = "진단 · 기록: %d · 제외: %d · 세션: %d",
+        debugBGResearch = "전장 진단",
     },
     ptBR = {
         overviewView = "Visão geral",
@@ -650,6 +656,7 @@ local dictionaries = {
         debugSeedsAdded = "Adversários de exemplo adicionados: %d",
         debugSeedsRemoved = "Adversários de exemplo removidos: %d",
         debugStatus = "Diagnóstico · Registros: %d · Descartados: %d · Sessão: %d",
+        debugBGResearch = "Diagnóstico de campo de batalha",
     },
     ruRU = {
         overviewView = "Обзор",
@@ -743,6 +750,7 @@ local dictionaries = {
         debugSeedsAdded = "Добавлено тестовых противников: %d",
         debugSeedsRemoved = "Удалено тестовых противников: %d",
         debugStatus = "Диагностика · Записей: %d · Отброшено: %d · Сессия: %d",
+        debugBGResearch = "Диагностика поля боя",
     },
     zhCN = {
         overviewView = "总览",
@@ -836,6 +844,7 @@ local dictionaries = {
         debugSeedsAdded = "已添加示例对手：%d",
         debugSeedsRemoved = "已移除示例对手：%d",
         debugStatus = "诊断 · 记录：%d · 已丢弃：%d · 会话：%d",
+        debugBGResearch = "战场诊断",
     },
     zhTW = {
         overviewView = "總覽",
@@ -929,6 +938,7 @@ local dictionaries = {
         debugSeedsAdded = "已新增範例對手：%d",
         debugSeedsRemoved = "已移除範例對手：%d",
         debugStatus = "診斷 · 紀錄：%d · 已捨棄：%d · 工作階段：%d",
+        debugBGResearch = "戰場診斷",
     },
 }
 

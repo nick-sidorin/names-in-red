@@ -154,3 +154,22 @@ Consider a native target portrait right-click menu section labeled **Names in Re
 ## Ally history
 
 Consider remembering allied players as well as opposing rivals, with separate lists and profiles. Possible ally-specific statistics: shared skirmishes, shared victories and shared defeats; distinct iconography. Do not copy enemy-rival honor/HK counters or personal adversarial score into ally profiles. Decide exact participation, win/loss semantics, identity, storage, navigation and artwork later. This is exploratory and deferred until the existing product is polished.
+
+## Battleground match archive
+
+A future Battlegrounds tab could keep one record per played match with the
+battleground name, date, duration and result. Show both teams and capture
+each participant's readable killing blows, Honorable Kills, deaths, damage,
+healing and Honor earned. Use the native objective stat columns for
+battleground-specific facts such as flag captures and objective defense.
+Link any separately proven local skirmishes to their containing match.
+Retain readability and coverage where the client restricts fields.
+
+The match archive would remain separate from Character POV outcomes.
+A flag defense by two allies against two attackers belongs to its own
+2 × 2 skirmish when confirmed. Joining a fight can add already engaged
+participants with a supported link. Separate clashes at different
+objectives can occur within the same match. A battleground-specific
+capture path can feed the common journal. Research for the tab does
+not commit to a reconstruction strategy for large battles in Alterac
+Valley. The tab itself is deferred.
