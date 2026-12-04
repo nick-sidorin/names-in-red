@@ -128,10 +128,17 @@ local prior = { rivals = {}, battlegroundMatchTotals = {
     duplicate = { time = 10, instanceMapID = 489, honorableKills = 84 },
     partial = { time = 20, instanceMapID = 529, zone = "Arathi Basin", deaths = 0 },
 } }
-addon.ImportBattlegroundArchive(prior, { rows = { finish } }, research)
-addon.ImportBattlegroundArchive(prior, { rows = { finish } }, research)
+local rolling = { rows = { finish,
+    { time = 11, kind = "BG_SCORE_ROSTER", phase = "complete-delayed", instanceMapID = 489, scoreCount = 2,
+        roster = { { faction = 0, guid = "Player-other", raceName = "Orc" } } },
+    { time = 30, kind = "BG_SCORE_ROSTER", phase = "complete", instanceMapID = 489, scoreCount = 1,
+        roster = { { faction = 0, guid = "Player-wrong-match" } } },
+} }
+addon.ImportBattlegroundArchive(prior, rolling, research)
+addon.ImportBattlegroundArchive(prior, rolling, research)
 local imported = addon.SortedBattlegroundMatches(prior.battlegroundArchive)
 assert(#imported == 2 and imported[2].hasScoreboard and #imported[2].players == 2)
+assert(imported[2].players[2].raceName == "Orc")
 local localRow = imported[2].players[1]
 assert(localRow.name == "Local-Realm" and localRow.deaths == 9 and localRow.honorableKills == 84
     and localRow.killingBlows == 21 and localRow.honorGained == 317 and localRow.objectives[56] == 0)

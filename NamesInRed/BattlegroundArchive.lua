@@ -198,6 +198,16 @@ local function ImportRow(db, row)
     return match
 end
 
+local function ImportScoreboard(match, snapshot, player, count)
+    CopyObjectives(match, snapshot.columns)
+    local guid, name = Text(player.guid), Text(player.name)
+    for _, score in ipairs(snapshot.roster or {}) do AddPlayer(match, score, guid, name, match.localTeam) end
+    if Number(count) and count > 0 then
+        match.hasScoreboard = true
+        match.expectedCount = math.max(match.expectedCount or 0, count)
+    end
+end
+
 local function ImportTrace(db, trace)
     if type(trace) ~= "table" or type(trace.rows) ~= "table" then return end
     local match, anchor
@@ -226,16 +236,7 @@ local function ImportTrace(db, trace)
             -- A completed snapshot may reference an identical earlier snapshot.
             local snapshot = row.scoreSnapshot or (ref and ref.scoreSnapshot)
             if snapshot then
-                local player = row.player or anchor.player or {}
-                local guid = Text(player.guid)
-                local name = Text(player.name)
-                CopyObjectives(match, snapshot.columns)
-                for _, score in ipairs(snapshot.roster or {}) do AddPlayer(match, score, guid, name, match.localTeam) end
-                local count = Number(snapshot.count)
-                if count and count > 0 then
-                    match.hasScoreboard = true
-                    match.expectedCount = math.max(match.expectedCount or 0, count)
-                end
+                ImportScoreboard(match, snapshot, row.player or anchor.player or {}, snapshot.count)
             end
             SetResult(match, row.matchWinner, row.matchDuration)
         end
@@ -244,7 +245,17 @@ end
 
 function addon.ImportBattlegroundArchive(db, diagnostics, research)
     if db.battlegroundArchiveImport == 1 then return end
-    for _, row in ipairs(diagnostics and diagnostics.rows or {}) do ImportRow(db, row) end
+    local lastCompletion, lastMatch
+    for _, row in ipairs(diagnostics and diagnostics.rows or {}) do
+        if row.kind == "PVP_MATCH_COMPLETE" then
+            lastCompletion, lastMatch = row, ImportRow(db, row)
+        elseif lastMatch and row.kind == "BG_SCORE_ROSTER" and row.instanceMapID == lastMatch.map
+            and row.session == lastCompletion.session and Number(row.time) and row.time >= lastMatch.finishedAt
+            and row.time <= lastMatch.finishedAt + 6
+            and (row.phase == "complete" or row.phase == "complete-delayed") then
+            ImportScoreboard(lastMatch, row, row.player or lastCompletion.player or {}, row.scoreCount)
+        end
+    end
     if research then
         ImportTrace(db, research.last)
         ImportTrace(db, research.active)

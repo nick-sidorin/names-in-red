@@ -2941,7 +2941,8 @@ diagnostic buffer. The archive is per character and separate from Honor,
 the native lifetime rank counters and the rival/skirmish index.
 
 Upgrade import uses the map and completion timestamp to join rolling
-completion rows, the research capture's completion snapshots (including
+completion rows and their nearby same-session final rosters, the research
+capture's completion snapshots (including
 snapshot references) and the old map-scoped local totals. A one-time marker
 prevents repeat imports. A full data reset clears the match archive and
 prevents the diagnostics import from restoring removed records. Completion
