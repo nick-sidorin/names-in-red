@@ -8,9 +8,9 @@ before acting. The authoritative target behavior is
 GitHub 2.0.1 is published. CurseForge availability and listing updates have
 separate verification status.
 
-## Current product checkpoint — 3 December 2026
+## Current product checkpoint — 4 December 2026
 
-Read [World PvP and Battlegrounds product direction](docs/battleground-product-direction.md) before continuing BG work. The owner favors separate world skirmishes, one record per BG match, a unified rival identity with separate world/BG statistics and Information / Skirmishes / Battlegrounds profile tabs. BG personal score focuses on reliably attributed direct finishing blows and deaths, not full skirmish reconstruction. The accepted illustrated Overview may evolve toward BG progression; exact layout and metrics remain open.
+Read [World PvP and Battlegrounds product direction](docs/battleground-product-direction.md) before continuing BG work. The owner favors separate world skirmishes, one record per BG match, a unified rival identity with separate world/BG statistics and Information / Skirmishes / Battlegrounds profile tabs. BG personal score focuses on reliably attributed direct finishing blows and deaths, not full skirmish reconstruction. PR #71 merged the existing illustrated PvP Rank page with native lifetime battleground totals and the Honor repair. The next preview adds the standalone completed-match archive with automatic native scoreboard capture, a diagnostic import and presentation-only demo matches. Opponent projections and individual frags remain out of scope.
 
 PR #69 is merged in main (`97427c6`); PR #71 is open at research preview `087a97b`, not accepted for merge or release. The 3 December live WSG capture verified full final scoreboard, nine named local-death recaps and an Honor repair, but outgoing victim attribution remains incomplete. The earlier broad reconstruction prompt was not sent. Next: safe diagnostic collection and offline personal-frag feasibility, then agree migration/settings/scoring before UI work. See the linked product checkpoint for detailed evidence and open decisions.
 

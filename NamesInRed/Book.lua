@@ -10,8 +10,8 @@ local sideTabs = {}
 local bookLayout = { contentWidth = 800, contentHeight = 600, leftInset = 5, rightInset = 7, bottomInset = 5,
     headerTop = 21, headerHeight = 44 }
 local overviewPage, rivalsPage, recentPage, recentList, recentEmpty
-local battlePage, battleList, selectedSkirmishID
-local overviewView, rivalsView, recentView, battleView = 1, 2, 3, 4
+local battlePage, battleList, selectedSkirmishID, battlegroundPage
+local overviewView, rivalsView, recentView, battlegroundView, battleView = 1, 2, 3, 4, 5
 local activeView, firstRivalsVisit = overviewView, true
 local recentLimit = 100
 local infoTab, historyTab = 1, 2
@@ -262,6 +262,7 @@ local function SetBookView(view)
     rivalsPage:SetShown(view == rivalsView)
     recentPage:SetShown(view == recentView)
     battlePage:SetShown(view == battleView)
+    battlegroundPage:SetShown(view == battlegroundView)
     if view ~= battleView then selectedSkirmishID = nil end
     local sideView = view == battleView and rivalsView or view
     for index, tab in ipairs(sideTabs) do tab:SetChecked(index == sideView) end
@@ -278,6 +279,10 @@ function addon.RefreshBook(resetSearch)
     end
     if activeView == overviewView then
         overviewPage:Refresh()
+        return
+    end
+    if activeView == battlegroundView then
+        battlegroundPage:Refresh()
         return
     end
     if activeView == battleView then
@@ -458,9 +463,26 @@ local function FullSkirmishList(pane, bind, initiallyExpanded)
     return list
 end
 
-local function CreateSideTabs()
-    local labels = { L.overviewView, L.rivalsView, L.historyTab }
-    for view, icon in ipairs(addon.overviewTabIcons) do
+local function CreateBattlegroundPage(leftInset, contentTop, contentWidth, contentHeight)
+    battlegroundPage = Pane(window, leftInset, -contentTop, contentWidth, contentHeight)
+    local matchListWidth = 144
+    local matchList = Pane(battlegroundPage, 0, 0, matchListWidth, contentHeight)
+    local matchDetail = Pane(battlegroundPage, matchListWidth + 4, 0, contentWidth - matchListWidth - 4, contentHeight)
+    ListBackground(matchList)
+    InsideTrim(matchList)
+    BattlefieldBackground(matchDetail, true)
+    function battlegroundPage:Refresh()
+        addon.CreateBattlegroundJournal(self, matchList, matchDetail)
+        self:Refresh()
+    end
+end
+
+local function CreateSideTabs(leftInset, contentTop, contentWidth, contentHeight)
+    CreateBattlegroundPage(leftInset, contentTop, contentWidth, contentHeight)
+    local labels = { L.overviewView, L.rivalsView, L.historyTab, L.battlegroundJournal }
+    local icons = { unpack(addon.overviewTabIcons) }
+    icons[4] = "Interface\Icons\Achievement_BG_winWSG"
+    for view, icon in ipairs(icons) do
         local tab = CreateFrame("Frame", nil, window, "LargeSideTabButtonTemplate")
         tab:EnableMouse(true)
         if view > 1 then
@@ -747,7 +769,7 @@ local function OpenBook()
             card:SetSkirmish(battle, selected, expanded, selectedSkirmishID)
         end, true)
 
-        CreateSideTabs()
+        CreateSideTabs(leftInset, contentTop, contentWidth, contentHeight)
         addon.CreateOverviewPage(overviewPage, functionalOverview, sideTabs[overviewView].Icon)
         SetBookView(activeView)
         window:HookScript("OnShow", function(self)
@@ -762,6 +784,13 @@ local function OpenBook()
     end
     window:Show()
     if activeView == overviewView then overviewPage:RefreshCharacter() else addon.RefreshBook() end
+end
+
+function addon.OpenBattlegroundJournal()
+    OpenBook()
+    if not window then return end
+    SetBookView(battlegroundView)
+    addon.RefreshBook()
 end
 
 SLASH_NAMESINREDOPEN1 = "/nir"

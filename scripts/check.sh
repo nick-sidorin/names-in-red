@@ -27,6 +27,7 @@ lua5.1 tests/intervention.lua
 lua5.1 tests/skirmish-boundaries.lua
 lua5.1 tests/issue-report.lua
 lua5.1 tests/battlegrounds.lua
+lua5.1 tests/battleground-archive.lua
 lua5.1 tests/gnomeregan-outcomes.lua
 lua5.1 tests/gnomeregan-world.lua
 lua5.1 tests/combat-diagnostics.lua

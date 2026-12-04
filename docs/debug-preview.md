@@ -168,6 +168,22 @@ Visible player nameplates show the nonzero counters in a centered row directly
 above the name. When the name is hidden, the row sits just above the visible
 health bar. Plates whose identity is restricted do not show counters.
 
+## Battlegrounds archive preview
+
+Run `/nirdebug bgdemo` to open the archive with three sample matches. Warsong
+Gulch exercises captures and returns. Alterac Valley exercises 80 rows and
+horizontal scrolling. Arathi Basin exercises an incomplete scoreboard.
+Click a heading twice to verify both directions, including objective columns.
+Use `/nirdebug bgdemo off` or `/reload` to return to the saved matches.
+Samples do not enter SavedVariables, rival profiles, Honor or PvP Rank.
+
+For a real capture, complete a battleground normally. The archive uses the
+first permitted scoreboard read and retries after one and four seconds.
+Remaining briefly on the results screen gives the archive time to read any
+late native fields. Open **Battlegrounds** with `/nir` after leaving and
+again after `/reload`. The research command below is optional and is useful
+when diagnosing restrictions or missing statistics.
+
 ## Full battleground research capture
 
 1. Install the research preview and keep **Capture Battleground Diagnostics**

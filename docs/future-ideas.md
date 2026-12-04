@@ -6,7 +6,7 @@ in the [PvP skirmish product specification](skirmish-product-spec.md), not here.
 
 ## Battleground direction (3 December 2026)
 
-The match archive and separate BG rival history have progressed beyond a generic future idea. See the [product direction checkpoint](battleground-product-direction.md) for the owner's preferred structure, live feasibility evidence and open questions. The exact design and implementation remain pending. The PvP Rank page already shows the native lifetime battleground totals for matches played and won. The match archive is a separate feature.
+The match archive and separate BG rival history have progressed beyond a generic future idea. See the [product direction checkpoint](battleground-product-direction.md) for the owner's preferred structure, live feasibility evidence and open questions. The first standalone completed-match archive is implemented in preview. An opponent’s match history and direct-frag score are pending. The PvP Rank page already shows the native lifetime battleground totals for matches played and won. Match records are independent of these totals.
 
 ## PvP progression
 

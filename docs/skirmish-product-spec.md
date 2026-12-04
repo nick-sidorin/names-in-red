@@ -5,7 +5,8 @@
 **3 December 2026 — product direction update:** See the [World PvP and
 Battlegrounds product direction](battleground-product-direction.md). Skirmish
 capture covers World PvP. Existing battleground history remains available and
-a separate match archive and battleground rival scores are deferred.
+the Battlegrounds tab stores completed matches separately. Battleground rival
+scores are deferred.
 
 ## 1. Product goal: Character POV
 
@@ -28,8 +29,8 @@ A skirmish is more than a collection of killing blows. Healers, supporters, pets
   tooltips and nameplates continue to recognize familiar rivals, subject to
   their display settings.
 - **Capture Battleground Diagnostics** controls battleground probes. New
-  battleground activity does not produce skirmish cards. Match archives and
-  battleground-specific rival scores belong to future iterations.
+  battleground activity goes to the separate match archive on native completion.
+  Battleground-specific rival scores belong to future iterations.
 - Arenas, PvE, friendly activity, nearby spectators and unrelated fights are
   outside the skirmish recorder's scope.
 
@@ -365,8 +366,8 @@ Use focused tests and preview acceptance for the actual fixes; avoid changing th
 
 - Use an 812 × 670 UI-unit journal window with the native header and report
   button. The 800 × 600 content pane begins beneath the report strip. Use
-  PvP Rank as the first of three existing-style external right-edge icon tabs
-  (PvP Rank / Opponents / Skirmishes, ruRU Ранг PvP / Противники / Стычки).
+  PvP Rank as the first of four existing-style external right-edge icon tabs
+  (PvP Rank / Opponents / Skirmishes / Battlegrounds).
   Use the Character window's faction-specific PvP icon for PvP Rank.
   Do not consume the interior with a sidebar, introduce top-level text tabs, or
   change existing rival/encounter deep links. On the first ordinary open show

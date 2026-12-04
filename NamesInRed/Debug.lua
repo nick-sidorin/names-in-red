@@ -1986,6 +1986,14 @@ frame:SetScript("OnEvent", function(self, event, ...)
             print(addon.title, L.debugBGResearch, addon.BattlegroundResearchStatus())
             return
         end
+        if command == "bgdemo" and addon.SetBattlegroundDemo then
+            if argument == "" or argument == "off" then
+                addon.SetBattlegroundDemo(argument ~= "off")
+            else
+                print(addon.title, "/nirdebug bgdemo | bgdemo off")
+            end
+            return
+        end
         if command == "overviewfaction" then
             if argument == "reset" or debugFactions[argument] then
                 addon.SetOverviewDebugValue(command, debugFactions[argument])

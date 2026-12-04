@@ -2907,3 +2907,51 @@ restricted tables have distinct statuses. The battleground diagnostics setting c
 history can still be browsed with the setting off.
 
 The intended procedure is in [the debug capture guide](debug-preview.md#full-battleground-research-capture).
+
+
+#### Battleground match archive
+
+The source reference is Forever 1.60.1 build 71091 at
+[Gethe/wow-ui-source c01a87b](https://github.com/Gethe/wow-ui-source/tree/c01a87b549bbc19e0f284c1616d18654c91297de/Interface/AddOns/Blizzard_PVPMatch).
+`Camelot/PVPMatchResults.lua` uses `PVP_MATCH_COMPLETE`,
+`C_PvP.GetActiveMatchWinner` and `GetBattlefieldArenaFaction`.
+`Camelot/PVPMatchScoreboard.lua` and `PVPMatchUtil.UpdateDataProvider` use
+the indexed scoreboard and native list frames. `PVPMatchTable.lua` binds
+that live API to its table builder and sends header clicks to
+`SortBattlefieldScoreData`. The Camelot override adds `honorGained`.
+Objective cells bind by `pvpStatID`, with definitions ordered by
+`orderIndex`. The archive builds its own data providers using
+`WowScrollBoxList`, `MinimalScrollBar`, the shared class texture, and the
+native race atlas resolved with the localized `C_CreatureInfo.GetRaceInfo`
+mapping. Its sorting and horizontal slider affect archive widgets only.
+The journal uses its existing pane trim, illustrations and right-side tabs.
+
+On native completion the recorder reads the current indexed table
+(`GetNumBattlefieldScores`, `C_PvP.GetScoreInfo(index)`), team sizes and
+`GetMatchPVPStatColumns`; the local GUID lookup can supplement a filtered
+or partial table. It refreshes immediately, after one and four seconds,
+before leaving when the map is still available, and after reload for the
+same saved result. The recorder never changes the native sort or filter.
+A filtered, protected or incomplete table may omit participants or fields.
+Team sizes, when readable, allow the UI to report incomplete coverage.
+The capture stores finite numbers and readable strings only. It never
+substitutes zero for missing data or uses a live combat value as a final
+total. Meaningful final snapshots and local totals can outlast the rolling
+diagnostic buffer. The archive is per character and separate from Honor,
+the native lifetime rank counters and the rival/skirmish index.
+
+Upgrade import uses the map and completion timestamp to join rolling
+completion rows, the research capture's completion snapshots (including
+snapshot references) and the old map-scoped local totals. A one-time marker
+prevents repeat imports. A full data reset clears the match archive and
+prevents the diagnostics import from restoring removed records. Completion
+and subsequent delayed reads update one record. Leaving early without a
+completion event does not create a completed-match entry.
+
+The available older private map-489 archive has an individual completion row
+with 6 killing blows, 36 honorable kills and 0 deaths. It lacks readable
+duration, result and a final team table. The synthetic full-trace regression
+covers the format previously observed on 3 December, including objective
+metadata, snapshot references, late readability, and deduplication. No
+private player rows are included in fixtures. Live capture timing and the
+rendering of localized columns still require a Forever smoke test.

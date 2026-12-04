@@ -185,6 +185,8 @@ function Ledger.Clear(db)
     db.honorQuestRecoveryChecked = true
     db.recoveredMeterWindows = nil
     db.battlegroundMatchTotals = nil
+    db.battlegroundArchive, db.battlegroundLastComplete = nil, nil
+    db.battlegroundArchiveImport = 1
     if addon.RestoreCombatDiagnostics then addon.RestoreCombatDiagnostics(db) end
     skirmishIndexes[db], legacyIndexes[db] = nil, nil
 end

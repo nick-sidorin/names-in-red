@@ -1270,9 +1270,10 @@ local function CheckBookLifecycle()
     slash("")
     local openedBook = book
     assert(book:IsShown() and opened == 1 and closed == 0)
-    assert(#sideTabs == 3 and sideTabs[1].checked and sideTabs[1].tooltipText == addon.L.overviewView)
+    assert(#sideTabs == 4 and sideTabs[1].checked and sideTabs[1].tooltipText == addon.L.overviewView)
     assert(sideTabs[1].Icon.texture == "Interface\\Icons\\Achievement_General")
     assert(sideTabs[2].tooltipText == addon.L.rivalsView and sideTabs[3].tooltipText == addon.L.historyTab)
+    assert(sideTabs[4].tooltipText == addon.L.battlegroundJournal and sideTabs[4].anchor[2] == sideTabs[3])
     assert(sideTabs[2].anchor[2] == sideTabs[1] and sideTabs[3].anchor[2] == sideTabs[2])
     assert(reveals == 0 and FindText(book, addon.L.overviewTotal).parent:IsVisible())
     local overview = FindText(book, addon.L.overviewTotal).parent.parent.parent
@@ -1771,6 +1772,55 @@ local function CheckBookLifecycle()
     sideTabs[2].scripts.OnClick(sideTabs[2], "LeftButton", true)
     assert(book:IsShown() and rivalList.selected == "manual:typed rival" and FindText(book, "Typed Rival"))
     assert(reveals == 2 and rivalList.entries[1].name == "Alpha Rival")
+
+    function GetServerTime() return 100000 end
+    assert(loadfile("NamesInRed/BattlegroundArchive.lua"))("NamesInRed", addon)
+    assert(loadfile("NamesInRed/BattlegroundJournal.lua"))("NamesInRed", addon)
+    local archiveScrolls = {}
+    function CreateScrollBoxListLinearView()
+        return {
+            SetElementExtent = function(self, extent) self.extent = extent end,
+            SetElementInitializer = function(self, template, bind) self.template, self.bind = template, bind end,
+        }
+    end
+    function ScrollUtil.InitScrollBoxListWithScrollBar(scroll, _, view)
+        archiveScrolls[view.extent] = scroll
+        scroll.rows = {}
+        function scroll:SetDataProvider(entries)
+            self.entries = entries
+            for index, entry in ipairs(entries) do
+                local row = self.rows[index] or MockRegion(self)
+                self.rows[index] = row
+                view.bind(row, entry)
+                row:Show()
+            end
+            for index = #entries + 1, #self.rows do self.rows[index]:Hide() end
+        end
+        function scroll:ForEachFrame(callback)
+            for index in ipairs(self.entries) do callback(self.rows[index]) end
+        end
+    end
+    sideTabs[4].scripts.OnClick(sideTabs[4], "LeftButton", true)
+    assert(sideTabs[4].checked and FindText(book, addon.L.noBattlegroundMatches))
+    addon.SetBattlegroundDemo(true)
+    assert(FindText(book, addon.L.battlegroundDemo) and not addon.db.battlegroundArchive)
+    local archive, scoreboard = archiveScrolls[43], archiveScrolls[24]
+    assert(#archive.entries == 3 and #scoreboard.entries == 20)
+    assert(scoreboard.entries[1].killingBlows == 20)
+    local sort = assert(FindText(book, SCORE_KILLING_BLOWS or addon.L.finishingBlows)).parent
+    assert(sort.arrow:GetText() == "▼")
+    sort.scripts.OnClick(sort)
+    assert(scoreboard.entries[1].killingBlows == 1 and sort.arrow:GetText() == "▲")
+    assert(FindText(book, addon.L.battlegroundDemoCaptures))
+    archive.rows[2].scripts.OnClick(archive.rows[2])
+    assert(#scoreboard.entries == 80 and sort.arrow:GetText() == "▼")
+    assert(FindText(book, addon.L.battlegroundDemoObjective:format(6))
+        and not FindText(book, addon.L.battlegroundDemoCaptures))
+    archive.rows[3].scripts.OnClick(archive.rows[3])
+    assert(#scoreboard.entries == 14 and not FindText(book, addon.L.battlegroundDemoObjective:format(6)))
+    addon.SetBattlegroundDemo(false)
+    assert(FindText(book, addon.L.noBattlegroundMatches) and not addon.db.battlegroundArchive)
+
 end
 CheckBookLifecycle()
 print("Journal opening, retained view state, profile, tooltip refresh, removal and reset checks passed")
