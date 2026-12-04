@@ -1298,11 +1298,11 @@ canonical meter summary. Each segment emits that summary once. Evicted rows and 
 Automated tests exercise the projection and EditBox actions. Native sizing,
 scrolling and clipboard selection still need a client smoke check.
 
-### Battleground combat windows
+### Historical battleground combat-window prototype
 
 Forever build 70959 exposes the instance type and map ID through
 [`GetInstanceInfo`](https://github.com/Gethe/wow-ui-source/blob/3d8abb1da73acd38e412e24fb3f99454a6392346/Interface/AddOns/Blizzard_APIDocumentationGenerated/InstanceDocumentation.lua#L103-L121).
-The recorder accepts an open-world context or an enabled instance whose
+The former skirmish recorder accepted an open-world context or an enabled instance whose
 `IsInInstance` type is `pvp`. It does not extend recording to arenas,
 dungeons or raids. The stored map ID identifies the battleground map, not
 the match, and Damage Meter session IDs identify data sources. Neither
@@ -2565,21 +2565,20 @@ unless the opponent dies again. The regression also checks separate
 records, a pending continuation and late revival with and without renewed
 hostility. Version 6 projections are recalculated on load.
 
-### Character PvP overview
+### PvP Rank
 
 The source reference is Forever 1.60.1 build 71091, the Camelot UI at
 [Gethe/wow-ui-source c01a87b](https://github.com/Gethe/wow-ui-source/tree/c01a87b549bbc19e0f284c1616d18654c91297de/Interface/AddOns).
-The first preview implements the layout and the data flow. Rank art, the
-broken-shield motif and other decoration are a separate pass after the owner
-checks proportions in the client.
+PvP Rank retains the approved illustrated layout for both factions.
 
 | Display | Source and limits |
 | --- | --- |
 | Current official rank | `Camelot/PVPRankFrame.lua` in `Blizzard_UIPanels_Game` reads `C_MajorFactions.GetMajorFactionProgressionInfo(2800)`. Use `renownLevel`, `renownReputationEarned` and `renownLevelThreshold`. The rank name follows Blizzard’s `Enum.PvPRanks.Rank_1` title key, faction, gender and `GetText`, or `PVP_RANK_0_NAME` at zero. The faction and numeric emblems use the same `UI-Character-Info-Honor-Icon-*` atlases when available. |
 | Max or unavailable progress | `MajorFactionsDocumentation.lua` identifies `maxLevel` separately from weekly caps. Equal current and positive max rank gets a filled bar and maximum-rank tooltip. Show exact current/required values only with readable valid inputs. The tooltip reports unavailable progress when inputs cannot be established. |
-| Lifetime HK | `PlayerScriptDocumentation.lua` declares `GetPVPLifetimeStats()` with lifetime HK first and lifetime maximum PvP rank second. Only the first return feeds the overview. The recorded journal HK total is the fallback. A readable native zero is valid. |
+| Lifetime HK | `PlayerScriptDocumentation.lua` declares `GetPVPLifetimeStats()` with lifetime HK first and lifetime maximum PvP rank second. Only the first return feeds PvP Rank. The recorded journal HK total is the fallback. A readable native zero is valid. |
 | Earned Honor | The generated lifetime API has no Honor field. `CurrencyInfoDocumentation.lua` exposes `quantity` and `totalEarned`. `Blizzard_FrameXMLUtil/CurrencyContainer.lua` uses the latter in a cap check and `Blizzard_FrameXML/PVPUITemplates.lua` uses it for capped currency progress. This does not establish character-lifetime earned Honor for Forever. `UnitHonor` / `UnitHonorMax` serve honor-level progress in the native PvP UI, and arena season data is separate. Use the separate cumulative recorded Honor total described below. |
-| Wins, losses and total | Derived from the complete character journal after migration. Each completed card contributes one outcome through `Ledger.JournalOutcome`. Standalone manual and legacy entries use their existing result semantics. Shared references and debug seed records contribute no additional count or reward. Draws and unknown results count toward the total. Win rate is wins divided by wins plus losses. |
+| Battleground matches and wins | Native Statistics IDs 839 (played) and 840 (won). These are character totals independent of when the journal was installed. Refresh on page open and `CRITERIA_UPDATE`. In the wins tooltip, divide wins by played when both are available, the denominator is positive and wins do not exceed played. |
+| Battleground losses | No verified lifetime counter. Display a dash pending evidence about draw, leave and queue semantics. |
 
 `Book.lua` shares its full-width `Pane`, native `common-insideframe` trim
 and `LargeSideTabButtonTemplate` navigation. The native rank frame has
@@ -2605,7 +2604,7 @@ is read directly, and per-battle rewards use the same `Ledger.SkirmishRewards`
 helper as `Ledger.JournalRewards`. An explicit rebuild or storage reload
 recreates the index from history without persisting new fields.
 
-#### Cumulative Honor in the Overview
+#### Cumulative Honor on PvP Rank
 
 The owner verified in live Forever that `GetPVPLifetimeStats()` returned
 `71, 0` and that `C_MajorFactions.GetMajorFactionProgressionInfo(2800)`
@@ -2623,8 +2622,11 @@ character-specific wallet ID and do not provide lifetime earned Honor.
   `Blizzard_CurrencyTransfer.lua` unpacks the source and reason but does not
   interpret them. The generated definitions do not map the event's numeric
   gain source to reward or refund categories. `CurrencyGainFlags` is a
-  separate enum. A raw positive delta, an initialization event, an ambiguous
-  source and the current wallet balance supply no independent award evidence.
+  separate enum. The 2 December live capture identifies source 3 for the
+  +30 quest exchange. Reason 18 occurs on this and observed positive PvP
+  deposits. Require a matching positive change in the wallet for a source-3
+  grant carrying reason 18. Unknown sources, mismatched deltas and other
+  destruction reasons are insufficient to establish a quest grant.
 - `Blizzard_CombatText/Shared/CombatText.lua` reads
   `C_CombatText.GetCurrentEventInfo()` synchronously for
   `COMBAT_TEXT_UPDATE`. A readable positive `HONOR_GAINED` amount is an
@@ -2633,7 +2635,7 @@ character-specific wallet ID and do not provide lifetime earned Honor.
   provide explicit evidence, with chat line ID deduplication.
 - `QUEST_TURNED_IN` and `C_QuestLog.GetQuestRewardCurrencies(questID)` provide
   the turn-in and its expected currency amounts. A nearby unused positive
-  1792 delta corroborates an exact reward, or a uniquely compatible partial
+  1792 quest-source delta corroborates an exact reward or a compatible partial
   reward when the observed balance reaches a readable cap. A quest preview
   alone does not establish a grant. A balance snapshot qualifies changes
   and supplies the one-time floor described below.
@@ -2643,7 +2645,8 @@ character-specific wallet ID and do not provide lifetime earned Honor.
   the correlation interval cannot always be resolved. Explicit combat award
   amounts come from the client signal. A capped quest uses the corroborated
   applied change and does not infer a lost overflow amount. A currency
-  change with no readable supporting reward remains uncounted.
+  change with an unverified source remains uncounted. A source-3 grant
+  with a corroborated wallet delta works when the quest reward table is unavailable.
 - After recovery, a missing recorded total is seeded from unique reward
   owners. Demo records and rival references to shared cards are excluded.
   Version 1 of the wallet migration also applies to the earlier preview
@@ -2658,15 +2661,96 @@ character-specific wallet ID and do not provide lifetime earned Honor.
   the migration complete. Global evidence remains separate from combat
   attribution and no routine refresh re-seeds the total.
 
-Live follow-up on this preview should compare an ordinary world PvP reward,
-a quest with Honor, and a battleground reward with skirmish tracking disabled.
-Check whether each delivers readable combat text, chat and currency fields,
-whether combat signals show credited or nominal points at the cap, and which
-payloads distinguish non-combat rewards from refunds. No additional reward
-source code values have been inferred from the source snapshot.
-The existing bounded local diagnostics retain the readable 1792 event fields
-and field statuses as `HONOR_CURRENCY_UPDATE` for that comparison, including
-when skirmish tracking is disabled.
+The 2 December archive records 343 before Warsong Gulch, 621 after the
+match, 651 after the +30 quest grant, and 666 after subsequent rewards.
+The installed add-on saved 636. On the first readable wallet after upgrade,
+recover a single matching missed quest delta only when the retained wallet
+chain is consistent and the current balance equals the recorded total plus
+that delta. This repair runs once and is disabled by a full reset.
+The old archive did not log `QUEST_TURNED_IN`, so it cannot establish that
+the event was delivered or that its reward data survived turn-in.
+`HONOR_QUEST_TURNED_IN` now records the quest ID, readable Honor amount and
+reward table status locally for the next live check. Currency and quest
+diagnostics remain available when skirmish tracking is disabled outside BG.
+
+#### Warsong Gulch with restricted combat identities
+
+This section records the earlier prototype and its offline findings. PR #71
+keeps its research captures and any already saved cards. The journal and reload
+no longer create or reconstruct battleground skirmishes or import match totals.
+
+The private 2 December archive contains 14 local combat ends for session 109
+on instance map 489. The baseline restores zero BG cards. Among the
+scoped meter reads with no existing card, window 11 has a readable local
+player source and one positive direct player hit in its DamageTaken detail
+(184 damage). The other windows lack equivalent data, are interrupted, or
+fail the update, duration or overlap checks. Record the observed attacker's
+display name and class on this card alone. A window-local ID keeps it
+unlinked to rival profiles. The resulting card has incomplete coverage,
+unknown outcome, no timed events and zero attributed rewards.
+
+| Window | Scope and relevant evidence | Decision on the original archive |
+| --- | --- | --- |
+| 1 | 7.3 s local, 11 s Current. Local outgoing source is available, player detail has no positive amount. | No scoped hit. |
+| 2 | 6.7 s local, 23 s Current overlaps window 1. One party kill has restricted endpoints. | No opening counters or victim. |
+| 3 | 11.0 s local, 37 s Current still overlaps previous combat. One restricted party kill. | No opening counters or victim. |
+| 4 | 10.2 s local, 39 s Current. No local source in the retained damage samples, one restricted party kill. | Cumulative data and no scoped hit. |
+| 5 | 43.0 s local. New archive is 1 s with no matched damage update or sources. Five restricted party kills. | Archive cannot be assigned to this fight. |
+| 6 | 14.7 s local, 15 s Current initially eligible. Outgoing target amounts are zero. Read was superseded. | No completed scoped positive detail. |
+| 7 | 127.0 s local, 143 s Current with a prior read pending. Seven restricted party kills. | No way to subtract the preceding damage or identify the victims. |
+| 8 | 45.3 s local, 61 s Current. Three positive named incoming detail rows, local source at slot 12. Six restricted party kills. | No opening snapshot to assign those hits to this window. |
+| 9 | 6.6 s local, 25 s Current. The local outgoing detail has no positive named player hit. | Duration and local evidence insufficient. |
+| 10 | 7.2 s local, 11 s Current. Retained damage rows do not include a verified local source. | No scoped hit. |
+| 11 | 15.5 s local, 17 s eligible Current. One readable named player did 184 damage to the local player. | Restore one Unknown card without a rival GUID or rewards. |
+| 12 | 46.8 s local. The new archive is 7 s and has no corresponding positive named local detail. Two restricted party kills. | The archive and victim identities remain unproven. |
+| 13 | 0.7 s local at match completion. The meter read was superseded with no source details. | No scoped hit. |
+| 14 | 6.6 s local after match completion. Current is 29 s and the journal has no eligible match context. | Outside active BG capture. |
+
+The old archive has no `C_PvP.GetScoreInfo(index)` roster or usable
+`PARTY_KILL` GUID pair for any of the six local killing blows. All 23 retained
+party notifications in these windows lack readable victims. The 36 HK,
+6 killing blows and 0 deaths belong to the match. The importer saves those
+confirmed values in a separate bounded match-total history without changing
+skirmish, rival, or Honor accounting.
+
+The pinned Camelot source documents `GetScoreInfo(index)` as
+`SecretInActivePvPMatch`. The row's name, team faction, race name, gender,
+class name and class token are marked NeverSecret. Its GUID and counters
+can still be restricted, and the addon checks the table before reading each
+field. `Blizzard_PVPMatch/PVPMatchUtil.lua` enumerates
+`1..GetNumBattlefieldScores()` and checks a row GUID after match completion.
+That native usage does not establish that the same GUID is readable by
+an addon. The new bounded local log records roster snapshots on entry,
+match activation, an in-match scoreboard update, completion and a two-second
+completion retry. One complete roster may enrich an already observed
+opponent through an exact, unique name and class match, an opposite team
+and a readable player GUID. It can also identify the victim of a timed
+`PARTY_KILL` whose readable attacker is the local player or their pet
+and whose readable victim GUID belongs to the other team in that match.
+The roster and scoreboard totals alone cannot add an opponent or a kill.
+
+The Damage Meter source GUID and name are conditional secrets. The addon
+retains the local player, current local pet, and already confirmed battle
+participants beyond the usual 12 diagnostic sources. The open-world sampler
+keeps its existing behavior. It records the opening Current values for
+outgoing, incoming and enemy damage and captures recent new archive IDs with
+category and selected source details after the match. The normal meter
+path still handles all available directions, healing, absorbs, interrupts
+and deaths when its evidence is readable. The new fallback uses a distinct
+eligible meter read or an increasing local per-target counter with a
+readable opening and closing snapshot, a matched update in the same scope,
+no source reset or regression, and increments bounded by the local source
+total. Incoming and outgoing damage establish engagement independently.
+EnemyDamageTaken remains useful to the existing linked path and for live
+diagnostics. Archived reads can supply missing details for an already
+selected archive ID where the exact window still owns the update. A later
+archive without a window association remains diagnostic.
+
+Live verification is still required for which rows and GUIDs actually
+become readable after completion, especially in the indexed roster and
+archive APIs. Private replay of the old session still restores only window
+11. Synthetic tests exercise cumulative deltas, source slots 14 and 15,
+restricted-to-readable scoreboard GUIDs, and deduplication of local kills.
 
 #### Native character Statistics catalog
 
@@ -2692,7 +2776,8 @@ readable counter with a promising label needs a live scope check.
 | Lifetime Honor earned | No verified lifetime total. The wallet fields and ranking progress have different semantics. A matching catalog entry, if present, still needs a controlled earn/spend check before it can replace the add-on total. |
 | World HK and battleground HK | `GetPVPLifetimeStats()` supplies lifetime HK overall, independent of the catalog. No split by activity is established from the frame source. |
 | Killing blows | `PvpInfoDocumentation.lua` exposes `killingBlows` in the current PvP scoreboard. The character-lifetime statistic ID and scope require catalog evidence. |
-| Battleground matches, wins and losses, including individual maps | Match state and scoreboard data describe the current match. Lifetime totals and map-specific categories or IDs require catalog evidence. |
+| Battleground matches and wins | Earlier live catalog inspection found statistic ID **839** (played) and **840** (won). PvP Rank reads them by ID through the category/index API, revalidating cached slots and rescanning when they move. |
+| Battleground losses and map-specific statistics | No verified lifetime loss or map-specific counter for this page. IDs 839 and 840 do not establish which played matches would count as losses. An ongoing match scoreboard describes that match only. |
 | Duel wins and losses | No verified catalog IDs, or evidence that a row includes both duel modes. |
 | Deaths to players and to the opposite faction | No verified catalog IDs or scope. These would be official death counters, independent of the add-on's encounter outcomes. |
 
@@ -2702,10 +2787,12 @@ category ID, parent, localized name, index, statistic ID, skip flag, raw
 quantity and readability statuses. It preserves zero and nonnumeric values
 as returned. A second command replaces that snapshot. To persist it, run
 `/reload` afterwards. The command does not touch the character ledger, ask
-the server for new statistics or subscribe to native refresh events. No
-catalog-derived number enters the Overview or affects Character POV.
+the server for new statistics or subscribe to native refresh events. PvP Rank
+reads the two known IDs separately. It displays numeric zero as zero, and
+a dash for skipped, secret, unavailable or nonnumeric quantities. These
+values do not affect Character POV.
 
-#### Faction Overview artwork layout
+#### Faction PvP Rank artwork layout
 
 Forever's `Blizzard_UIPanels_Game/Camelot/CharacterFrame.lua` selects
 `INV_SideTab_Honor_Alliance_c60` or `INV_SideTab_Honor_Horde_c60` in
@@ -2775,3 +2862,48 @@ an Alliance character with independent rank and progress overrides and
 reset on reload. Offline composites check alignment
 against the background pixels for both factions. Actual texture loading,
 mask rendering and font legibility remain live Forever checks.
+
+#### Opt-in complete match research in Camelot
+
+The research recorder observes the same Character POV scope as the regular
+journal. Captures are evidence for future work, with flag defense and
+joining already active local fights as test cases. The recorder supplies no
+inputs to battle outcome or reward attribution.
+
+| Source in the pinned Forever UI | Research capture |
+| --- | --- |
+| `PvpInfoDocumentation.lua`, `Blizzard_PVPMatch/PVPMatchTable.lua` and `PVPMatchUtil.lua` | Read `GetNumBattlefieldScores`, indexed `C_PvP.GetScoreInfo`, local `GetScoreInfoByPlayerGuid`, match state, bracket, winner and duration. Save both teams' readable identity and personal match totals. Pair `GetMatchPVPStatColumns` with `PVPScoreInfo.stats` by `pvpStatID`, preserving per-value restrictions. |
+| `DamageMeterDocumentation.lua`, `DamageMeterConstantsDocumentation.lua` and `Blizzard_DamageMeter/DamageMeterSourceWindow.lua` | Read the Current view and session catalogue at window boundaries and match milestones. Inspect all eleven Camelot categories, including DPS, HPS and avoidable damage. Read spell and target details from safely queryable local, pet and linked sources. Log session IDs and source positions. After completion, retry Current and inspect recent archive IDs with the archived APIs. |
+| `UnitDocumentation.lua` and the existing diagnostic event handlers | Keep readable target and nameplate identities, class, race, faction, health, dead/ghost/feign flags, target references and owner evidence. Store `UNIT_COMBAT` and spellcast samples with per-field statuses, and retain `PARTY_KILL` without fabricating endpoints. A secret `UNIT_COMBAT.amount` remains secret. |
+| `DeathRecapDocumentation.lua` | In addition to regular local death recaps, try `C_DeathRecap.GetRecapEvents(recapID)` with a readable native ID from the meter's Deaths category. Record results once per recap per active/completed phase, so the final scan can revisit an earlier restricted recap. |
+| `CombatLogDocumentation.lua` | Read `C_CombatLog.IsCombatLogRestricted` and observe the availability of the legacy reader without calling it. The preview has no combat-log callback registration or cleanup. |
+
+Normal copied rows preserve combat-window boundaries, recognized Honor
+chat and signed wallet updates, local HK counters, kills and death recaps.
+Research snapshots add phase and counter values, including the native local
+scoreboard counters and Honor wallet. The timestamps allow offline
+differencing. End snapshots still record why the journal's normal meter
+association was rejected. Postmatch snapshots at completion, +2 s, +5 s
+and before leaving allow direct comparisons with entry, activation and
+in-match evidence. The client can expose fewer fields than the generated
+documentation suggests. Check actual availability from a fresh live capture.
+
+A dedicated per-character SavedVariables table
+(`NamesInRedBattlegroundDebugDB`, in the same `NamesInRed.lua` file)
+stores one active and one previous sealed capture. The collector preserves
+milestones and the beginning of the match when the normal 1,000-row buffer
+rolls over. A 12,000-row budget applies to non-milestone samples. Suppression
+counts are recorded per event type. Repeated roster snapshots reference their
+first matching row; unit and event samples are deduplicated and throttled.
+The collector reads up to 100 scoreboard rows and reports the native count,
+retains up to 160 basic meter source rows per category plus prioritized
+sources regardless of their position, and prioritizes local/player pet
+detail plus up to six linked source reads per category. It preserves native
+spell and target counts even when detail samples are capped. After +5 s,
+it enumerates the available archive catalogue and staggers up to eight
+archive detail reads. `not-selected` and `probe-budget` indicate sampling
+decisions. API errors, unavailable APIs, absent values, secret values and
+restricted tables have distinct statuses. The battleground diagnostics setting controls these probes. Saved battleground
+history can still be browsed with the setting off.
+
+The intended procedure is in [the debug capture guide](debug-preview.md#full-battleground-research-capture).

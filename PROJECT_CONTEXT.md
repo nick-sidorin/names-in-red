@@ -142,6 +142,9 @@ The illustrated Overview shares layout and rank-progress masking for Alliance
 and Horde, with faction artwork and blue or red fill. Session-only rank and
 progress overrides are available for live review, with the functional view as
 fallback. See [Forever API and layout validation](docs/forever-validation.md#character-pvp-overview).
+The 2 December live archive confirms a quest Honor event with a non-nil
+destroy reason and one recoverable Warsong Gulch window with restricted
+enemy GUIDs. See [the private replay findings](docs/forever-validation.md#warsong-gulch-with-restricted-combat-identities).
 
 The 23 November side-outcome model attempted to infer which local side won
 the whole connected confrontation, with survivors/withdrawal/terminal samples.

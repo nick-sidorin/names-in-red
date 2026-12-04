@@ -24,6 +24,52 @@ local function Format(value)
     return BreakUpLargeNumbers and BreakUpLargeNumbers(value) or ("%.0f"):format(value)
 end
 
+local battlegroundStats = { [839] = "played", [840] = "wins" }
+local statisticSlots = {}
+
+local function ReadStatistic(category, index)
+    if type(GetStatistic) ~= "function" then return end
+    local ok, quantity, skip, id = pcall(GetStatistic, category, index)
+    if not ok or (issecretvalue and issecretvalue(skip)) or skip then return end
+    quantity = addon.Readable(quantity)
+    if type(quantity) == "string" then quantity = tonumber(quantity) end
+    return Count(id), Count(quantity)
+end
+
+local function ReadBattlegroundStats()
+    local values, missing = {}, {}
+    for id, field in pairs(battlegroundStats) do
+        local slot = statisticSlots[id]
+        local readID, value
+        if slot then readID, value = ReadStatistic(slot.category, slot.index) end
+        if readID == id then
+            values[field] = value
+        else
+            missing[id] = true
+        end
+    end
+    if not next(missing) then return values end
+    local categories = Read(GetStatisticsCategoryList)
+    if not Accessible(categories) then return values end
+    local visited = {}
+    for _, category in pairs(categories) do
+        category = Count(category)
+        if category and not visited[category] then
+            visited[category] = true
+            local count = Count(Read(GetCategoryNumAchievements, category)) or 0
+            for index = 1, count do
+                local id, value = ReadStatistic(category, index)
+                if missing[id] then
+                    statisticSlots[id] = { category = category, index = index }
+                    values[battlegroundStats[id]], missing[id] = value, nil
+                    if not next(missing) then return values end
+                end
+            end
+        end
+    end
+    return values
+end
+
 local function RankAppearance(rank, faction)
     local knownFaction = faction == "Alliance" or faction == "Horde"
     if rank == 0 then
@@ -164,7 +210,7 @@ local function FunctionalOverview(page, tips)
         losses = Metric(page, width * 5 / 6, 75, true, L.losses, addon.defeatStatIconPath, tips.losses),
         honor = Metric(page, width / 6, 366, false, L.overviewHonor, nil, tips.honor),
         hk = Metric(page, width / 2, 366, false, L.honorableKills, addon.honorableKillIconPath, tips.hk),
-        skirmishes = Metric(page, width * 5 / 6, 366, false, L.overviewTotal, journalIcon, tips.skirmishes),
+        played = Metric(page, width * 5 / 6, 366, false, L.overviewTotal, journalIcon, tips.played),
     }
 end
 
@@ -263,7 +309,7 @@ local function IllustratedOverview(page, tips)
     end
     local heading = StyledLabel(canvas, "GameFontNormalLarge")
     Position(heading, 724, 646, 560, 50)
-    heading:SetText(L.overviewSkirmishStats)
+    heading:SetText(L.overviewBattlegroundStats)
 
     return canvas, {
         badge = badge, badgeSize = 172 * scale, title = title, progress = progress,
@@ -279,7 +325,7 @@ local function IllustratedOverview(page, tips)
         honor = Plaque(346, 261, 222, 88, 43, true, L.overviewHonor, tips.honor),
         hk = Plaque(1105, 261, 222, 88, 43, true, L.honorableKills, tips.hk),
         wins = Plaque(286, 845, 360, 128, 48, false, L.wins, tips.wins),
-        skirmishes = Plaque(724, 845, 360, 128, 48, false, L.overviewTotal, tips.skirmishes),
+        played = Plaque(724, 845, 360, 128, 48, false, L.overviewTotal, tips.played),
         losses = Plaque(1163, 845, 360, 128, 48, false, L.losses, tips.losses),
     }
 end
@@ -313,7 +359,7 @@ end
 function addon.CreateOverviewPage(page, functionalPage, tabTexture)
     overviewPage = page
     tabTexture:SetTexture(factionTabIcons[mockFaction or Read(UnitFactionGroup, "player")] or tabIcon)
-    local data, totals = {}, {}
+    local data, matches = {}, {}
     local tips = {
         progress = function()
             if mockProgress ~= nil then return L.overviewTestProgress:format(mockProgress) end
@@ -322,30 +368,31 @@ function addon.CreateOverviewPage(page, functionalPage, tabTexture)
             return L.overviewUnavailable
         end,
         wins = function()
-            local decided = totals.totalWins + totals.totalLosses
-            return decided > 0 and L.overviewWinRate:format(100 * totals.totalWins / decided)
+            return matches.wins and matches.played and matches.played > 0 and matches.wins <= matches.played
+                and L.overviewWinRate:format(100 * matches.wins / matches.played)
                 or L.overviewWinRateUnavailable
         end,
-        losses = function() return L.lossesDescription end,
+        losses = function() return L.overviewLossesHint end,
         honor = function() return L.overviewRecordedHonor end,
         hk = function() return data.lifetimeHK ~= nil and L.overviewLifetimeHK or L.overviewJournalRewards end,
-        skirmishes = function() return L.overviewTotalHint end,
+        played = function() return L.overviewTotalHint end,
     }
     local functional = FunctionalOverview(functionalPage, tips)
     local illustratedPage, illustrated, artFaction, useArt
     local layout, honorTexture = functional
 
     function page:Refresh()
-        totals = addon.Ledger.Overview(addon.db)
-        layout.wins(totals.totalWins)
-        layout.losses(totals.totalLosses)
+        layout.wins(matches.wins)
+        -- The catalogue has no verified lifetime loss counter.
+        layout.losses(nil)
         layout.honor(addon.Ledger.RecordedHonor(addon.db), honorTexture)
-        layout.hk(data.lifetimeHK or totals.honorableKills)
-        layout.skirmishes(totals.totalSkirmishes)
+        layout.hk(data.lifetimeHK or addon.Ledger.Overview(addon.db).honorableKills)
+        layout.played(matches.played)
     end
 
     function page:RefreshCharacter()
         data = addon.ReadOverviewCharacter()
+        matches = ReadBattlegroundStats()
         local faction = mockFaction or data.faction
         if faction ~= artFaction then
             tabTexture:SetTexture(factionTabIcons[faction] or tabIcon)
@@ -364,13 +411,18 @@ function addon.CreateOverviewPage(page, functionalPage, tabTexture)
     end
 
     for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "UPDATE_FACTION", "MAJOR_FACTION_RENOWN_LEVEL_CHANGED",
-        "PLAYER_PVP_RANK_CHANGED", "PLAYER_PVP_KILLS_CHANGED", "PLAYER_REGEN_ENABLED" }) do
+        "PLAYER_PVP_RANK_CHANGED", "PLAYER_PVP_KILLS_CHANGED", "PLAYER_REGEN_ENABLED", "CRITERIA_UPDATE" }) do
         pcall(page.RegisterEvent, page, event)
     end
     page:SetScript("OnEvent", function(self, event, unit)
         unit = addon.Readable(unit)
         if self:IsVisible() and (event ~= "PLAYER_PVP_KILLS_CHANGED" or unit == nil or unit == "player") then
-            self:RefreshCharacter()
+            if event == "CRITERIA_UPDATE" then
+                matches = ReadBattlegroundStats()
+                self:Refresh()
+            else
+                self:RefreshCharacter()
+            end
         end
     end)
 end

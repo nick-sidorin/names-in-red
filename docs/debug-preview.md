@@ -121,15 +121,15 @@ Running the command again replaces the previous fixtures. Run
 `/nirdebug clear-seed` to remove them. Real and manual records stay in
 the journal and can appear alongside the demo data.
 
-## Overview faction, rank and progress
+## PvP Rank faction, rank and progress
 
 Use `/nirdebug overviewfaction horde` on any character to preview the
 Horde background, red fill and localized rank styling. Pass `alliance` to
 preview Alliance or `reset` to restore your character's faction. This
-preview applies only to Overview, survives normal updates and clears on
+preview applies only to PvP Rank, survives normal updates and clears on
 `/reload`.
 
-Open Overview with `/nir`. Use `/nirdebug rank 0` for the unranked emblem
+Open PvP Rank with `/nir`. Use `/nirdebug rank 0` for the unranked emblem
 and title, or pass any integer from 1 through 14 for the corresponding
 native emblem and localized title. Use `/nirdebug rankprogress 25` for a
 quarter-filled bar, or pass any integer from 0 through 100. Hover over the
@@ -167,3 +167,25 @@ also completes older half-name records. New manual entries require both names.
 Visible player nameplates show the nonzero counters in a centered row directly
 above the name. When the name is hidden, the row sits just above the visible
 health bar. Plates whose identity is restricted do not show counters.
+
+## Full battleground research capture
+
+1. Install the research preview and keep **Capture Battleground Diagnostics**
+   enabled. While outside a battleground, enter
+   `/nirdebug bgresearch on`. The chat shows `armed`.
+2. Enter and play one match. `/nirdebug bgresearch status` shows
+   `recording` once the add-on is collecting. The mode needs no manual
+   sampling during play.
+3. When the scoreboard appears, stay in the instance for at least eight
+   seconds. This allows both late probes and the staged archive reads to run.
+   Leave the battleground normally. The status should read `saved`.
+4. Use `/reload` or log out normally to write SavedVariables to disk.
+   Send this one file privately:
+   `_forever_/WTF/Account/<account>/<realm>/<character>/SavedVariables/NamesInRed.lua`.
+   It contains `NamesInRedBattlegroundDebugDB` alongside the ordinary
+   diagnostic buffer and journal.
+
+`/nirdebug bgresearch off` stops and saves an in-progress capture, or
+disarms a capture before entry. The mode preserves the latest archived
+capture while recording a new one. A reload inside the same battleground
+resumes the active capture and starts a new diagnostic session within it.

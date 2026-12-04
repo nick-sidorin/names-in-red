@@ -6,7 +6,7 @@ in the [PvP skirmish product specification](skirmish-product-spec.md), not here.
 
 ## Battleground direction (3 December 2026)
 
-The match archive and separate BG rival history have progressed beyond a generic future idea. See the [product direction checkpoint](battleground-product-direction.md) for the owner's preferred structure, live feasibility evidence and open questions. The exact design and implementation remain pending. The older Overview and skirmish-progression ideas below should be read in light of that checkpoint.
+The match archive and separate BG rival history have progressed beyond a generic future idea. See the [product direction checkpoint](battleground-product-direction.md) for the owner's preferred structure, live feasibility evidence and open questions. The exact design and implementation remain pending. The PvP Rank page already shows the native lifetime battleground totals for matches played and won. The match archive is a separate feature.
 
 ## PvP progression
 
@@ -41,7 +41,7 @@ several progress rewards for the same event without an explicit design decision.
 Unknown-outcome skirmishes must not be counted as wins.
 
 If progression eventually supports both open-world and battleground records,
-decide how the optional **Track Battleground Skirmishes** recording switch
+decide how the optional **Capture Battleground Diagnostics** switch
 affects the progression source data. Do not invent unrecorded BG rewards or
 retroactively change score semantics.
 
@@ -158,3 +158,22 @@ Consider a native target portrait right-click menu section labeled **Names in Re
 ## Ally history
 
 Consider remembering allied players as well as opposing rivals, with separate lists and profiles. Possible ally-specific statistics: shared skirmishes, shared victories and shared defeats; distinct iconography. Do not copy enemy-rival honor/HK counters or personal adversarial score into ally profiles. Decide exact participation, win/loss semantics, identity, storage, navigation and artwork later. This is exploratory and deferred until the existing product is polished.
+
+## Battleground match archive
+
+A future Battlegrounds tab could keep one record per played match with the
+battleground name, date, duration and result. Show both teams and capture
+each participant's readable killing blows, Honorable Kills, deaths, damage,
+healing and Honor earned. Use the native objective stat columns for
+battleground-specific facts such as flag captures and objective defense.
+Link any separately proven local skirmishes to their containing match.
+Retain readability and coverage where the client restricts fields.
+
+The match archive would remain separate from Character POV outcomes.
+A flag defense by two allies against two attackers belongs to its own
+2 × 2 skirmish when confirmed. Joining a fight can add already engaged
+participants with a supported link. Separate clashes at different
+objectives can occur within the same match. A battleground-specific
+capture path can feed the common journal. Research for the tab does
+not commit to a reconstruction strategy for large battles in Alterac
+Valley. The tab itself is deferred.

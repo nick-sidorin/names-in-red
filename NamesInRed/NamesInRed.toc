@@ -13,7 +13,7 @@
 ## Notes-zhTW: 記住你的對手，回顧開放世界和戰場中的交戰。
 ## Version: 2.0.1
 ## IconTexture: Interface\AddOns\NamesInRed\Art\CrossedSwords.tga
-## SavedVariablesPerCharacter: NamesInRedDB, NamesInRedDebugDB
+## SavedVariablesPerCharacter: NamesInRedDB, NamesInRedDebugDB, NamesInRedBattlegroundDebugDB
 
 Locale.lua
 Ledger.lua
@@ -40,5 +40,6 @@ Overview.lua
 Book.lua
 Nameplates.lua
 DebugSeeds.lua
+BattlegroundResearch.lua
 Debug.lua
 Settings.lua

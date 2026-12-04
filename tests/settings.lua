@@ -137,7 +137,7 @@ assert(rows[3].label == addon.L.trackBattlegrounds and rows[3].get())
 rows[3].set(false)
 assert(not rows[3].get())
 assert(rows[4].label == addon.L.resetData and rows[5].label == "Сообщить о проблеме")
-assert(rows[6].label == "Пересчитать статистику обзора")
+assert(rows[6].label == "Пересчитать статистику журнала")
 local buttonWidth = 200
 local element = { Button = {
     GetWidth = function() return buttonWidth end,

@@ -1453,8 +1453,7 @@ function handlers.PVP_MATCH_ACTIVE()
 end
 
 function handlers.PVP_MATCH_COMPLETE()
-    local window = open or tail
-    if not (window and window.place.origin == "battleground") and Origin() ~= "battleground" then return end
+    if not addon.BattlegroundMapID() or not addon.IsBattlegroundTrackingEnabled() then return end
     Leave("battleground-match-ended")
     addon.SetBattlegroundEnded(true)
     spiritHealerInRange = nil

@@ -49,9 +49,18 @@ The desired rival detail navigation is **Information / Skirmishes / Battleground
 - A readable identity and direct lethal relationship are required for named score credit. A known lethal hit with an unresolved victim is a valid match-level fact but not a named rival kill. Store each actual death once; repeated reads, overlapping snapshots and revival must not create duplicates. Confirmed facts must remain recoverable after reload.
 - Tooltip/nameplate behavior and how the two scores are presented outside the journal remain open; do not silently combine unlike metrics.
 
-## 5. Overview direction
+## 5. PvP Rank
 
-The owner favors evolving the accepted illustrated faction Overview toward battleground progression and achievements, since the rank, progress, Honor and HK already give it that visual context. A future iteration may show match wins/losses/played and map-specific statistics, with world skirmish statistics kept distinct. Preserve the accepted Alliance/Horde artwork, rank emblem, energy bar and existing data correctness until a new layout is explicitly designed. No specific replacement metrics, total scope (observed vs official lifetime vs seasonal), additional navigation placement, or redesign schedule is approved here. Global earned Honor and lifetime HK are not automatically BG-only metrics. Detailed all-mode statistics remain a possible later view.
+The illustrated PvP Rank tab retains the accepted Alliance and Horde artwork,
+native rank emblem, energy bar, earned Honor and Honorable Kills. Its lower
+panel shows lifetime character battleground statistics from Forever's native
+catalog. Statistic 840 supplies wins and 839 supplies matches played, including
+activity before installation. The page shows a dash for unavailable figures.
+There is no verified lifetime loss counter, and the two totals do not establish
+how draws, abandoned matches, or every queue type are counted. The wins
+tooltip shows wins divided by matches played whenever both are available,
+the denominator is positive and wins do not exceed matches played. Global
+earned Honor and lifetime HK keep their existing scope.
 
 ## 6. Verified feasibility and remaining research
 
@@ -77,9 +86,9 @@ If a named association cannot be established, retain the native match total and 
 ## 7. Next work and open decisions
 
 1. Keep PR #71 open for diagnostic/technical work; preserve the verified Honor repair. The prior broad BG-skirmish reconstruction handoff was not sent and should not be executed unchanged.
-2. Remove the unsupported combat-log registration experiment including its cleanup; investigate supported blocked/forbidden diagnostics. Improve full-match capture retention, prioritizing identities, life transitions, recaps and boundaries over noisy meter events. Verify permitted reads and client behavior.
+2. The unsupported combat-log registration experiment and its cleanup have been removed. Verify permitted reads and client behavior in future captures.
 3. Evaluate named frag attribution offline using the existing capture before requesting more live matches. Report established pairs, ambiguous/unattributable events and coverage separately. No forced assignment to hit a target count.
 4. Agree on exact player/pet score rules, default recording settings, legacy BG record handling, match identity/deduplication and migration before changing the product projections. Preserve world data and existing global Honor. Decide whether incomplete old BG cards are hidden, archived or migrated with provenance; no deletion by default.
-5. Design and implement match archive, separate rival views and Overview changes in deliberately scoped stages. Add acceptance/regression tests for repeat matches, repeated actual deaths, changed rosters, missing identities, reload, recording-off behavior, aggregate rebuilds and world scoring isolation.
+5. Design and implement the match archive and separate rival views in deliberately scoped stages. Add acceptance/regression tests for repeat matches, repeated actual deaths, changed rosters, missing identities, reload, recording-off behavior, aggregate rebuilds and world scoring isolation.
 
-The current scope is documentation and research direction. No runtime change, merge of the active implementation PR, or release is implied by this checkpoint.
+PR #71 implements PvP Rank and pauses active battleground skirmish capture. Existing cards remain accessible. The archive, rival projections and individual frag attribution are deferred.
