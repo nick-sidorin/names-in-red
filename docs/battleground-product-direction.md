@@ -28,13 +28,20 @@ player metadata and native counters. The first archive does not create records
 for exits without a completion signal or infer earlier participation from an
 absent final row.
 
-The main Battlegrounds tab has a newest-first match list and a shared
-Alliance/Horde scoreboard. Small race and class icons precede the full name.
-Faction colors identify rows and the local character has a subtle highlight.
-Show killing blows, deaths, honorable kills, damage, healing, Honor and native
-objective columns. Missing values use a dash. Headers sort both directions,
-with descending killing blows at first selection. Support a roster of 80 and
-horizontal scrolling for additional columns.
+The Battlegrounds tab uses the full journal width for compact,
+newest-first match cards. A card shows the battleground name, local date and
+time, duration, and the result for the character's team. Share the Skirmishes
+border, divider, outcome art and scrolling behavior. Show the six personal
+combat and reward totals as icon counters with tooltips. Use the single known
+local row and keep unavailable values distinct from zero. The card wraps
+additional objective counters into as many rows as the map requires.
+
+The card's results action opens a separate wide window. Both factions share a
+scrolling scoreboard with small race and class icons before each name. Headers
+sort both directions, starting at descending killing blows for a newly opened
+match. Keep long headers wrapped, expose the full label on hover, and use a
+native sort arrow. Escape and the close button leave the journal's scroll
+position intact. The saved table has its own sorting and scroll state.
 
 Import confirmed completion evidence from existing diagnostics on upgrade.
 Deduplicate rolling and full-match diagnostics by the map and completion time.

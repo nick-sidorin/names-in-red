@@ -5,8 +5,11 @@
 **3 December 2026 — product direction update:** See the [World PvP and
 Battlegrounds product direction](battleground-product-direction.md). Skirmish
 capture covers World PvP. Existing battleground history remains available and
-the Battlegrounds tab stores completed matches separately. Battleground rival
-scores are deferred.
+the Battlegrounds tab stores completed matches separately. Its full-width
+cards show the local character’s result, combat counters and map objectives.
+The card action opens a separate sortable scoreboard. See the [archive
+contract](battleground-product-direction.md#3-battlegrounds-journal).
+Battleground rival scores are deferred.
 
 ## 1. Product goal: Character POV
 

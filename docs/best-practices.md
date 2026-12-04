@@ -92,6 +92,11 @@ autocomplete gives Enter and Escape to the suggestion list first, then acts
 on the dialog if the list did not consume the key. See the
 [window lifecycle checks](forever-validation.md#window-ordering-sounds-and-minimap-hint).
 
+For sort indicators in native font tables, use the client's arrow texture
+and reverse its coordinates for the other direction. Keep full localized
+column names available on hover. Use spacing or a native divider where a
+decorative separator glyph is absent from the chosen game font.
+
 Keep report selection independent of viewport height. When resizing an
 anchored `InputScrollFrameTemplate`, check the multiline EditBox width as
 well, and exercise selection on every report part. Keep long paths and

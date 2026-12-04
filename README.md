@@ -38,11 +38,12 @@ The map pin places a waypoint when the saved location supports one. Known
 rivals with a personal score show its icons and numbers in the standard unit
 tooltip.
 
-**Battlegrounds** records completed matches automatically. Select a match
-in the left list to inspect both teams, their combat and Honor totals,
-and map objectives. Click a heading to sort. Use the horizontal slider when
-a map has more columns than fit. A dash means the client did not supply a
-readable value. An older match may have only a partial scoreboard.
+**Battlegrounds** records completed matches automatically. Each journal card
+shows the outcome, your combat totals and your objectives. Open **Match
+results** on a card to inspect both teams. Click a heading to sort, and use the
+horizontal slider when some objective columns extend beyond the window.
+A dash marks an unavailable value. Older captures may have an incomplete
+scoreboard.
 
 The interface follows the language selected in World of Warcraft. It supports
 English, German, Spanish, French, Italian, Korean, Brazilian Portuguese,
@@ -73,7 +74,7 @@ Enter these commands in the in-game chat box.
 | `/nirdebug` | Prints the number of retained and dropped diagnostic records and the session number. |
 | `/nirdebug sample` | Adds a diagnostic snapshot of the current target, mouseover, honorable kill totals and available PvP scoreboard data. |
 | `/nirdebug bgresearch on` | Arms one full-match research capture. Use `status` to check and `off` to stop. |
-| `/nirdebug bgdemo` | Opens three sample battleground matches. Use `/nirdebug bgdemo off` to return to the real archive. Samples clear on reload. |
+| `/nirdebug bgdemo` | Opens six sample battleground cards. Use `/nirdebug bgdemo off` to return to the real archive. Samples clear on reload. |
 | `/nirdebug stats` | Captures the native character Statistics catalog to the local diagnostic history for research. |
 | `/nirdebug rank 0–14` | Previews the chosen PvP rank emblem and title in PvP Rank for this session. Use `/nirdebug rank reset` to restore the current rank. |
 | `/nirdebug rankprogress 0–100` | Previews the chosen progress percentage in PvP Rank for this session. Use `/nirdebug rankprogress reset` to restore the current progress. |

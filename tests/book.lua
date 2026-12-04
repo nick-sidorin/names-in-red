@@ -1776,7 +1776,36 @@ local function CheckBookLifecycle()
     function GetServerTime() return 100000 end
     assert(loadfile("NamesInRed/BattlegroundArchive.lua"))("NamesInRed", addon)
     assert(loadfile("NamesInRed/BattlegroundJournal.lua"))("NamesInRed", addon)
-    local archiveScrolls = {}
+    local archiveScrolls, results
+    archiveScrolls = {}
+    local newFrame = CreateFrame
+    local callbacks = {}
+    C_Timer = { After = function(_, callback) callbacks[#callbacks + 1] = callback end }
+    UIParent:SetWidth(1320)
+    local function CloseEscape()
+        for _, name in ipairs(UISpecialFrames) do
+            if name == results:GetName() and results:IsShown() then results:Hide() end
+            if name == book:GetName() and book:IsShown() then book:Hide() end
+        end
+        for _, callback in ipairs(callbacks) do callback() end
+        callbacks = {}
+    end
+    function CreateFrame(kind, name, parent, template)
+        local frame = newFrame(kind, name, parent, template)
+        if name == "NamesInRedBattlegroundResults" then
+            results = frame
+            function frame:GetPortrait() return self.portrait end
+            frame.portrait, frame.PortraitContainer = MockRegion(frame), MockRegion(frame)
+            frame.Bg, frame.TopTileStreaks = MockRegion(frame), MockRegion(frame)
+            function frame:SetShown(shown)
+                if self.shown == shown then return end
+                self.shown = shown
+                local handler = self.scripts[shown and "OnShow" or "OnHide"]
+                if handler then handler(self) end
+            end
+        end
+        return frame
+    end
     function CreateScrollBoxListLinearView()
         return {
             SetElementExtent = function(self, extent) self.extent = extent end,
@@ -1803,23 +1832,65 @@ local function CheckBookLifecycle()
     sideTabs[4].scripts.OnClick(sideTabs[4], "LeftButton", true)
     assert(sideTabs[4].checked and FindText(book, addon.L.noBattlegroundMatches))
     addon.SetBattlegroundDemo(true)
-    assert(FindText(book, addon.L.battlegroundDemo) and not addon.db.battlegroundArchive)
-    local archive, scoreboard = archiveScrolls[43], archiveScrolls[24]
-    assert(#archive.entries == 3 and #scoreboard.entries == 20)
+    assert(FindText(book, addon.L.battlegroundDemo) and not addon.db.battlegroundArchive and not results)
+    local list = scrollFrames[#scrollFrames]
+    local first = assert(FindText(book, addon.L.battlegroundDemoWarsong)).parent
+    local second = assert(FindText(book, addon.L.battlegroundDemoAlterac)).parent
+    local third = assert(FindText(book, addon.L.battlegroundDemoArathi)).parent
+    assert(first.match.finishedAt > second.match.finishedAt and second.match.finishedAt > third.match.finishedAt)
+    assert(first:GetWidth() > 700 and first:GetHeight() < second:GetHeight())
+    assert(FindText(first, addon.L.winTooltip) and FindText(second, addon.L.lossTooltip))
+    assert(FindText(third, addon.L.drawOutcome) and FindText(book, addon.L.shortUnknownOutcome))
+    assert(FindText(first, addon.L.battlegroundDemoCaptures)
+        and FindText(first, addon.L.battlegroundDemoReturns))
+    assert(FindText(third, addon.L.battlegroundDemoAssaulted)
+        and FindText(third, addon.L.battlegroundDemoDefended))
+    assert(FindText(second, addon.L.battlegroundDemoObjective:format(10)))
+    assert(FindText(first, "-") and FindText(first, "0"))
+    assert(not FindText(first, "Demo10-Preview"))
+    SCORE_KILLING_BLOWS = "Außergewöhnlich lange lokalisierte Beschriftung für Todesstöße"
+    local action = assert(FindRegion(first, "template", "CommonSquareIconButtonTemplate"))
+    list:SetVerticalScroll(70)
+    action.scripts.OnClick(action)
+    local scoreboard = archiveScrolls[24]
+    assert(results:IsShown() and results:GetWidth() > book:GetWidth() and #scoreboard.entries == 20)
     assert(scoreboard.entries[1].killingBlows == 20)
-    local sort = assert(FindText(book, SCORE_KILLING_BLOWS or addon.L.finishingBlows)).parent
-    assert(sort.arrow:GetText() == "▼")
+    local sort = assert(FindText(results, SCORE_KILLING_BLOWS)).parent
+    assert(sort.label.maxLines == 3 and sort.label.wordWrap and sort:GetWidth() >= 72)
+    sort.scripts.OnEnter(sort)
+    assert(GameTooltip.title == SCORE_KILLING_BLOWS)
+    sort.scripts.OnLeave(sort)
+    assert(sort.arrow.texture == "Interface\Buttons\UI-SortArrow" and sort.arrow.texcoords[3] == 0)
     sort.scripts.OnClick(sort)
-    assert(scoreboard.entries[1].killingBlows == 1 and sort.arrow:GetText() == "▲")
-    assert(FindText(book, addon.L.battlegroundDemoCaptures))
-    archive.rows[2].scripts.OnClick(archive.rows[2])
-    assert(#scoreboard.entries == 80 and sort.arrow:GetText() == "▼")
-    assert(FindText(book, addon.L.battlegroundDemoObjective:format(6))
-        and not FindText(book, addon.L.battlegroundDemoCaptures))
-    archive.rows[3].scripts.OnClick(archive.rows[3])
-    assert(#scoreboard.entries == 14 and not FindText(book, addon.L.battlegroundDemoObjective:format(6)))
+    assert(scoreboard.entries[1].killingBlows == 1 and sort.arrow.texcoords[3] == 1)
+    local flag = assert(FindText(results, addon.L.battlegroundDemoCaptures)).parent
+    flag.scripts.OnClick(flag)
+    assert(scoreboard.entries[1].objectives[1] == 1 and flag.arrow.shown)
+    CloseEscape()
+    assert(not results:IsShown() and book:IsShown() and list:GetVerticalScroll() == 70)
+    local secondAction = assert(FindRegion(second, "template", "CommonSquareIconButtonTemplate"))
+    secondAction.scripts.OnClick(secondAction)
+    assert(#scoreboard.entries == 80 and sort.arrow.texcoords[3] == 0)
+    assert(FindText(results, addon.L.battlegroundDemoObjective:format(10))
+        and not FindText(results, addon.L.battlegroundDemoCaptures))
+    results.onCloseCallback()
+    assert(not results:IsShown() and list:GetVerticalScroll() == 70)
+    secondAction.scripts.OnClick(secondAction)
     addon.SetBattlegroundDemo(false)
+    assert(not results:IsShown())
     assert(FindText(book, addon.L.noBattlegroundMatches) and not addon.db.battlegroundArchive)
+
+    local unresolved = {
+        id = "unresolved", name = "Unresolved local character", finishedAt = 99999,
+        objectives = { [91] = { id = 91, name = "Verified objective metadata", iconName = "worldquest-icon-flag" } },
+        players = { { name = "Enemy-Realm", faction = 0, killingBlows = 99, objectives = { [91] = 4 } } },
+    }
+    addon.db.battlegroundArchive = { unresolved = unresolved }
+    addon.RefreshBattlegroundArchive()
+    local partial = assert(FindText(book, unresolved.name)).parent
+    assert(FindText(partial, "-") and not FindText(partial, "99"))
+    assert(FindText(partial, "Verified objective metadata")
+        and FindRegion(partial, "atlas", "worldquest-icon-flag"))
 
 end
 CheckBookLifecycle()

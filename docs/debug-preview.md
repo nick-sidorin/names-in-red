@@ -170,12 +170,16 @@ health bar. Plates whose identity is restricted do not show counters.
 
 ## Battlegrounds archive preview
 
-Run `/nirdebug bgdemo` to open the archive with three sample matches. Warsong
-Gulch exercises captures and returns. Alterac Valley exercises 80 rows and
-horizontal scrolling. Arathi Basin exercises an incomplete scoreboard.
-Click a heading twice to verify both directions, including objective columns.
-Use `/nirdebug bgdemo off` or `/reload` to return to the saved matches.
-Samples do not enter SavedVariables, rival profiles, Honor or PvP Rank.
+Run `/nirdebug bgdemo` to open six sample cards. Scroll the journal
+to see wins, a defeat, a draw and an unknown result. Warsong Gulch has flag
+captures and returns. Arathi Basin has bases assaulted and defended, and one
+of its scoreboards is incomplete. Alterac Valley has 80 players and ten
+objective columns. Hover the personal counters for their native labels.
+Open a sample's results, sort by a regular stat and an objective, and scroll
+both axes. Close with the window button and Escape. The journal keeps its
+scroll position. Use `/nirdebug bgdemo off` or `/reload` to return to the
+saved matches. Samples do not enter SavedVariables, rival profiles, Honor
+or PvP Rank.
 
 For a real capture, complete a battleground normally. The archive uses the
 first permitted scoreboard read and retries after one and four seconds.

@@ -2925,6 +2925,29 @@ Objective cells bind by `pvpStatID`, with definitions ordered by
 native race atlas resolved with the localized `C_CreatureInfo.GetRaceInfo`
 mapping. Its sorting and horizontal slider affect archive widgets only.
 The journal uses its existing pane trim, illustrations and right-side tabs.
+Match cards share the Skirmishes scrolling list, spacing, border, divider,
+information action and four outcome markers. The card reads only the unique
+saved player row marked `isSelf`. Missing values use a font-safe dash.
+Counters are grouped and objective counters wrap, including maps with more
+than six objective columns.
+
+`MatchPVPStatColumn` provides `pvpStatID`, localized `name`, tooltip
+metadata and `orderIndex`. `PVPStatInfo` pairs that ID with a value and
+may supply an `iconName`. `PVPCellStatMixin:Populate` in
+`PVPMatchTable.lua` treats `iconName` as a native atlas. The archive uses
+the saved ID and metadata, applying the atlas when available and using an
+existing banner icon plus the label otherwise. The pinned source does not
+enumerate per-map IDs or atlas names; the map-specific labels in the demo
+are localized examples. Saved labels keep the language of capture.
+
+Results use the separate native portrait window and a `UI-SortArrow`
+texture with the crop/vertical flip from the stock `RealmListSortButton`.
+Date, time, duration and outcome use spacing without font-dependent Unicode
+separator glyphs. Headers wrap and keep the full native label in the tooltip.
+The native `CloseSpecialWindows` traverses every visible frame in
+`UISpecialFrames`. While results are open, only the journal's own Escape
+entry is suspended. The result window restores that entry on the next tick
+after closing. This leaves the journal visible and preserves its scroll.
 
 On native completion the recorder reads the current indexed table
 (`GetNumBattlefieldScores`, `C_PvP.GetScoreInfo(index)`), team sizes and
@@ -2954,5 +2977,5 @@ with 6 killing blows, 36 honorable kills and 0 deaths. It lacks readable
 duration, result and a final team table. The synthetic full-trace regression
 covers the format previously observed on 3 December, including objective
 metadata, snapshot references, late readability, and deduplication. No
-private player rows are included in fixtures. Live capture timing and the
-rendering of localized columns still require a Forever smoke test.
+private player rows are included in fixtures. Live capture timing, card density, icon rendering and localized header fit
+still require a Forever smoke test.

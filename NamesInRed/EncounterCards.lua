@@ -312,14 +312,21 @@ local function StampRight(actionRight)
     return actionRight and actionRight + compactActionSize - compactActionInset + compactHeaderGap or cardInset
 end
 
-local function CreateSkirmishResult(card, fitCaption)
-    local size = 56
+addon.CreateJournalCard = CreateCard
+addon.CreateJournalDivider = Divider
+addon.CreateJournalCardAction = CardActionButton
+addon.JournalDate = EncounterDate
+
+local function CreateSkirmishResult(card, fitCaption, compact)
+    local size = compact and 30 or 56
+    local resultWidth = compact and 112 or resultWidth
+    local unknownHint = compact and L.shortUnknownOutcome or L.unknownOutcome
     local center = CreateFrame("Frame", nil, card)
     center:SetSize(resultWidth, size + 24)
     local markers = {
         win = addon.CreateMarker(center, size, addon.swordsIconPath, nil, nil, false),
         loss = addon.CreateMarker(center, size, addon.defeatShieldPath, nil, nil, false),
-        unknown = addon.CreateMarker(center, size, nil, L.unknownOutcome),
+        unknown = addon.CreateMarker(center, size, nil, unknownHint),
         draw = addon.CreateMarker(center, size, nil, nil, "="),
         ongoing = addon.CreateMarker(center, size, nil, nil, "…"),
         noCredit = addon.CreateMarker(center, size, nil, L.noRivalCreditHint, "–"),
@@ -348,7 +355,7 @@ local function CreateSkirmishResult(card, fitCaption)
         caption:SetShown(outcome ~= "mixed")
         center:SetShown(outcome ~= nil)
         if not outcome then return end
-        center:SetPoint("CENTER", card, "TOP", 0, top)
+        center:SetPoint("CENTER", card, compact and "TOPLEFT" or "TOP", compact and 74 or 0, top)
         if outcome == "mixed" then
             tally:SetText(addon.FormatRivalCounters(wins, losses, false, 0))
             return
@@ -364,7 +371,7 @@ local function CreateSkirmishResult(card, fitCaption)
             addon.SetFramedMarkerTooltip(marker, nil)
             label = L.qualifiedOutcome:format(L.manual, label)
         elseif outcome == "win" or outcome == "loss" or outcome == "unknown" then
-            addon.SetFramedMarkerTooltip(marker, outcome == "unknown" and L.unknownOutcome or nil)
+            addon.SetFramedMarkerTooltip(marker, outcome == "unknown" and unknownHint or nil)
         end
         caption:SetText(label)
         if fitCaption then center:SetHeight(size + 4 + caption:GetStringHeight()) end
@@ -376,6 +383,10 @@ local function CreateSkirmishResult(card, fitCaption)
             caption:SetTextColor(1, 0.82, 0.50)
         end
     end
+end
+
+function addon.CreateCompactJournalResult(card)
+    return CreateSkirmishResult(card, false, true)
 end
 
 local function CompactResult(encounter, rivalID)

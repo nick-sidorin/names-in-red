@@ -448,14 +448,11 @@ local function OpenRival(id)
     addon.RefreshBook(true)
 end
 
-local function FullSkirmishList(pane, bind, initiallyExpanded)
+local function FullCardList(pane, createCard, bind, measure, initiallyExpanded)
     local leftInset, rightGutter = 20, 42
     local width = pane:GetWidth() - leftInset - rightGutter
-    local function CreateBattleCard(parent, cardWidth, onMapShown, toggleTimeline)
-        return addon.CreateSkirmishCard(parent, cardWidth, onMapShown, OpenRival, toggleTimeline)
-    end
     local list = CardList(pane, leftInset, -42, width, pane:GetHeight() - 56,
-        CreateBattleCard, bind, addon.SkirmishCardHeight, initiallyExpanded)
+        createCard, bind, measure, initiallyExpanded)
     local bar = list.ScrollBar
     bar:ClearAllPoints()
     bar:SetPoint("TOP", list, "TOPRIGHT", rightGutter / 2, 0)
@@ -463,16 +460,21 @@ local function FullSkirmishList(pane, bind, initiallyExpanded)
     return list
 end
 
+local function FullSkirmishList(pane, bind, initiallyExpanded)
+    local function CreateBattleCard(parent, cardWidth, onMapShown, toggleTimeline)
+        return addon.CreateSkirmishCard(parent, cardWidth, onMapShown, OpenRival, toggleTimeline)
+    end
+    return FullCardList(pane, CreateBattleCard, bind, addon.SkirmishCardHeight, initiallyExpanded)
+end
+
 local function CreateBattlegroundPage(leftInset, contentTop, contentWidth, contentHeight)
     battlegroundPage = Pane(window, leftInset, -contentTop, contentWidth, contentHeight)
-    local matchListWidth = 144
-    local matchList = Pane(battlegroundPage, 0, 0, matchListWidth, contentHeight)
-    local matchDetail = Pane(battlegroundPage, matchListWidth + 4, 0, contentWidth - matchListWidth - 4, contentHeight)
-    ListBackground(matchList)
-    InsideTrim(matchList)
-    BattlefieldBackground(matchDetail, true)
+    BattlefieldBackground(battlegroundPage, true)
     function battlegroundPage:Refresh()
-        addon.CreateBattlegroundJournal(self, matchList, matchDetail)
+        local list = FullCardList(self, addon.CreateBattlegroundCard, function(card, match)
+            card:SetMatch(match)
+        end, addon.BattlegroundCardHeight)
+        addon.CreateBattlegroundJournal(self, list, window)
         self:Refresh()
     end
 end
