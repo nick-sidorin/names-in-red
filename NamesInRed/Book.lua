@@ -23,7 +23,7 @@ local reagentSlotHeight, reagentRowSpacing = 50, -5
 local sectionGap = 20
 local statSwordInset = 0.11
 
-local function SetStatIconCrop(icon, texture)
+function addon.SetStatIconCrop(icon, texture)
     local inset, shift = 0, 0
     if texture == addon.swordsIconPath then
         shift = 1 / 128
@@ -114,7 +114,7 @@ local function Stat(parent, section, x, y, width, texture, tooltipText, showHist
         label:SetPoint("LEFT", holder, "LEFT", 46, 0)
         label:SetHeight(36)
     end
-    SetStatIconCrop(icon, texture)
+    addon.SetStatIconCrop(icon, texture)
     holder:SetPoint("TOPLEFT", section, "BOTTOMLEFT", x, y)
 
     slot:SetScript("OnEnter", function(self)
@@ -423,6 +423,19 @@ local function MakeDraggable(frame)
     frame:HookScript("OnHide", Stop)
 end
 
+addon.InsideTrim = InsideTrim
+
+function addon.UseJournalWindowBehavior(frame)
+    MakeDraggable(frame)
+    frame:HookScript("OnShow", function(self)
+        self:Raise()
+        PlaySound(SOUNDKIT.UI_PROFESSIONS_WINDOW_OPEN)
+    end)
+    frame:HookScript("OnHide", function()
+        PlaySound(SOUNDKIT.UI_PROFESSIONS_WINDOW_CLOSE)
+    end)
+end
+
 local function OpenSkirmish(id)
     if not (addon.db.skirmishes and addon.db.skirmishes[id]) then return end
     selectedSkirmishID = id
@@ -483,7 +496,7 @@ local function CreateSideTabs(leftInset, contentTop, contentWidth, contentHeight
     CreateBattlegroundPage(leftInset, contentTop, contentWidth, contentHeight)
     local labels = { L.overviewView, L.rivalsView, L.historyTab, L.battlegroundJournal }
     local icons = { unpack(addon.overviewTabIcons) }
-    icons[4] = "Interface\Icons\Achievement_BG_winWSG"
+    icons[4] = "Interface\\Icons\\Achievement_BG_winWSG"
     for view, icon in ipairs(icons) do
         local tab = CreateFrame("Frame", nil, window, "LargeSideTabButtonTemplate")
         tab:EnableMouse(true)
@@ -526,7 +539,7 @@ local function OpenBook()
         window:SetTitle(addon.title)
         addon.SetBookPortrait(window)
         window.onCloseCallback = function() window:Hide(); return false end
-        MakeDraggable(window)
+        addon.UseJournalWindowBehavior(window)
         tinsert(UISpecialFrames, window:GetName())
         -- The overview atlas can be translucent over the game world.
         local backing = window:CreateTexture(nil, "BACKGROUND", nil, -7)
@@ -774,12 +787,7 @@ local function OpenBook()
         CreateSideTabs(leftInset, contentTop, contentWidth, contentHeight)
         addon.CreateOverviewPage(overviewPage, functionalOverview, sideTabs[overviewView].Icon)
         SetBookView(activeView)
-        window:HookScript("OnShow", function(self)
-            self:Raise()
-            PlaySound(SOUNDKIT.UI_PROFESSIONS_WINDOW_OPEN)
-        end)
         window:HookScript("OnHide", function()
-            PlaySound(SOUNDKIT.UI_PROFESSIONS_WINDOW_CLOSE)
             search:ClearFocus()
             StaticPopup_Hide(deletePopup)
         end)

@@ -292,14 +292,18 @@ local function ReportAction(card)
     return report
 end
 
+local function AnchorCardAction(card, button, center, offset)
+    button:ClearAllPoints()
+    button:SetPoint("RIGHT", card, "TOPRIGHT", -offset, center)
+end
+
 local function PositionActions(card, center, report, map, hasWaypoint, info, hasInfo)
     local last
     local function Place(button, shown)
         button:SetShown(shown and true or false)
         if shown then
             last = last and last + compactActionStep or compactActionRight
-            button:ClearAllPoints()
-            button:SetPoint("RIGHT", card, "TOPRIGHT", -last, center)
+            AnchorCardAction(card, button, center, last)
         end
     end
     Place(report, card.reportRef ~= nil)
@@ -313,9 +317,23 @@ local function StampRight(actionRight)
 end
 
 addon.CreateJournalCard = CreateCard
-addon.CreateJournalDivider = Divider
 addon.CreateJournalCardAction = CardActionButton
 addon.JournalDate = EncounterDate
+
+function addon.CreateFullJournalHeader(card, zoneWidth, stampWidth)
+    local zone = Label(card, "GameFontHighlight", "LEFT", cardInset, fullHeaderCenter, zoneWidth, "TOPLEFT")
+    zone:SetWordWrap(true)
+    zone:SetMaxLines(2)
+    local stamp = Label(card, "GameFontHighlightSmall", "RIGHT", -cardInset, fullHeaderCenter, stampWidth, "TOPRIGHT")
+    stamp:SetTextColor(unpack(neutralColor))
+    Divider(card, fullHeaderDivider)
+    return zone, stamp
+end
+
+function addon.AnchorFullJournalAction(card, action, stamp)
+    AnchorCardAction(card, action, fullHeaderCenter, compactActionRight)
+    stamp:SetPoint("RIGHT", card, "TOPRIGHT", -StampRight(compactActionRight), fullHeaderCenter)
+end
 
 local function CreateSkirmishResult(card, fitCaption, compact)
     local size = compact and 30 or 56
@@ -371,7 +389,9 @@ local function CreateSkirmishResult(card, fitCaption, compact)
             addon.SetFramedMarkerTooltip(marker, nil)
             label = L.qualifiedOutcome:format(L.manual, label)
         elseif outcome == "win" or outcome == "loss" or outcome == "unknown" then
-            addon.SetFramedMarkerTooltip(marker, outcome == "unknown" and unknownHint or nil)
+            addon.SetFramedMarkerTooltip(marker, compact and label or outcome == "unknown" and unknownHint or nil)
+        elseif compact then
+            addon.SetFramedMarkerTooltip(marker, label)
         end
         caption:SetText(label)
         if fitCaption then center:SetHeight(size + 4 + caption:GetStringHeight()) end
@@ -738,9 +758,7 @@ function addon.CreateSkirmishCard(parent, width, onMapShown, openRival, toggleTi
     local card = CreateCard(parent, width, 1)
     card:SetBackdropColor(0.085, 0.06, 0.04, 0.50)
     local sideWidth = math.floor((width - 2 * cardInset - rosterGutter) / 2)
-    local zone = Label(card, "GameFontHighlight", "LEFT", cardInset, fullHeaderCenter, sideWidth, "TOPLEFT")
-    zone:SetWordWrap(true)
-    zone:SetMaxLines(2)
+    local zone, stamp = addon.CreateFullJournalHeader(card, sideWidth, sideWidth - 22)
     local score = card:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     score:SetPoint("CENTER", card, "TOP", 0, fullHeaderCenter - 2)
     local coverage = CreateFrame("Button", nil, card, "UIPanelInfoButton")
@@ -757,10 +775,6 @@ function addon.CreateSkirmishCard(parent, width, onMapShown, openRival, toggleTi
     end)
     coverage:SetScript("OnLeave", HideTooltip)
     coverage:SetScript("OnHide", HideTooltip)
-    local stamp = Label(card, "GameFontHighlightSmall", "RIGHT", -cardInset, fullHeaderCenter, sideWidth - 22, "TOPRIGHT")
-    stamp:SetTextColor(unpack(neutralColor))
-    Divider(card, fullHeaderDivider)
-
     local setAllies = CreateSkirmishSide(card, cardInset, sideWidth, L.alliedSide, false, openRival)
     local setEnemies = CreateSkirmishSide(card, width - cardInset - sideWidth, sideWidth, L.enemySide, true, openRival)
     local setResult = CreateSkirmishResult(card)

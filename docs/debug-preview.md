@@ -172,11 +172,13 @@ health bar. Plates whose identity is restricted do not show counters.
 
 Run `/nirdebug bgdemo` to open six sample cards. Scroll the journal
 to see wins, a defeat, a draw and an unknown result. Warsong Gulch has flag
-captures and returns. Arathi Basin has bases assaulted and defended, and one
+captures and returns for both teams and an unknown-team example. Arathi Basin has bases assaulted and defended, and one
 of its scoreboards is incomplete. Alterac Valley has 80 players and ten
-objective columns. Hover the personal counters for their native labels.
-Open a sample's results, sort by a regular stat and an objective, and scroll
-both axes. Close with the window button and Escape. The journal keeps its
+objective columns. Hover personal counters for native labels and exact
+values and compare the opposing flag between the two populated Warsong cards.
+Open a sample's results, check drag and opening sound, sort by a regular stat
+and an objective, and scroll both axes. Header tooltips are anchored and rows
+have no tooltips. Close with the window button and Escape. The journal keeps its
 scroll position. Use `/nirdebug bgdemo off` or `/reload` to return to the
 saved matches. Samples do not enter SavedVariables, rival profiles, Honor
 or PvP Rank.

@@ -31,17 +31,21 @@ absent final row.
 The Battlegrounds tab uses the full journal width for compact,
 newest-first match cards. A card shows the battleground name, local date and
 time, duration, and the result for the character's team. Share the Skirmishes
-border, divider, outcome art and scrolling behavior. Show the six personal
+header geometry, border, divider, outcome art and scrolling behavior. Show the six personal
 combat and reward totals as icon counters with tooltips. Use the single known
 local row and keep unavailable values distinct from zero. The card wraps
-additional objective counters into as many rows as the map requires.
+additional icon-only objective counters into as many rows as the map requires.
+The Warsong capture counter uses the enemy team's flag, with a neutral flag
+for returns or an unknown team. Compact damage and healing round to whole
+thousands from 1,000. Hover an icon for its label and exact value.
 
 The card's results action opens a separate wide window. Both factions share a
 scrolling scoreboard with small race and class icons before each name. Headers
 sort both directions, starting at descending killing blows for a newly opened
-match. Keep long headers wrapped, expose the full label on hover, and use a
-native sort arrow. Escape and the close button leave the journal's scroll
-position intact. The saved table has its own sorting and scroll state.
+match. Use the full table width, wrap long headers and expose their full labels
+in anchored tooltips. The roster rows remain tooltip-free and use exact
+values. Use the journal's title drag, interior trim, open/close sounds and
+native sort arrow. Escape and the close button preserve journal scroll. The saved table has its own sorting and scroll state.
 
 Import confirmed completion evidence from existing diagnostics on upgrade.
 Deduplicate rolling and full-match diagnostics by the map and completion time.

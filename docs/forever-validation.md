@@ -2936,9 +2936,23 @@ metadata and `orderIndex`. `PVPStatInfo` pairs that ID with a value and
 may supply an `iconName`. `PVPCellStatMixin:Populate` in
 `PVPMatchTable.lua` treats `iconName` as a native atlas. The archive uses
 the saved ID and metadata, applying the atlas when available and using an
-existing banner icon plus the label otherwise. The pinned source does not
-enumerate per-map IDs or atlas names; the map-specific labels in the demo
-are localized examples. Saved labels keep the language of capture.
+existing banner icon plus the label otherwise. The client asset
+`DBFilesClient/PVPStat.db2` (file data ID 2992919, layout `5FE7D861`)
+confirms Warsong Gulch map 489 stat 42 for Flag Captures and stat 44 for
+Flag Returns. It also confirms Arathi Basin map 529 stats 122 and 123 for
+Bases Assaulted and Bases Defended. The Warsong card selects the opposite
+flag using the saved local team. Returns and an unknown team use the
+neutral banner. The other objectives keep their native metadata. Saved
+labels keep the language of capture.
+
+The Forever CASC files verify the Battlegrounds icon (236396), information
+button (374216), Cleave (132338), Heal (135915), sort arrow (130863) and three
+PVP banners (132485 Horde, 132486 Alliance, 132487 neutral). Lua texture paths
+use escaped backslashes. Alpha bounds of the addon artwork give the sword
+about 80 of 128 pixels and the skull about 54 of 64. Shared stat cropping
+and 20/19-unit boxes bring both to about 16 visible UI units. Damage and
+healing cards round to a localized whole-thousands display, while metric
+tooltips, saved data and the scoreboard retain exact numbers.
 
 Results use the separate native portrait window and a `UI-SortArrow`
 texture with the crop/vertical flip from the stock `RealmListSortButton`.

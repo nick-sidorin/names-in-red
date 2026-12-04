@@ -92,6 +92,14 @@ autocomplete gives Enter and Escape to the suggestion list first, then acts
 on the dialog if the list did not consume the key. See the
 [window lifecycle checks](forever-validation.md#window-ordering-sounds-and-minimap-hint).
 
+Use the shared journal chrome for separate addon windows, including title
+drag, inside trim and the opening and closing sounds. Bind sounds to
+visibility transitions so content refreshes stay silent.
+
+Anchor journal tooltips to their owning controls above the element. Keep them
+steady while the pointer moves within the control and dismiss them when the
+owner is hidden, recycled or scrolled away.
+
 For sort indicators in native font tables, use the client's arrow texture
 and reverse its coordinates for the other direction. Keep full localized
 column names available on hover. Use spacing or a native divider where a
@@ -111,6 +119,12 @@ one implementation. This includes portraits, badges, result markers, counters,
 card actions, common framing, icon placement, and the shared score projection
 used by cards, profile, tooltip and nameplate.
 
+- Share card header geometry, typography, divider placement and action
+  alignment across journal cards. Pass dimensions as options only for genuine
+  layout differences.
+- Match the optical size of statistic icons. Measure the painted bounds,
+  account for transparency and reuse the canonical crop. Align the resulting
+  icon and number on one baseline group with a consistent visual gap.
 - Put shared geometry, artwork, layout, state transitions and lifecycle in the
   canonical constructor/updater. Pass explicit parameters (size, facing,
   show/hide level, class, casualty or revived state) and data to the component.
