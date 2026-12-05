@@ -36,15 +36,18 @@ combat and reward totals as icon counters with tooltips. Use the single known
 local row and keep unavailable values distinct from zero. The card wraps
 additional icon-only objective counters into as many rows as the map requires.
 The Warsong capture counter uses the enemy team's flag, with a neutral flag
-for returns or an unknown team. Compact damage and healing round to whole
-thousands from 1,000. Hover an icon for its label and exact value.
+for returns or an unknown team. The result has a dedicated left sector centered against the stat block.
+Damage and healing round to whole thousands from 1,000 on cards and in the
+scoreboard. Card tooltips show full metric names and add the exact damage or
+healing only when the visible value is compact.
 
 The card's results action opens a separate wide window. Both factions share a
 scrolling scoreboard with small race and class icons before each name. Headers
 sort both directions, starting at descending killing blows for a newly opened
 match. Use the full table width, wrap long headers and expose their full labels
-in anchored tooltips. The roster rows remain tooltip-free and use exact
-values. Use the journal's title drag, interior trim, open/close sounds and
+in anchored tooltips. The roster rows remain tooltip-free and sorting uses the exact saved values.
+Race badges use stable tokens and the client race catalog's gendered names,
+with GUID-linked appearance as a fallback. Use the journal's title drag, interior trim, open/close sounds and
 native sort arrow. Escape and the close button preserve journal scroll. The saved table has its own sorting and scroll state.
 
 Import confirmed completion evidence from existing diagnostics on upgrade.

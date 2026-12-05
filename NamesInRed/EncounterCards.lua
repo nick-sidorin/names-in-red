@@ -146,6 +146,10 @@ local compactRosterTop = compactHeaderDivider - sectionPadding
 addon.compactEncounterCardHeight = -compactRosterTop + rosterRowHeight + sectionPadding + compactRewardRowHeight
 local skirmishSummaryHeight, finishingBlowStep = 26, 19
 
+function addon.CropJournalSquareIcon(icon)
+    icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+end
+
 local function CreateRewardSummary(parent, anchor, y)
     local function Counter(tooltipTitle)
         local target = CreateFrame("Frame", nil, parent)
@@ -162,7 +166,7 @@ local function CreateRewardSummary(parent, anchor, y)
         local count = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightRight")
         local icon = target:CreateTexture(nil, "ARTWORK")
         icon:SetAllPoints()
-        icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        addon.CropJournalSquareIcon(icon)
         count:SetPoint("RIGHT", target, "LEFT", -4, 0)
         return count, icon, target
     end
@@ -220,7 +224,8 @@ local dividers = setmetatable({}, { __mode = "k" })
 local function SizeDivider(line)
     local factor = PixelUtil and PixelUtil.GetPixelToUIUnitFactor and PixelUtil.GetPixelToUIUnitFactor()
     -- A one-pixel line can disappear between pixels as the scroll child moves.
-    line:SetHeight(factor and 2 * factor / line:GetEffectiveScale() or 2)
+    local thickness = factor and 2 * factor / line:GetEffectiveScale() or 2
+    if line.verticalDivider then line:SetWidth(thickness) else line:SetHeight(thickness) end
 end
 
 if PixelUtil and PixelUtil.GetPixelToUIUnitFactor then
@@ -232,11 +237,12 @@ if PixelUtil and PixelUtil.GetPixelToUIUnitFactor then
     end)
 end
 
-local function Divider(card, top, inset)
+local function Divider(card, top, inset, vertical)
     inset = inset or cardInset
     local line = card:CreateTexture(nil, "ARTWORK")
     line:SetPoint("TOPLEFT", inset, top)
-    line:SetPoint("TOPRIGHT", -inset, top)
+    if vertical then line:SetPoint("BOTTOMLEFT", inset, cardInset) else line:SetPoint("TOPRIGHT", -inset, top) end
+    line.verticalDivider = vertical
     line:SetRoundLayoutToNearestPixel(true)
     line:SetSnapToPixelGrid(false)
     line:SetTexelSnappingBias(0)
@@ -244,6 +250,10 @@ local function Divider(card, top, inset)
     dividers[line] = true
     line:SetColorTexture(0.56, 0.42, 0.27, 0.30)
     return line
+end
+
+function addon.CreateJournalSectorDivider(card, inset)
+    return Divider(card, fullHeaderDivider - sectionPadding, inset, true)
 end
 
 local compactActionSize = 32
@@ -335,10 +345,10 @@ function addon.AnchorFullJournalAction(card, action, stamp)
     stamp:SetPoint("RIGHT", card, "TOPRIGHT", -StampRight(compactActionRight), fullHeaderCenter)
 end
 
-local function CreateSkirmishResult(card, fitCaption, compact)
-    local size = compact and 30 or 56
-    local resultWidth = compact and 112 or resultWidth
-    local unknownHint = compact and L.shortUnknownOutcome or L.unknownOutcome
+local function CreateSkirmishResult(card, fitCaption, sectorWidth)
+    local size = sectorWidth and 45 or 56
+    local resultWidth = sectorWidth and sectorWidth - 16 or resultWidth
+    local unknownHint = sectorWidth and L.shortUnknownOutcome or L.unknownOutcome
     local center = CreateFrame("Frame", nil, card)
     center:SetSize(resultWidth, size + 24)
     local markers = {
@@ -355,7 +365,7 @@ local function CreateSkirmishResult(card, fitCaption, compact)
     end
     local labels = { win = L.winTooltip, loss = L.lossTooltip, unknown = L.shortUnknownOutcome,
         draw = L.drawOutcome, ongoing = L.ongoingOutcome, noCredit = L.noRivalCredit }
-    local caption = Label(center, "GameFontNormalSmall", "TOP", 0, -size - 4, resultWidth)
+    local caption = Label(center, sectorWidth and "GameFontNormal" or "GameFontNormalSmall", "TOP", 0, -size - 4, resultWidth)
     caption:SetJustifyH("CENTER")
     caption:SetWordWrap(true)
     caption:SetMaxLines(2)
@@ -373,7 +383,7 @@ local function CreateSkirmishResult(card, fitCaption, compact)
         caption:SetShown(outcome ~= "mixed")
         center:SetShown(outcome ~= nil)
         if not outcome then return end
-        center:SetPoint("CENTER", card, compact and "TOPLEFT" or "TOP", compact and 74 or 0, top)
+        center:SetPoint("CENTER", card, sectorWidth and "TOPLEFT" or "TOP", sectorWidth and (sectorWidth + cardInset) / 2 or 0, top)
         if outcome == "mixed" then
             tally:SetText(addon.FormatRivalCounters(wins, losses, false, 0))
             return
@@ -389,8 +399,8 @@ local function CreateSkirmishResult(card, fitCaption, compact)
             addon.SetFramedMarkerTooltip(marker, nil)
             label = L.qualifiedOutcome:format(L.manual, label)
         elseif outcome == "win" or outcome == "loss" or outcome == "unknown" then
-            addon.SetFramedMarkerTooltip(marker, compact and label or outcome == "unknown" and unknownHint or nil)
-        elseif compact then
+            addon.SetFramedMarkerTooltip(marker, sectorWidth and label or outcome == "unknown" and unknownHint or nil)
+        elseif sectorWidth then
             addon.SetFramedMarkerTooltip(marker, label)
         end
         caption:SetText(label)
@@ -405,8 +415,8 @@ local function CreateSkirmishResult(card, fitCaption, compact)
     end
 end
 
-function addon.CreateCompactJournalResult(card)
-    return CreateSkirmishResult(card, false, true)
+function addon.CreateJournalResultSector(card, width)
+    return CreateSkirmishResult(card, false, width)
 end
 
 local function CompactResult(encounter, rivalID)

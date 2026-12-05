@@ -8,7 +8,8 @@ capture covers World PvP. Existing battleground history remains available and
 the Battlegrounds tab stores completed matches separately. Its full-width
 cards show the local character’s result, combat counters and map objectives.
 The cards share the Skirmishes header and use anchored tooltips over each
-counter. The card action opens a separate sortable scoreboard. See the [archive
+counter with full names and exact values when the displayed number is
+abbreviated. The card action opens a separate sortable scoreboard. See the [archive
 contract](battleground-product-direction.md#3-battlegrounds-journal).
 Battleground rival scores are deferred.
 

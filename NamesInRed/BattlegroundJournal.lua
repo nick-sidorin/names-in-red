@@ -4,34 +4,12 @@ local page, showingDemo, resultsWindow, shownMatch, journalWindow
 local dirty = true
 local namesWidth, headerHeight, rowHeight = 202, 48, 24
 local missing = "-"
-local metricHeight, cardBaseHeight, objectivesPerRow = 25, 82, 6
+local metricHeight, cardHeaderBottom, objectivesPerRow, resultWidth = 25, 34, 6, 148
 local warsongMap, flagCapture, flagReturn = 489, 42, 44
 local neutralFlag = "Interface\\Icons\\INV_BannerPVP_03"
 local enemyFlags = { [0] = "Interface\\Icons\\INV_BannerPVP_02", [1] = "Interface\\Icons\\INV_BannerPVP_01" }
 local factionColors = { [0] = { 1, 0.60, 0.55 }, [1] = { 0.62, 0.82, 1 } }
 local neutral = { 0.85, 0.81, 0.73 }
-local raceFiles
-
-local function RaceFile(row)
-    if row.raceFile then return row.raceFile:lower() end
-    if not row.raceName then return end
-    if not raceFiles then
-        local getRace = C_CreatureInfo and C_CreatureInfo.GetRaceInfo
-        if not getRace then return end
-        raceFiles = {}
-        -- The playable Camelot races use these IDs. Read the client's
-        -- localized race name alongside its atlas token.
-        for _, id in ipairs({ 1, 2, 3, 4, 5, 6, 7, 8, 10, 11 }) do
-            local race = addon.SafeRead(getRace, id)
-            if type(race) == "table" and (not canaccesstable or canaccesstable(race)) then
-                local name, file = addon.Readable(race.raceName), addon.Readable(race.clientFileString)
-                if type(name) == "string" and type(file) == "string" then raceFiles[name] = file:lower() end
-            end
-        end
-    end
-    return raceFiles[row.raceName]
-end
-
 local function MatchName(match)
     return match.name or L.battlegroundJournal
 end
@@ -59,8 +37,9 @@ local function MatchOutcome(match)
         or outcome == "draw" and "drawOutcome" or "shortUnknownOutcome"]
 end
 
-local function FormatValue(value)
+local function FormatValue(value, compact)
     if value == nil then return missing end
+    if compact and value >= 1000 then return L.battlegroundThousands:format(math.floor(value / 1000 + 0.5)) end
     return BreakUpLargeNumbers and BreakUpLargeNumbers(value) or tostring(value)
 end
 
@@ -80,17 +59,20 @@ end
 
 local function CommonStats()
     return {
-        { key = "killingBlows", label = SCORE_KILLING_BLOWS or L.finishingBlows, tooltip = KILLING_BLOW_TOOLTIP,
+        { key = "killingBlows", label = SCORE_KILLING_BLOWS or L.finishingBlows, title = L.battlegroundKillingBlows,
+            tooltip = KILLING_BLOW_TOOLTIP,
             icon = addon.swordsIconPath },
-        { key = "deaths", label = DEATHS or L.battlegroundDeaths, tooltip = DEATHS_TOOLTIP,
+        { key = "deaths", label = DEATHS or L.battlegroundDeaths, title = L.battlegroundDeaths, tooltip = DEATHS_TOOLTIP,
             icon = addon.smallSkullIconPath },
-        { key = "honorableKills", label = HONORABLE_KILLS or L.honorableKills, tooltip = HONORABLE_KILLS_TOOLTIP,
+        { key = "honorableKills", label = HONORABLE_KILLS or L.honorableKills, title = L.honorableKills, tooltip = HONORABLE_KILLS_TOOLTIP,
             icon = addon.honorableKillIconPath },
-        { key = "honorGained", label = SCORE_HONOR_GAINED or L.overviewHonor,
+        { key = "honorGained", label = SCORE_HONOR_GAINED or L.overviewHonor, title = L.overviewHonor,
             icon = addon.HonorIconTexture(addon.PlayerFaction()) },
-        { key = "damageDone", label = SCORE_DAMAGE_DONE or DAMAGE or L.battlegroundDamage, tooltip = DAMAGE_DONE_TOOLTIP,
+        { key = "damageDone", label = SCORE_DAMAGE_DONE or DAMAGE or L.battlegroundDamage, title = L.battlegroundDamage,
+            tooltip = DAMAGE_DONE_TOOLTIP, compact = true,
             icon = "Interface\\Icons\\Ability_Warrior_Cleave" },
-        { key = "healingDone", label = SCORE_HEALING_DONE or L.battlegroundHealing, tooltip = HEALING_DONE_TOOLTIP,
+        { key = "healingDone", label = SCORE_HEALING_DONE or L.battlegroundHealing, title = L.battlegroundHealing,
+            tooltip = HEALING_DONE_TOOLTIP, compact = true,
             icon = "Interface\\Icons\\Spell_Holy_Heal" },
     }
 end
@@ -114,7 +96,8 @@ local function ColumnDefinitions(match)
     local columns = { { key = "name", label = NAME or L.battlegroundName, width = namesWidth } }
     for _, stat in ipairs(CommonStats()) do columns[#columns + 1] = stat end
     for _, column in ipairs(ObjectiveStats(match)) do
-        columns[#columns + 1] = { key = column.id, label = ObjectiveLabel(column), tooltip = column.tooltip, objective = true }
+        columns[#columns + 1] = { key = column.id, label = ObjectiveLabel(column),
+            title = column.tooltipTitle, tooltip = column.tooltip, objective = true }
     end
     return columns
 end
@@ -148,12 +131,13 @@ local function CreateMetric(card, width)
     value:SetWordWrap(false)
     metric:SetScript("OnEnter", function(self)
         local stat = self.stat
-        local valueText = self.value == nil and L.overviewUnavailable or FormatValue(self.value)
-        Tooltip(self, stat.label, valueText, stat.tooltip)
+        local detail = self.value == nil and L.overviewUnavailable
+            or stat.compact and self.value and self.value >= 1000 and FormatValue(self.value) or nil
+        Tooltip(self, stat.title or stat.label, detail, stat.tooltip)
     end)
     metric:SetScript("OnLeave", addon.HideOwnedTooltip)
     metric:SetScript("OnHide", addon.HideOwnedTooltip)
-    function metric:SetStat(stat, amount, compact)
+    function metric:SetStat(stat, amount)
         addon.HideOwnedTooltip(self)
         self.stat, self.value = stat, amount
         local size = stat.icon == addon.swordsIconPath and 20 or stat.icon == addon.smallSkullIconPath and 19 or 16
@@ -162,10 +146,9 @@ local function CreateMetric(card, width)
         if not (stat.atlas and addon.ApplyAtlas(icon, stat.atlas, true)) then
             local texture = stat.icon or neutralFlag
             icon:SetTexture(texture)
-            addon.SetStatIconCrop(icon, texture)
+            if size == 16 then addon.CropJournalSquareIcon(icon) else addon.SetStatIconCrop(icon, texture) end
         end
-        local text = compact and amount and amount >= 1000
-            and L.battlegroundThousands:format(math.floor(amount / 1000 + 0.5)) or FormatValue(amount)
+        local text = FormatValue(amount, stat.compact)
         value:SetFontObject("GameFontHighlight")
         value:SetText(text)
         if value:GetUnboundedStringWidth() > width - 24 then value:SetFontObject("GameFontHighlightSmall") end
@@ -185,28 +168,32 @@ local function ObjectiveIcon(match, player, column)
     return nil, column.iconName
 end
 
-function addon.BattlegroundCardHeight(match)
+local function MetricRows(match)
     local count = 0
     for _ in pairs(match.objectives) do count = count + 1 end
-    return cardBaseHeight + math.ceil(count / objectivesPerRow) * metricHeight
+    return 1 + math.ceil(count / objectivesPerRow)
+end
+
+function addon.BattlegroundCardHeight(match)
+    return cardHeaderBottom + math.max(108, MetricRows(match) * metricHeight + 36)
 end
 
 function addon.CreateBattlegroundCard(parent, width)
-    local card = addon.CreateJournalCard(parent, width, cardBaseHeight)
+    local card = addon.CreateJournalCard(parent, width, 1)
+    addon.CreateJournalSectorDivider(card, resultWidth)
     local name, timestamp = addon.CreateFullJournalHeader(card, width * 0.5 - 14, width * 0.4)
     local action = addon.CreateJournalCardAction(card)
     addon.AnchorFullJournalAction(card, action, timestamp)
     action:SetIcon("Interface\\FriendsFrame\\InformationIcon")
     action:SetTooltipInfo(L.battlegroundResults)
     action:SetOnClickHandler(function() addon.OpenBattlegroundResults(card.match) end)
-    local setResult = addon.CreateCompactJournalResult(card)
+    local setResult = addon.CreateJournalResultSector(card, resultWidth)
     local common, objectives = {}, {}
-    local inset = 143
+    local inset = resultWidth + 18
     local cellWidth = (width - inset - 14) / objectivesPerRow
     local stats = CommonStats()
     for index = 1, #stats do
         local metric = CreateMetric(card, cellWidth)
-        metric:SetPoint("LEFT", card, "TOPLEFT", inset + (index - 1) * cellWidth, -59)
         common[index] = metric
     end
     function card:SetMatch(match)
@@ -215,16 +202,20 @@ function addon.CreateBattlegroundCard(parent, width)
             self:Hide()
             return
         end
-        self:SetHeight(addon.BattlegroundCardHeight(match))
+        local height = addon.BattlegroundCardHeight(match)
+        self:SetHeight(height)
+        local middle = -(cardHeaderBottom + height) / 2
+        local firstRow = middle + (MetricRows(match) - 1) * metricHeight / 2
         name:SetText(MatchName(match))
         local day, time = addon.JournalDate({ time = match.finishedAt })
         timestamp:SetText(("%s  %s      %s"):format(day, time, MatchDuration(match)))
         addon.HideOwnedTooltip(action)
-        setResult(addon.BattlegroundMatchOutcome(match), true, -59)
+        setResult(addon.BattlegroundMatchOutcome(match), true, middle)
         local player = LocalPlayer(match)
         for index, stat in ipairs(stats) do
-            local compact = stat.key == "damageDone" or stat.key == "healingDone"
-            common[index]:SetStat(stat, StatValue(player, stat.key), compact)
+            local metric = common[index]
+            metric:SetPoint("LEFT", card, "TOPLEFT", inset + (index - 1) * cellWidth, firstRow)
+            metric:SetStat(stat, StatValue(player, stat.key))
         end
         local columns = ObjectiveStats(match)
         for index, column in ipairs(columns) do
@@ -232,12 +223,12 @@ function addon.CreateBattlegroundCard(parent, width)
             if not metric then
                 metric = CreateMetric(card, cellWidth)
                 objectives[index] = metric
-                local x = inset + ((index - 1) % objectivesPerRow) * cellWidth
-                local y = -cardBaseHeight - math.floor((index - 1) / objectivesPerRow) * metricHeight
-                metric:SetPoint("LEFT", card, "TOPLEFT", x, y)
             end
+            local x = inset + ((index - 1) % objectivesPerRow) * cellWidth
+            local y = firstRow - (1 + math.floor((index - 1) / objectivesPerRow)) * metricHeight
+            metric:SetPoint("LEFT", card, "TOPLEFT", x, y)
             local icon, atlas = ObjectiveIcon(match, player, column)
-            metric:SetStat({ label = ObjectiveLabel(column), tooltip = column.tooltip,
+            metric:SetStat({ label = ObjectiveLabel(column), title = column.tooltipTitle, tooltip = column.tooltip,
                 icon = icon, atlas = atlas }, StatValue(player, column.id))
         end
         for index = #columns + 1, #objectives do
@@ -430,12 +421,22 @@ local function CreateResultsWindow()
         row.content:SetWidth(headerContent:GetWidth())
         local color = factionColors[player.faction] or neutral
         row.background:SetColorTexture(color[1] * 0.38, color[2] * 0.38, color[3] * 0.38, player.isSelf and 0.71 or 0.34)
-        row.race:SetShown(addon.SetRaceIcon(row.race, RaceFile(player), player.gender) == true)
-        row.class:SetShown(addon.SetClassIcon(row.class, player.classToken) == true)
+        local race, sex, class = addon.BattlegroundPlayerAppearance(player)
+        local hasRace = addon.SetBattlegroundRaceIcon(row.race, race, sex)
+        local hasClass = addon.SetClassIcon(row.class, class)
+        if not hasRace then
+            row.race:SetTexture(nil)
+            row.race:SetTexCoord(0, 1, 0, 1)
+        end
+        if not hasClass then
+            row.class:SetTexture(nil)
+            row.class:SetTexCoord(0, 1, 0, 1)
+        end
+        row.race:SetShown(hasRace == true)
+        row.class:SetShown(hasClass == true)
         row.playerName:SetWidth(columns[1].width - 44)
         row.playerName:SetTextColor(unpack(color))
         row.playerName:SetText(player.name or (player.isSelf and L.battlegroundSelf or L.unknownPlayer))
-        local x = namesWidth
         for index = 2, #columns do
             local column = columns[index]
             local cell = row.values[index]
@@ -443,11 +444,11 @@ local function CreateResultsWindow()
                 cell = row.content:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
                 row.values[index] = cell
             end
-            cell:SetPoint("LEFT", x + 3, 0)
+            cell:SetPoint("CENTER", row.content, "LEFT", column.center, 0)
             cell:SetWidth(column.width - 6)
+            cell:SetJustifyH("CENTER")
             cell:Show()
-            cell:SetText(FormatValue(StatValue(player, column.key)))
-            x = x + column.width
+            cell:SetText(FormatValue(StatValue(player, column.key), column.compact))
         end
         for index, cell in pairs(row.values) do
             if not columns[index] then cell:Hide() end
@@ -501,7 +502,9 @@ local function CreateResultsWindow()
                 button.arrow:SetTexture("Interface\\Buttons\\UI-SortArrow")
                 button.arrow:SetSize(9, 8)
                 button.arrow:SetPoint("BOTTOM", 0, 0)
-                button:SetScript("OnEnter", function(self) Tooltip(self, self.column.label, self.column.tooltip) end)
+                button:SetScript("OnEnter", function(self)
+                    Tooltip(self, self.column.title or self.column.label, nil, self.column.tooltip)
+                end)
                 button:SetScript("OnLeave", addon.HideOwnedTooltip)
                 button:SetScript("OnHide", addon.HideOwnedTooltip)
                 button:SetScript("OnClick", function(self)
@@ -530,7 +533,8 @@ local function CreateResultsWindow()
         local x = 0
         for index, column in ipairs(columns) do
             column.width = column.width + spare / #columns
-            headers[index]:SetPoint("TOPLEFT", x, 0)
+            column.center = x + column.width / 2
+            headers[index]:SetPoint("TOP", headerContent, "TOPLEFT", column.center, 0)
             headers[index]:SetSize(column.width, headerHeight)
             x = x + column.width
         end

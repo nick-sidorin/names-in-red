@@ -40,8 +40,8 @@ tooltip.
 
 **Battlegrounds** records completed matches automatically. Each journal card
 shows the outcome and icon counters for your combat totals and objectives.
-Hover for exact values, including damage and healing displayed in rounded
-thousands. Open **Match results** on a card to inspect both teams. Click a heading to sort, and use the
+Damage and healing use rounded thousands in both views. Hover a compact
+card counter for the exact value. Open **Match results** on a card to inspect both teams. Click a heading to sort, and use the
 horizontal slider when some objective columns extend beyond the window.
 A dash marks an unavailable value. Older captures may have an incomplete
 scoreboard.

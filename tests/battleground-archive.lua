@@ -11,6 +11,7 @@ function CreateFrame()
     return frame
 end
 function GetServerTime() return time end
+function GetLocale() return "zhCN" end
 function GetInstanceInfo() return "Warsong Gulch", map and "pvp" or "none", nil, nil, nil, nil, nil, map end
 function GetBattlefieldArenaFaction() return 1 end
 function UnitGUID() return "Player-self" end
@@ -39,6 +40,7 @@ C_PvP = {
 }
 assert(loadfile("NamesInRed/Encounter.lua"))("NamesInRed", addon)
 assert(loadfile("NamesInRed/Ledger.lua"))("NamesInRed", addon)
+assert(loadfile("NamesInRed/BattlegroundAppearance.lua"))("NamesInRed", addon)
 local function Reload()
     assert(loadfile("NamesInRed/BattlegroundArchive.lua"))("NamesInRed", addon)
     local frame = frames[#frames]
@@ -50,7 +52,7 @@ local db = addon.db
 Fire("PLAYER_ENTERING_WORLD", true, false)
 Fire("PVP_MATCH_ACTIVE")
 scores = {
-    { name = "Local-Realm", faction = 1, guid = secret, killingBlows = secret, deaths = 0,
+    { name = "Local-Realm", faction = 1, guid = secret, killingBlows = secret, deaths = 0, raceName = "地精", gender = 3,
         stats = { { pvpStatID = 56, pvpStatValue = secret } } },
     restricted,
     { name = secret, faction = 0, guid = secret, damageDone = 100 },
@@ -63,10 +65,11 @@ assert(match.name == "Warsong Gulch" and match.duration == 600 and match.expecte
 assert(addon.BattlegroundMatchOutcome(match) == "win")
 assert(#match.players == 1 and match.players[1].isSelf and match.players[1].deaths == 0)
 assert(match.players[1].killingBlows == nil and match.players[1].objectives[56] == nil)
+assert(match.players[1].raceFile == "goblin" and match.players[1].raceName == "地精")
 assert(match.objectives[56].name == "Flag Captures" and match.objectives[57].orderIndex == 2)
 
 scores = {
-    { name = "Enemy-Realm", faction = 0, guid = "Player-enemy", killingBlows = 12, healingDone = 0,
+    { name = "Enemy-Realm", faction = 0, guid = "Player-enemy", killingBlows = 12, healingDone = 0, raceName = secret,
         stats = { { pvpStatID = 57, pvpStatValue = 2 } } },
     { name = "Local-Realm", faction = 1, guid = "Player-self", killingBlows = 7, deaths = secret, damageDone = 900,
         stats = { { pvpStatID = 56, pvpStatValue = 0 } } },
@@ -76,6 +79,7 @@ for index = 3, 80 do
 end
 Flush()
 assert(#match.players == 80 and match.players[1].guid == "Player-self")
+assert(match.players[1].raceFile == "goblin" and match.players[2].raceName == nil)
 assert(match.players[1].deaths == 0 and match.players[1].objectives[56] == 0)
 local sorted = addon.SortedBattlegroundPlayers(match, "killingBlows", false)
 assert(sorted[1].name == "Enemy-Realm" and sorted[2].isSelf and sorted[3].killingBlows == nil)

@@ -2922,14 +2922,39 @@ that live API to its table builder and sends header clicks to
 Objective cells bind by `pvpStatID`, with definitions ordered by
 `orderIndex`. The archive builds its own data providers using
 `WowScrollBoxList`, `MinimalScrollBar`, the shared class texture, and the
-native race atlas resolved with the localized `C_CreatureInfo.GetRaceInfo`
-mapping. Its sorting and horizontal slider affect archive widgets only.
+native race atlas resolved from the saved identity and the client race
+catalog. Its sorting and horizontal slider affect archive widgets only.
+Blizzard's `PVPCellNameMixin` displays the localized `raceName` as text
+in its tooltip. `PVPCellClassMixin` uses `classToken` with
+`CLASS_ICON_TCOORDS`. There is no native scoreboard race icon and
+`PVPScoreInfo` does not expose a race ID or file token. The earlier exact
+lookup against the single name in `C_CreatureInfo.GetRaceInfo` missed
+gendered names such as «Ночная эльфийка» and «Гномка», while «Гном» matched.
+
+The localized Forever CASC `ChrRaces.db2` (file data ID 1305311, layout
+`4F44C796`) provides the male/female display names and file tokens for the
+playable race catalog. The archive can match either name against existing
+records. It also honors a known race file or ID and may fill missing
+appearance using an exact readable player GUID. Current native
+`GetRaceInfo` and optional allied-race metadata supplement catalog aliases.
+Shared labels across locales are ambiguous for old entries without
+provenance. For example, «地精» is Goblin in zhCN and Gnome in zhTW. Live
+capture can resolve it using the capture locale and save the token in the
+existing race-file field. Unknown rows omit the icon. The client atlas data
+confirms the female and male Skyborne `-c60` variants. Pooled rows clear
+old race/class textures and coordinates when a new row has no matching data.
+The localized examples from the owner report are covered by regression
+fixtures. The complete private 3 December roster was not available for
+independent replay in this workspace.
+
 The journal uses its existing pane trim, illustrations and right-side tabs.
 Match cards share the Skirmishes scrolling list, spacing, border, divider,
 information action and four outcome markers. The card reads only the unique
 saved player row marked `isSelf`. Missing values use a font-safe dash.
 Counters are grouped and objective counters wrap, including maps with more
-than six objective columns.
+than six objective columns. The battleground-only result marker uses 45 UI
+units with a larger caption. Its left sector is centered in the card body
+and uses the shared divider weight. World-skirmish marker size is unchanged.
 
 `MatchPVPStatColumn` provides `pvpStatID`, localized `name`, tooltip
 metadata and `orderIndex`. `PVPStatInfo` pairs that ID with a value and
@@ -2951,13 +2976,17 @@ PVP banners (132485 Horde, 132486 Alliance, 132487 neutral). Lua texture paths
 use escaped backslashes. Alpha bounds of the addon artwork give the sword
 about 80 of 128 pixels and the skull about 54 of 64. Shared stat cropping
 and 20/19-unit boxes bring both to about 16 visible UI units. Damage and
-healing cards round to a localized whole-thousands display, while metric
-tooltips, saved data and the scoreboard retain exact numbers.
+healing use whole thousands with a K suffix in both displays. Saved numbers
+and sorting retain their exact values. Card tooltips supply full metric names
+and show a number only to expand abbreviated damage or healing. Shared
+reward coordinates crop square icon borders. Transparent art and native
+atlases retain their original texture handling.
 
 Results use the separate native portrait window and a `UI-SortArrow`
 texture with the crop/vertical flip from the stock `RealmListSortButton`.
 Date, time, duration and outcome use spacing without font-dependent Unicode
-separator glyphs. Headers wrap and keep the full native label in the tooltip.
+separator glyphs. Headers and values share one computed center per numeric
+column. Headers wrap and show the full localized title in the tooltip.
 The native `CloseSpecialWindows` traverses every visible frame in
 `UISpecialFrames`. While results are open, only the journal's own Escape
 entry is suspended. The result window restores that entry on the next tick

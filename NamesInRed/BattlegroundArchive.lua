@@ -1,7 +1,7 @@
 local _, addon = ...
 local Read, Value = addon.SafeRead, addon.Readable
 local matchFields = { "killingBlows", "deaths", "honorableKills", "damageDone", "healingDone", "honorGained" }
-local numericFields = { "faction", "gender", "rating", "ratingChange", "prematchMMR", "postmatchMMR",
+local numericFields = { "faction", "gender", "raceID", "rating", "ratingChange", "prematchMMR", "postmatchMMR",
     "mmrChange", "honorLevel", "roleAssigned" }
 local textFields = { "name", "guid", "raceName", "raceFile", "className", "classToken", "talentSpec" }
 local pvp, current
@@ -52,7 +52,7 @@ end
 
 -- Full name and team can link a row whose GUID is unavailable. Refuse ambiguous
 -- or conflicting matches and never correlate anonymous rows by scoreboard index.
-local function AddPlayer(match, input, localGUID, localName, localTeam)
+local function AddPlayer(match, input, localGUID, localName, localTeam, captureLocale)
     input = Table(input)
     if not input then return end
     local guid, name, team = Text(input.guid), Text(input.name), Faction(input.faction)
@@ -72,6 +72,9 @@ local function AddPlayer(match, input, localGUID, localName, localTeam)
         match.players[#match.players + 1] = row
     end
     Copy(row, input, textFields, Text)
+    if not row.raceFile and captureLocale and addon.BattlegroundRaceToken then
+        row.raceFile = addon.BattlegroundRaceToken(input.raceName, captureLocale)
+    end
     Copy(row, input, numericFields, Number)
     Copy(row, input, matchFields, Number)
     row.faction = team or row.faction
@@ -114,6 +117,7 @@ end
 
 local function Snapshot(match)
     local localGUID = Text(Read(UnitGUID, "player"))
+    local locale = Read(GetLocale)
     local playerName, realm = Read(UnitFullName, "player")
     if Text(playerName) and Text(realm) then playerName = playerName .. "-" .. realm end
     match.localTeam = Faction(Read(GetBattlefieldArenaFaction)) or match.localTeam
@@ -128,10 +132,10 @@ local function Snapshot(match)
         match.hasScoreboard = true
         match.expectedCount = math.max(match.expectedCount or 0, count)
         for index = 1, count do
-            AddPlayer(match, Read(pvp.GetScoreInfo, index), localGUID, Text(playerName), match.localTeam)
+            AddPlayer(match, Read(pvp.GetScoreInfo, index), localGUID, Text(playerName), match.localTeam, locale)
         end
     end
-    if localGUID then AddPlayer(match, Read(pvp.GetScoreInfoByPlayerGuid, localGUID), localGUID) end
+    if localGUID then AddPlayer(match, Read(pvp.GetScoreInfoByPlayerGuid, localGUID), localGUID, nil, nil, locale) end
     CopyObjectives(match, Read(pvp.GetMatchPVPStatColumns))
 end
 

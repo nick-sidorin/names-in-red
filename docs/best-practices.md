@@ -100,6 +100,10 @@ Anchor journal tooltips to their owning controls above the element. Keep them
 steady while the pointer moves within the control and dismiss them when the
 owner is hidden, recycled or scrolled away.
 
+Use full localized metric names in tooltips even when a column header is
+shortened. Include supplementary detail and omit values already visible
+in the UI. An exact number adds detail when the visible value is rounded.
+
 For sort indicators in native font tables, use the client's arrow texture
 and reverse its coordinates for the other direction. Keep full localized
 column names available on hover. Use spacing or a native divider where a
