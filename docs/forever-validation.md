@@ -3046,7 +3046,9 @@ The two Information grids reuse the same
 `ProfessionsReagentSlotBaseTemplate` path and addon fallback in `Book.lua`.
 The native XML supplies the 50-unit row and 46-unit label inset. Both
 sections share the same column positions, row spacing and heading geometry.
-The battleground grid has exactly three occupied cells. The localized
+The battleground grid has exactly three occupied cells. The Information
+card's Finishing Blows slot uses the owner-supplied burning blade artwork,
+resampled to a 128 × 128 TGA for the existing square reagent icon. The localized
 section headings use colons and the card retains its last-skirmish preview.
 Mock tests cover widget geometry, profile content bounds, localization,
 confirmed zero, matches-only and unavailable data. Visual fit is pending

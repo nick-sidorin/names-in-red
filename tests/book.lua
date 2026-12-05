@@ -1619,7 +1619,7 @@ local function CheckBookLifecycle()
         assert(worldLabel.width == bgLabel.width and worldLabel.font == bgLabel.font)
     end
     SameSlot(assert(FindText(book, addon.L.statValue:format(addon.L.wins, 1))), absentKills,
-        addon.swordsIconPath, addon.swordsIconPath)
+        addon.swordsIconPath, "Interface\\AddOns\\NamesInRed\\Art\\BattlegroundFinishingBlow.tga")
     SameSlot(assert(FindText(book, addon.L.statValue:format(addon.L.losses, 2))), absentDeaths,
         addon.defeatStatIconPath, addon.smallSkullIconPath)
     SameSlot(assert(FindText(book, addon.L.statValue:format(addon.L.honorableKills, 1))), absentMatches,

@@ -570,7 +570,8 @@ local function CreateRivalModeSummary(statsTop, cardWidth)
 
     local battlegroundTop = statsTop - sectionStep
     local bgHeading = SectionHeading(summary, battlegroundTop, cardWidth, L.rivalBattlegroundStats)
-    local bgKills = Stat(summary, bgHeading, 0, 0, width, addon.swordsIconPath, L.rivalBGKillsHint)
+    local bgKills = Stat(summary, bgHeading, 0, 0, width,
+        "Interface\\AddOns\\NamesInRed\\Art\\BattlegroundFinishingBlow.tga", L.rivalBGKillsHint)
     local bgDeaths = Stat(summary, bgHeading, 0, secondRow, width, addon.smallSkullIconPath, L.rivalBGDeathsHint)
     local bgMatches = Stat(summary, bgHeading, center, 0, width, battlegroundIcon, L.rivalBGMatchesHint)
     setBattlegroundStats = function(stats)

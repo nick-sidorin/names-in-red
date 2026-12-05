@@ -12,6 +12,7 @@ assets = {
     "Art/AllianceOverview.tga": (2048, 2048, 32),
     "Art/AllianceProgressFill.tga": (2048, 128, 32),
     "Art/AllianceProgressMask.tga": (1024, 64, 32),
+    "Art/BattlegroundFinishingBlow.tga": (128, 128, 32),
     "Art/Battlefield.tga": (512, 512, 32),
     "Art/CrossedSwords.tga": (128, 128, 32),
     "Art/DefeatShield.tga": (128, 128, 32),
