@@ -38,6 +38,12 @@ The map pin places a waypoint when the saved location supports one. Known
 rivals with a personal score show its icons and numbers in the standard unit
 tooltip.
 
+A rival's **Information** and compact history cards separate world
+skirmish statistics from battleground statistics. The battleground score
+shows confirmed direct finishing blows in each direction and can be
+incomplete. The profile's match count shows saved scoreboards containing
+both characters. A dash indicates missing coverage.
+
 **Battlegrounds** records completed matches automatically. Each journal card
 shows the outcome and icon counters for your combat totals and objectives.
 Damage and healing use rounded thousands in both views. Hover a compact

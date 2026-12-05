@@ -115,6 +115,17 @@ well, and exercise selection on every report part. Keep long paths and
 localized prose readable and retain native focus and scrolling. See the
 [report dialog checks](forever-validation.md#public-issue-reports).
 
+### Rival statistics by PvP mode
+
+Keep open-world contribution and direct battleground finishing-blow counts
+in separate, explicitly labeled summary blocks. Preserve missing data as a
+placeholder and show zero only when supported by the source. Keep a shared
+match count semantically separate and explain co-presence in its tooltip.
+Give both Information sections equal visual weight with the same reagent
+slot component, two-column grid, icon size, row height and spacing. Localize
+all peer section headings with a colon, including Last skirmish. Leave an
+unused grid position empty.
+
 ## 3. One reusable component, many configurations
 
 Search existing local code before creating any widget/helper or calculating
@@ -293,6 +304,10 @@ used by cards, profile, tooltip and nameplate.
   intact. No real private captures, secrets or unnecessary personal data in
   Git. In anonymous fixtures, redact identity values and preserve status
   enums even when they use the same field names.
+- Use one opposing-team archive projection for the rival’s Battles tab and
+  Information match count. Keep the team outcome, each player's scoreboard
+  totals and the pair’s verified score distinct. Reuse the journal cards,
+  native profile tabs and shared results window.
 - Use a readable player GUID as the durable rival identity. Resolve a typed
   first name and surname only inside the client's confirmed name scope.
   Re-read a selected unit and verify its GUID after sampling metadata. Read

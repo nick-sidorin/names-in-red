@@ -1,6 +1,6 @@
 # Names in Red — World PvP and Battlegrounds product direction
 
-**Decision checkpoint: 4 December 2026.** World skirmishes and battleground matches have distinct histories. The first Battlegrounds archive preview implements completed matches and native scoreboard data. Opponent projections and personal frag attribution remain future work. Read the [Character POV specification](skirmish-product-spec.md) for existing world PvP rules.
+**Decision checkpoint: 4 December 2026.** World skirmishes and battleground matches have distinct histories. The first Battlegrounds archive preview implements completed matches and native scoreboard data. Rival cards and summaries now project the two modes independently. New battleground frag capture remains future work. Read the [Character POV specification](skirmish-product-spec.md) for existing world PvP rules.
 
 ## 1. Product intent
 
@@ -59,18 +59,49 @@ attribution, pre-finish roster history and opponent views remain separate work.
 
 ## 4. Rival profiles and personal BG score
 
-The desired rival detail navigation is **Information / Skirmishes / Battlegrounds** (ruRU **Информация / Стычки / Поля боя**).
+Rival cards and the Information summary use two blocks, **Skirmish
+statistics** and **Battleground statistics**. The Information card presents both as equal
+sections using the same two-column reagent slots, icon size, row height and
+rhythm. Its three headings, including **Last skirmish**, use localized colons.
+The battleground grid contains Finishing Blows, Deaths, and Matches. Leave the
+unused fourth cell empty. Skirmish statistics preserve
+the established world Character POV wins, losses and rewards with their
+manual and legacy semantics. The rival's Skirmishes view and latest
+skirmish use world records. Information hides the last-skirmish section when
+there is no recorded world skirmish with the rival. The Skirmishes tab keeps
+its own empty state. Older battleground cards remain in the journal data and
+global history.
 
-- Information: separate world and BG summaries and latest encounters in each mode.
-- Skirmishes: existing world encounters and established score semantics.
-- Battlegrounds: the matches in which we encountered this opposing character, with match-level context and the verified direct personal score against that character.
-- Count shared matches once per distinct match, including repeated meetings with the same player in different matches. Co-presence is not a duel, kill, victory, or proof of engagement. Allied players are part of match rosters; do not create an adversarial score for allies. Standalone ally profiles remain a separate future idea.
-- In the world, the existing rival wins/losses measure meaningful contribution to defeating or being defeated by a rival, independently of literal finishing blows. On BG the owner favors a narrower score: I finished this opponent / this opponent finished me. Do not copy the team's victory, aggregate honorable kills, mere damage contribution, or match presence into this score.
-- Example: in two matches a rogue finished me five times, and I finished that rogue twice. The desired BG personal record is 2–5 and two shared matches, independent of world score, team results, and how many local fights could be reconstructed. This is an illustrative example, not a captured player record.
-- Prefer concise natural labels (kills/ deaths from this opponent, or equivalent localized phrasing); explain incomplete coverage and exact semantics in tooltips instead of repeatedly labeling every metric “confirmed.” Missing attribution is not evidence that no kill occurred.
-- Preserve physical pet actor and verified owner separately; owner-attributed pet frags are a proposed part of the hunter's personal BG score, but exact counter semantics (including relation to the native direct-player killing-blow count) require explicit agreement. Do not silently change existing world literal finishing-blow semantics.
-- A readable identity and direct lethal relationship are required for named score credit. A known lethal hit with an unresolved victim is a valid match-level fact but not a named rival kill. Store each actual death once; repeated reads, overlapping snapshots and revival must not create duplicates. Confirmed facts must remain recoverable after reload.
-- Tooltip/nameplate behavior and how the two scores are presented outside the journal remain open; do not silently combine unlike metrics.
+Battleground statistics report direct, confirmed player finishing blows
+against the rival and direct deaths caused by that rival. The projection
+uses surviving historical records with explicit player endpoints and
+`party-kill` or `death-recap` provenance. It cannot turn a team result,
+unattributed kill, pet owner, old side result, or aggregate positive count
+into a named frag. One recap timestamp counts once for this pair.
+
+Positive values count only available confirmed events. A zero is shown if
+every known shared opposing match proves that direction impossible with a
+native zero and no older battleground evidence leaves coverage in doubt.
+Unknown directions show a dash. The Information card's Matches slot
+counts the records displayed in that opponent’s Battles tab. Both characters
+must be reliably identified on opposing teams. A scoreboard entry establishes
+team participation. Direct engagement requires separate evidence.
+The existing unit tooltip and nameplate counter show the world score only.
+No new opponent profiles are created from scoreboard membership.
+
+The rival profile has Information, Skirmishes and Battles tabs. Battles
+shows unique archived matches newest first. It requires a unique saved local
+player and a unique opposing row with the rival’s exact player GUID.
+Unknown or conflicting team information excludes the match. Allied matches
+remain available in the main Battlegrounds journal.
+
+A compact Battles card separates the local team result, each character’s
+scoreboard totals for killing blows, deaths, damage and healing, and the
+pair’s personal score for that match. Unavailable totals and personal scores
+display dashes. The current evidence lacks a verified link between direct
+player events and a specific archived match. New named frag capture remains
+future work. The results button opens the shared scoreboard, highlights the
+opponent, and preserves the profile’s scroll position when it closes.
 
 ## 5. PvP Rank
 

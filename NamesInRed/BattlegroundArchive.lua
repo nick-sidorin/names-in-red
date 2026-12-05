@@ -107,10 +107,11 @@ local function SetResult(match, winner, duration, localTeam)
     match.localTeam = Faction(localTeam) or match.localTeam
 end
 
-function addon.BattlegroundMatchOutcome(match)
+function addon.BattlegroundMatchOutcome(match, localTeam)
+    localTeam = localTeam or match.localTeam
     if match.winner == 255 or match.winner == 2 then return "draw" end
-    if Faction(match.winner) ~= nil and match.localTeam ~= nil then
-        return match.winner == match.localTeam and "win" or "loss"
+    if Faction(match.winner) ~= nil and localTeam ~= nil then
+        return match.winner == localTeam and "win" or "loss"
     end
     return "unknown"
 end
@@ -142,6 +143,7 @@ end
 local function Update(match)
     Snapshot(match)
     if addon.RefreshBattlegroundArchive then addon.RefreshBattlegroundArchive() end
+    if addon.RefreshRivalModeSummary then addon.RefreshRivalModeSummary() end
 end
 
 local function CloseCurrent()
