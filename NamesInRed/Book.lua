@@ -553,7 +553,10 @@ local function CreateRivalHistoryCards(right, cardWidth, rightHeight)
         end, function() return addon.rivalEncounterCardHeight end)
     historyEmpty = right:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     historyEmpty:SetPoint("CENTER", 0, 5)
-    historyEmpty:SetText(L.noSkirmishes)
+    historyEmpty:SetWidth(cardWidth)
+    historyEmpty:SetJustifyH("CENTER")
+    historyEmpty:SetWordWrap(true)
+    historyEmpty:SetText(L.noRivalWorldSkirmishes)
 end
 
 local function CreateRivalModeSummary(statsTop, cardWidth)

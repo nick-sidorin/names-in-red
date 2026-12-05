@@ -24,6 +24,7 @@ local dictionaries = {
         empty = "No encounters recorded yet.",
         noMatches = "No matching rivals.",
         noSkirmishes = "No skirmishes recorded.",
+        noRivalWorldSkirmishes = "You haven’t met in the open world yet.",
 
         personalScore = "Skirmish statistics:",
         rivalBattlegroundStats = "Battleground statistics:",
@@ -148,6 +149,7 @@ local dictionaries = {
         empty = "Noch keine Begegnungen erfasst.",
         noMatches = "Keine passenden Rivalen.",
         noSkirmishes = "Noch keine Gefechte erfasst.",
+        noRivalWorldSkirmishes = "Ihr seid euch in der offenen Welt noch nicht begegnet.",
 
         personalScore = "Gefechtsstatistik:",
         rivalBattlegroundStats = "Schlachtfeldstatistik:",
@@ -272,6 +274,7 @@ local dictionaries = {
         empty = "Aún no hay encuentros registrados.",
         noMatches = "No se encontraron rivales.",
         noSkirmishes = "No hay escaramuzas registradas.",
+        noRivalWorldSkirmishes = "Todavía no os habéis encontrado en el mundo abierto.",
 
         personalScore = "Estadísticas de escaramuzas:",
         rivalBattlegroundStats = "Estadísticas de campos de batalla:",
@@ -396,6 +399,7 @@ local dictionaries = {
         empty = "Aucune rencontre enregistrée.",
         noMatches = "Aucun rival correspondant.",
         noSkirmishes = "Aucune escarmouche enregistrée.",
+        noRivalWorldSkirmishes = "Vous ne vous êtes pas encore croisés en extérieur.",
 
         personalScore = "Statistiques des escarmouches :",
         rivalBattlegroundStats = "Statistiques des champs de bataille :",
@@ -520,6 +524,7 @@ local dictionaries = {
         empty = "Nessun incontro registrato.",
         noMatches = "Nessun rivale corrispondente.",
         noSkirmishes = "Nessuna schermaglia registrata.",
+        noRivalWorldSkirmishes = "Non vi siete ancora incontrati nel mondo aperto.",
 
         personalScore = "Statistiche schermaglie:",
         rivalBattlegroundStats = "Statistiche campi di battaglia:",
@@ -644,6 +649,7 @@ local dictionaries = {
         empty = "기록된 전투가 없습니다.",
         noMatches = "일치하는 라이벌이 없습니다.",
         noSkirmishes = "기록된 교전이 없습니다.",
+        noRivalWorldSkirmishes = "아직 야외에서 만난 적이 없습니다.",
 
         personalScore = "교전 통계:",
         rivalBattlegroundStats = "전장 통계:",
@@ -768,6 +774,7 @@ local dictionaries = {
         empty = "Nenhum encontro registrado.",
         noMatches = "Nenhum rival encontrado.",
         noSkirmishes = "Nenhuma escaramuça registrada.",
+        noRivalWorldSkirmishes = "Vocês ainda não se encontraram no mundo aberto.",
 
         personalScore = "Estatísticas de escaramuças:",
         rivalBattlegroundStats = "Estatísticas de campos de batalha:",
@@ -892,6 +899,7 @@ local dictionaries = {
         empty = "Встреч пока нет.",
         noMatches = "Противники не найдены.",
         noSkirmishes = "Стычек пока нет.",
+        noRivalWorldSkirmishes = "Вы ещё не встречались в открытом мире.",
 
         personalScore = "Статистика стычек:",
         rivalBattlegroundStats = "Статистика полей боя:",
@@ -1016,6 +1024,7 @@ local dictionaries = {
         empty = "尚无交锋记录。",
         noMatches = "未找到匹配的对手。",
         noSkirmishes = "暂无交锋记录。",
+        noRivalWorldSkirmishes = "你们还未在开放世界中相遇。",
 
         personalScore = "交战统计：",
         rivalBattlegroundStats = "战场统计：",
@@ -1140,6 +1149,7 @@ local dictionaries = {
         empty = "尚無交鋒紀錄。",
         noMatches = "未找到符合的對手。",
         noSkirmishes = "暫無交鋒紀錄。",
+        noRivalWorldSkirmishes = "你們還未在開放世界中相遇。",
 
         personalScore = "交戰統計：",
         rivalBattlegroundStats = "戰場統計：",
