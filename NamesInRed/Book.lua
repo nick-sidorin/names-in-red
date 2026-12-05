@@ -21,7 +21,8 @@ local profileInset = 25
 local sectionHeaderHeight = 20
 local reagentButtonSize = 39
 local reagentSlotHeight, reagentRowSpacing = 50, -5
-local sectionGap = 20
+local sectionGap = 14
+local battlegroundIcon = "Interface\\Icons\\Achievement_BG_winWSG"
 local statSwordInset = 0.11
 
 function addon.SetStatIconCrop(icon, texture)
@@ -139,6 +140,11 @@ local function Stat(parent, section, x, y, width, texture, tooltipText, showHist
     return label, icon
 end
 
+local function StatText(label, amount)
+    if amount == nil then return L.statMissing:format(label) end
+    return L.statValue:format(label, amount)
+end
+
 local function CloseForMap()
     window:Hide()
 end
@@ -219,7 +225,7 @@ local function ShowDetails()
         end
         status:SetText(profile)
         local function StatLabel(label, amount)
-            return worldStats.available and L.statValue:format(label, amount) or L.statMissing:format(label)
+            return StatText(label, worldStats.available and amount or nil)
         end
         wins:SetText(StatLabel(L.wins, worldStats.wins))
         losses:SetText(StatLabel(L.losses, worldStats.losses))
@@ -511,7 +517,7 @@ local function CreateSideTabs(leftInset, contentTop, contentWidth, contentHeight
     CreateBattlegroundPage(leftInset, contentTop, contentWidth, contentHeight)
     local labels = { L.overviewView, L.rivalsView, L.historyTab, L.battlegroundJournal }
     local icons = { unpack(addon.overviewTabIcons) }
-    icons[4] = "Interface\\Icons\\Achievement_BG_winWSG"
+    icons[4] = battlegroundIcon
     for view, icon in ipairs(icons) do
         local tab = CreateFrame("Frame", nil, window, "LargeSideTabButtonTemplate")
         tab:EnableMouse(true)
@@ -554,17 +560,25 @@ local function CreateRivalModeSummary(statsTop, cardWidth)
     local secondRow = -reagentSlotHeight - reagentRowSpacing
     local center = (cardWidth + 12) / 2
     local width = center - 12
+    local sectionStep = sectionHeaderHeight - secondRow + reagentSlotHeight + sectionGap
     local worldHeading = SectionHeading(summary, statsTop, cardWidth, L.personalScore)
     wins = Stat(summary, worldHeading, 0, 0, width, addon.swordsIconPath, L.rivalWinsHint, true)
     losses = Stat(summary, worldHeading, 0, secondRow, width, addon.defeatStatIconPath, L.rivalLossesHint, true)
     honorableKills = Stat(summary, worldHeading, center, 0, width, addon.honorableKillIconPath, L.honorableKills)
     honor, honorIcon = Stat(summary, worldHeading, center, secondRow, width,
         addon.HonorIconTexture(addon.PlayerFaction()), L.honor)
-    local battlegroundTop = statsTop - sectionHeaderHeight + secondRow - reagentSlotHeight - sectionGap
-    SectionHeading(summary, battlegroundTop, cardWidth, L.rivalBattlegroundStats)
-    setBattlegroundStats = addon.CreateRivalStatsRow(summary, profileInset, battlegroundTop - sectionHeaderHeight,
-        cardWidth, true, false)
-    return battlegroundTop - sectionHeaderHeight - 33
+
+    local battlegroundTop = statsTop - sectionStep
+    local bgHeading = SectionHeading(summary, battlegroundTop, cardWidth, L.rivalBattlegroundStats)
+    local bgKills = Stat(summary, bgHeading, 0, 0, width, addon.swordsIconPath, L.rivalBattlegroundHint)
+    local bgDeaths = Stat(summary, bgHeading, 0, secondRow, width, addon.smallSkullIconPath, L.rivalBattlegroundHint)
+    local bgMatches = Stat(summary, bgHeading, center, 0, width, battlegroundIcon, L.rivalBGMatchesHint)
+    setBattlegroundStats = function(stats)
+        bgKills:SetText(StatText(L.rivalBGKills, stats.kills))
+        bgDeaths:SetText(StatText(L.battlegroundDeaths, stats.deaths))
+        bgMatches:SetText(StatText(L.rivalBGMatches, stats.matches))
+    end
+    return battlegroundTop - sectionStep
 end
 
 local function OpenBook()

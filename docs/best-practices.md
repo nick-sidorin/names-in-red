@@ -120,7 +120,11 @@ localized prose readable and retain native focus and scrolling. See the
 Keep open-world contribution and direct battleground finishing-blow counts
 in separate, explicitly labeled summary blocks. Preserve missing data as a
 placeholder and show zero only when supported by the source. Keep a shared
-match count secondary and explain co-presence in its tooltip.
+match count semantically separate and explain co-presence in its tooltip.
+Give both Information sections equal visual weight with the same reagent
+slot component, two-column grid, icon size, row height and spacing. Localize
+all peer section headings with a colon, including Last skirmish. Leave an
+unused grid position empty.
 
 ## 3. One reusable component, many configurations
 

@@ -18,7 +18,9 @@ PR #69 is merged in main (`97427c6`); PR #71 is open at research preview `087a97
 
 Rival cards and Information show separate world skirmish and battleground
 statistics. The battleground summary projects only saved, confirmed direct
-player events, with optional shared scoreboard matches shown separately.
+player events, with shared scoreboard matches shown as a distinct metric.
+The Information card uses equally weighted profession-style grids for both
+modes and colons in all section headings.
 World rewards and Character POV retain their scope. The next attribution
 iteration can add new evidence without changing either summary's meaning.
 

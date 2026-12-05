@@ -60,7 +60,11 @@ attribution, pre-finish roster history and opponent views remain separate work.
 ## 4. Rival profiles and personal BG score
 
 Rival cards and the Information summary use two blocks, **Skirmish
-statistics** and **Battleground statistics**. Skirmish statistics preserve
+statistics** and **Battleground statistics**. The Information card presents both as equal
+sections using the same two-column reagent slots, icon size, row height and
+rhythm. Its three headings, including **Last skirmish**, use localized colons.
+The battleground grid contains Finishing Blows, Deaths, and Matches. Leave the
+unused fourth cell empty. Skirmish statistics preserve
 the established world Character POV wins, losses and rewards with their
 manual and legacy semantics. The rival's Skirmishes view and latest
 skirmish use world records. Older battleground cards remain in the journal
@@ -76,8 +80,8 @@ into a named frag. One recap timestamp counts once for this pair.
 Positive values count only available confirmed events. A zero is shown if
 every known shared opposing match proves that direction impossible with a
 native zero and no older battleground evidence leaves coverage in doubt.
-Unknown directions show a dash. The optional profile match count is secondary
-and includes each archived scoreboard with both characters reliably identified
+Unknown directions show a dash. The Information card's Matches slot
+includes each archived scoreboard with both characters reliably identified
 once, even if they were teammates. It says nothing about direct engagement.
 The existing unit tooltip and nameplate counter show the world score only.
 No new opponent profiles are created from scoreboard membership.

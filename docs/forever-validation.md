@@ -3040,3 +3040,14 @@ totals. Reliable co-presence uses the unique saved local row and exact GUID
 of the rival. A native zero can rule out a direction across the known
 opposing matches when no older evidence leaves coverage incomplete. A
 positive aggregate cannot prove a named finishing blow.
+
+
+The two Information grids reuse the same
+`ProfessionsReagentSlotBaseTemplate` path and addon fallback in `Book.lua`.
+The native XML supplies the 50-unit row and 46-unit label inset. Both
+sections share the same column positions, row spacing and heading geometry.
+The battleground grid has exactly three occupied cells. The localized
+section headings use colons and the card retains its last-skirmish preview.
+Mock tests cover widget geometry, profile content bounds, localization,
+confirmed zero, matches-only and unavailable data. Visual fit is pending
+in the live Forever client.

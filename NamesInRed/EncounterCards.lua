@@ -515,41 +515,29 @@ local function LocationLabel(encounter)
     return zone
 end
 
-function addon.CreateRivalStatsRow(parent, x, y, width, battleground, showHeading)
+local function CreateRivalStatsRow(parent, x, y, width, battleground)
     local row = CreateFrame("Frame", nil, parent)
     row:SetPoint("TOPLEFT", x, y)
     row:SetSize(width, 24)
     row:SetMouseMotionEnabled(true)
     local title = battleground and L.rivalBattlegroundStats or L.personalScore
     local hint = battleground and L.rivalBattlegroundHint or L.rivalSkirmishHint
-    if showHeading then
-        local label = Label(row, "GameFontNormalSmall", "LEFT", 0, 0, width - 122)
-        label:SetText(title)
-        label:SetWordWrap(true)
-        label:SetMaxLines(2)
-    end
-    local value = Label(row, "GameFontHighlightSmall", "RIGHT", -4, 0, showHeading and 120 or width)
-    local matchCount
+    local label = Label(row, "GameFontNormalSmall", "LEFT", 0, 0, width - 122)
+    label:SetText(title)
+    label:SetWordWrap(true)
+    label:SetMaxLines(2)
+    local value = Label(row, "GameFontHighlightSmall", "RIGHT", -4, 0, 120)
     row:SetScript("OnEnter", function(self)
         local tooltip = GetAppropriateTooltip and GetAppropriateTooltip() or GameTooltip
         tooltip:SetOwner(self, "ANCHOR_TOP")
         tooltip:SetText(title, nil, nil, nil, nil, true)
         tooltip:AddLine(hint, 1, 1, 1, true)
-        if matchCount and not showHeading then tooltip:AddLine(L.rivalBGMatchesHint, 1, 1, 1, true) end
         tooltip:Show()
     end)
     row:SetScript("OnLeave", HideTooltip)
     row:SetScript("OnHide", HideTooltip)
-    local matches
-    if battleground and not showHeading then
-        value:ClearAllPoints()
-        value:SetPoint("LEFT", row)
-        value:SetJustifyH("LEFT")
-        matches = Label(row, "GameFontDisableSmall", "RIGHT", -4, 0, width / 2)
-    end
     return function(stats)
         HideTooltip(row)
-        matchCount = battleground and stats and stats.matches
         local first, second
         if battleground and stats then
             first, second = stats.kills, stats.deaths
@@ -557,7 +545,6 @@ function addon.CreateRivalStatsRow(parent, x, y, width, battleground, showHeadin
             first, second = stats.wins, stats.losses
         end
         value:SetText(addon.FormatRivalCounters(first, second, false, 1, true))
-        if matches then matches:SetText(matchCount and L.rivalBGMatches:format(matchCount) or "") end
     end
 end
 
@@ -588,8 +575,8 @@ function addon.CreateCompactEncounterCard(parent, width, onMapShown, openSkirmis
     if showRivalStats then
         local top = -addon.compactEncounterCardHeight
         Divider(card, top)
-        setWorld = addon.CreateRivalStatsRow(card, cardInset, top - 3, width - 2 * cardInset, false, true)
-        setBattleground = addon.CreateRivalStatsRow(card, cardInset, top - 27, width - 2 * cardInset, true, true)
+        setWorld = CreateRivalStatsRow(card, cardInset, top - 3, width - 2 * cardInset, false)
+        setBattleground = CreateRivalStatsRow(card, cardInset, top - 27, width - 2 * cardInset, true)
     end
 
     local map = MapAction(card, function()

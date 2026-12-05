@@ -15,8 +15,10 @@ Rival cards and Information display separate Skirmish statistics and
 Battleground statistics. The world block uses Character POV contribution
 and its existing manual semantics. The battleground block uses only
 confirmed direct player finishing blows from retained evidence. Its
-secondary match count describes co-presence, and unavailable values retain
-a placeholder. New frag acquisition and the per-opponent match archive are
+Matches slot describes co-presence, and unavailable values retain a
+placeholder. The Information card uses the same two-column profession-style
+slot grid for both sections and localized colons in all section headings.
+Battlegrounds occupies three slots. New frag acquisition and the per-opponent match archive are
 deferred.
 
 ## 1. Product goal: Character POV
