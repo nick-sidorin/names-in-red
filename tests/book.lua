@@ -1647,6 +1647,7 @@ local function CheckBookLifecycle()
         { guid = bgOnly, faction = 0, killingBlows = 2 }, { guid = duelGUID, faction = 0 } } }
     addon.db.battlegroundArchive = { mixed = shared }
     openProfile(bgOnly)
+    assert(not FindText(book, addon.L.latestEncounter) and not FindText(book, addon.L.noSkirmishes))
     MissingStat(addon.L.wins)
     MissingStat(addon.L.rivalBGKills)
     MissingStat(addon.L.battlegroundDeaths)
@@ -1665,7 +1666,7 @@ local function CheckBookLifecycle()
     ProfileStat(addon.L.battlegroundDeaths, 1)
     addon.Ledger.RemoveSkirmish(addon.db, "bg:900")
     openProfile(emptyProfile)
-    assert(FindText(book, addon.L.noSkirmishes))
+    assert(not FindText(book, addon.L.latestEncounter) and not FindText(book, addon.L.noSkirmishes))
     profileTabs[2].scripts.OnClick(profileTabs[2])
     assert(FindText(book, addon.L.noRivalWorldSkirmishes) and not FindText(book, addon.L.noSkirmishes))
     profileTabs[3].scripts.OnClick(profileTabs[3])
@@ -1676,6 +1677,7 @@ local function CheckBookLifecycle()
     MissingStat(addon.L.battlegroundDeaths)
     MissingStat(addon.L.rivalBGMatches)
     openProfile(duelGUID)
+    assert(FindText(book, addon.L.latestEncounter))
     ProfileStat(addon.L.wins, 1)
     ProfileStat(addon.L.rivalBGKills, 0)
     ProfileStat(addon.L.rivalBGMatches, 1)
@@ -1972,8 +1974,16 @@ local function CheckBookLifecycle()
         local allied = Match(5, 1)
         allied.players[2].faction = 1
         addon.db.battlegroundArchive = archive
+        local historical = { origin = "battleground", allies = { { id = "Player-self", isSelf = true } },
+            enemies = { { id = enemyID, rivalID = enemyID } }, events = {} }
+        for _, stamp in ipairs({ 85000, 86000 }) do
+            historical.events[#historical.events + 1] = { kind = "kill", source = "death-recap",
+                actorID = enemyID, targetID = "Player-self", recapTimestamp = stamp }
+        end
+        assert(addon.Ledger.SaveSkirmish(addon.db, "bg:historic-recaps", historical))
         addon.RefreshRivalModeSummary()
         ProfileStat(addon.L.rivalBGMatches, 4)
+        ProfileStat(addon.L.battlegroundDeaths, 2)
         profileTabs[3].scripts.OnClick(profileTabs[3])
         local scroll = scrollFrames[#scrollFrames - 2]
         assert(scroll:IsVisible() and profileTabs[3].SelectedHighlight.shown)
@@ -1984,12 +1994,14 @@ local function CheckBookLifecycle()
         assert(FindText(top, "Local-Realm") and FindText(top, "Rival-Realm") and not FindText(top, "Other-Realm"))
         assert(FindText(top, "0") and FindText(top, addon.L.battlegroundThousands:format(1)))
         local _, dateStamp = addon.JournalDate({ time = fourth.finishedAt })
-        local hasStamp, missingHealing = false, false
+        local hasStamp, missingHealing, personalDeaths = false, false, nil
         for _, child in ipairs(top.children) do
             if child.text and child.text:find(dateStamp, 1, true) and child.text:find("14:55", 1, true) then hasStamp = true end
             if child.stat and child.stat.key == "healingDone" and FindText(child, "-") then missingHealing = true end
+            if child.stat and child.stat.title == addon.L.rivalBGDeathsHint then personalDeaths = child end
         end
         assert(hasStamp and missingHealing and FindText(top, addon.L.rivalBattlePersonalScore))
+        assert(personalDeaths and personalDeaths.value == nil and FindText(personalDeaths, "-"))
         local personal = assert(FindRegion(top, "texture", addon.battlegroundFinishingBlowIconPath)).parent
         assert(FindText(personal, "-"))
         personal.scripts.OnEnter(personal)

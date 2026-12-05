@@ -67,8 +67,10 @@ The battleground grid contains Finishing Blows, Deaths, and Matches. Leave the
 unused fourth cell empty. Skirmish statistics preserve
 the established world Character POV wins, losses and rewards with their
 manual and legacy semantics. The rival's Skirmishes view and latest
-skirmish use world records. Older battleground cards remain in the journal
-data and global history.
+skirmish use world records. Information hides the last-skirmish section when
+there is no recorded world skirmish with the rival. The Skirmishes tab keeps
+its own empty state. Older battleground cards remain in the journal data and
+global history.
 
 Battleground statistics report direct, confirmed player finishing blows
 against the rival and direct deaths caused by that rival. The projection

@@ -1,7 +1,7 @@
 local _, addon = ...
 local L, Readable, HideTooltip = addon.L, addon.Readable, addon.HideOwnedTooltip
 local window, names, details, heading, profilePortrait, summary, wins, losses, status, selected, empty
-local search, tabBar, latestCard, latestEmpty, historyEmpty
+local search, tabBar, latestCard, latestHeading, historyEmpty
 local honorableKills, honor
 local worldStats, battlegroundStats, setBattlegroundStats
 local honorIcon
@@ -244,7 +244,7 @@ local function ShowDetails()
         end
         profilePortrait:SetParticipant(rival, selected, level or rival.observedLevel)
         latestCard:SetEncounter(history[1], rival, selected)
-        latestEmpty:SetShown(history[1] == nil)
+        latestHeading:SetShown(history[1] ~= nil)
     end
     empty:SetShown(rival == nil)
 
@@ -723,11 +723,8 @@ local function OpenBook()
         status:SetJustifyH("LEFT")
         status:SetTextColor(0.72, 0.67, 0.59)
         local latestHeadingTop = CreateRivalModeSummary(-92, cardWidth)
-        local latestHeading = SectionHeading(summary, latestHeadingTop, cardWidth, L.latestEncounter)
+        latestHeading = SectionHeading(summary, latestHeadingTop, cardWidth, L.latestEncounter)
         local latestInset = (reagentSlotHeight - reagentButtonSize) / 2
-        latestEmpty = summary:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        latestEmpty:SetPoint("TOPLEFT", latestHeading, "BOTTOMLEFT", 0, -latestInset)
-        latestEmpty:SetText(L.noSkirmishes)
         latestCard = addon.CreateCompactEncounterCard(summary, cardWidth, CloseForMap, OpenSkirmish)
         latestCard:SetPoint("TOPLEFT", latestHeading, "BOTTOMLEFT", 0, -latestInset)
         empty = right:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
