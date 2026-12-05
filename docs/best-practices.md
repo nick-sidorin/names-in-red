@@ -115,6 +115,13 @@ well, and exercise selection on every report part. Keep long paths and
 localized prose readable and retain native focus and scrolling. See the
 [report dialog checks](forever-validation.md#public-issue-reports).
 
+### Rival statistics by PvP mode
+
+Keep open-world contribution and direct battleground finishing-blow counts
+in separate, explicitly labeled summary blocks. Preserve missing data as a
+placeholder and show zero only when supported by the source. Keep a shared
+match count secondary and explain co-presence in its tooltip.
+
 ## 3. One reusable component, many configurations
 
 Search existing local code before creating any widget/helper or calculating

@@ -65,8 +65,9 @@ end
 
 LoadLocale("NamesInRed", addon)
 local english = addon.L
-assert(english.rivalWinsHint == "Times you defeated this rival, alone or with allies.")
-assert(english.rivalLossesHint == "Times this rival defeated you, alone or with allies.")
+assert(english.personalScore == "Skirmish statistics" and english.rivalBattlegroundStats == "Battleground statistics")
+assert(english.rivalWinsHint == "Times you defeated this opponent in open-world skirmishes, alone or with allies.")
+assert(english.rivalLossesHint == "Times this opponent defeated you in open-world skirmishes, alone or with allies.")
 local tocFile = assert(io.open("NamesInRed/NamesInRed.toc"))
 local toc = tocFile:read("*a")
 tocFile:close()
@@ -98,8 +99,9 @@ for _, supported in ipairs({
     if supported == "esMX" then assert(addon.L.recentView == spanish) end
     if supported == "ruRU" then
         assert(addon.L.winTooltip == "Победа" and addon.L.lossTooltip == "Поражение")
-        assert(addon.L.rivalWinsHint == "Сколько раз ты одолел этого противника сам или вместе с союзниками.")
-        assert(addon.L.rivalLossesHint == "Сколько раз этот противник одолел тебя сам или вместе с союзниками.")
+        assert(addon.L.personalScore == "Статистика стычек" and addon.L.rivalBattlegroundStats == "Статистика полей боя")
+        assert(addon.L.rivalWinsHint == "Сколько раз ты победил этого противника в открытом мире, один или с союзниками.")
+        assert(addon.L.rivalLossesHint == "Сколько раз этот противник победил тебя в открытом мире, один или с союзниками.")
     end
 end
 
@@ -115,7 +117,7 @@ LoadLocale("NamesInRed", addon)
 
 local secret = {}
 function issecretvalue(value) return value == secret end
-for _, file in ipairs({ "Ledger", "SkirmishDeathEvidence", "PersonalSkirmishOutcomes", "RivalContributions" }) do
+for _, file in ipairs({ "Ledger", "RivalModeStats", "SkirmishDeathEvidence", "PersonalSkirmishOutcomes", "RivalContributions" }) do
     assert(loadfile("NamesInRed/" .. file .. ".lua"))("NamesInRed", addon)
 end
 assert(loadfile("NamesInRed/Encounter.lua"))("NamesInRed", addon)
@@ -1588,6 +1590,33 @@ local function CheckBookLifecycle()
     ProfileStat(addon.L.losses, 2)
     ProfileStat(addon.L.honorableKills, 1)
     ProfileStat(addon.L.honor, 5)
+    assert(FindText(book, addon.L.personalScore) and FindText(book, addon.L.rivalBattlegroundStats))
+    assert(FindText(book, addon.FormatRivalCounters(nil, nil, false, 1, true)))
+    local bgOnly = "Player-battleground-only"
+    addon.Ledger.Add(addon.db, bgOnly, "Battleground Only")
+    addon.db.battlegroundArchive = {
+        mixed = { players = { { isSelf = true, faction = 1, killingBlows = 0 },
+            { guid = bgOnly, faction = 0, killingBlows = 2 }, { guid = duelGUID, faction = 0 } } },
+    }
+    openProfile(bgOnly)
+    assert(FindText(book, addon.L.statMissing:format(addon.L.wins)))
+    assert(FindText(book, addon.L.rivalBGMatches:format(1)))
+    assert(FindText(book, addon.FormatRivalCounters(0, nil, false, 1, true)))
+    openProfile(duelGUID)
+    ProfileStat(addon.L.wins, 1)
+    assert(FindText(book, addon.FormatRivalCounters(0, nil, false, 1, true)))
+    local bgRow = assert(FindText(book, addon.L.rivalBGMatches:format(1))).parent
+    bgRow.scripts.OnEnter(bgRow)
+    assert(GameTooltip.title == addon.L.rivalBattlegroundStats and tooltipLines[#tooltipLines] == addon.L.rivalBGMatchesHint)
+    bgRow.scripts.OnLeave(bgRow)
+    profileTabs[2].scripts.OnClick(profileTabs[2])
+    local worldCardLabel = assert(FindText(book, addon.L.personalScore))
+    local bgCardLabel = assert(FindText(book, addon.L.rivalBattlegroundStats))
+    assert(worldCardLabel.parent.parent == bgCardLabel.parent.parent)
+    assert(bgCardLabel.parent.parent:GetHeight() == addon.rivalEncounterCardHeight)
+    profileTabs[1].scripts.OnClick(profileTabs[1])
+    addon.db.battlegroundArchive = nil
+    addon.RefreshBook()
     local beforeMixed = #tooltipLines
     callback(GameTooltip, { guid = duelGUID })
     assert(#tooltipLines == beforeMixed + 3 and tooltipLines[#tooltipLines] == addon.FormatRivalCounters(1, 2, false))

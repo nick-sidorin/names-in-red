@@ -485,6 +485,30 @@ function Ledger.LegacyContribution(encounter, id)
     if encounter.direction == "deathsToThem" then return "loss" end
 end
 
+function Ledger.SummarizeLegacyRival(entries, id, include)
+    local stats = { wins = 0, losses = 0, manualWins = 0, manualLosses = 0,
+        legacyWins = 0, legacyLosses = 0, kills = 0, deaths = 0, honorableKills = 0, honor = 0 }
+    for _, encounter in ipairs(entries or {}) do
+        if not include or include(encounter) then
+            stats.available = true
+            local outcome = Ledger.EncounterOutcome(encounter)
+            if outcome then
+                local field = (encounter.manual and "manual" or "legacy") .. (outcome == "win" and "Wins" or "Losses")
+                stats[field] = stats[field] + 1
+            elseif not encounter.manual and not encounter.outcome then
+                if encounter.direction == "killsAgainstThem" then stats.kills = stats.kills + 1
+                elseif encounter.direction == "deathsToThem" then stats.deaths = stats.deaths + 1 end
+                local credit = Ledger.LegacyContribution(encounter, id)
+                if credit == "win" then stats.wins = stats.wins + 1
+                elseif credit == "loss" then stats.losses = stats.losses + 1 end
+            end
+            stats.honorableKills = stats.honorableKills + (encounter.honorableKills or 0)
+            stats.honor = stats.honor + (encounter.honor or 0)
+        end
+    end
+    return stats
+end
+
 local function LegacyStats(db, id)
     local index = legacyIndexes[db]
     if not index then index = {}; legacyIndexes[db] = index end
@@ -493,23 +517,8 @@ local function LegacyStats(db, id)
     local count = entries and #entries or 0
     local stats = index[id]
     if stats and stats.entries == entries and stats.count == count then return stats end
-    stats = { entries = entries, count = count, wins = 0, losses = 0, manualWins = 0, manualLosses = 0,
-        legacyWins = 0, legacyLosses = 0, kills = 0, deaths = 0, honorableKills = 0, honor = 0 }
-    for _, encounter in ipairs(entries or {}) do
-        local outcome = Ledger.EncounterOutcome(encounter)
-        if outcome then
-            local field = (encounter.manual and "manual" or "legacy") .. (outcome == "win" and "Wins" or "Losses")
-            stats[field] = stats[field] + 1
-        elseif not encounter.manual and not encounter.outcome then
-            if encounter.direction == "killsAgainstThem" then stats.kills = stats.kills + 1
-            elseif encounter.direction == "deathsToThem" then stats.deaths = stats.deaths + 1 end
-            local credit = Ledger.LegacyContribution(encounter, id)
-            if credit == "win" then stats.wins = stats.wins + 1
-            elseif credit == "loss" then stats.losses = stats.losses + 1 end
-        end
-        stats.honorableKills = stats.honorableKills + (encounter.honorableKills or 0)
-        stats.honor = stats.honor + (encounter.honor or 0)
-    end
+    stats = Ledger.SummarizeLegacyRival(entries, id)
+    stats.entries, stats.count = entries, count
     index[id] = stats
     return stats
 end

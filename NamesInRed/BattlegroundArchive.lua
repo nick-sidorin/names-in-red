@@ -142,6 +142,7 @@ end
 local function Update(match)
     Snapshot(match)
     if addon.RefreshBattlegroundArchive then addon.RefreshBattlegroundArchive() end
+    if addon.RefreshRivalModeSummary then addon.RefreshRivalModeSummary() end
 end
 
 local function CloseCurrent()

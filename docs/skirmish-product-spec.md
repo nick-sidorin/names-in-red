@@ -11,7 +11,13 @@ The cards share the Skirmishes header and use anchored tooltips over each
 counter with full names and exact values when the displayed number is
 abbreviated. The card action opens a separate sortable scoreboard. See the [archive
 contract](battleground-product-direction.md#3-battlegrounds-journal).
-Battleground rival scores are deferred.
+Rival cards and Information display separate Skirmish statistics and
+Battleground statistics. The world block uses Character POV contribution
+and its existing manual semantics. The battleground block uses only
+confirmed direct player finishing blows from retained evidence. Its
+secondary match count describes co-presence, and unavailable values retain
+a placeholder. New frag acquisition and the per-opponent match archive are
+deferred.
 
 ## 1. Product goal: Character POV
 

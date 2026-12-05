@@ -3022,3 +3022,21 @@ covers the format previously observed on 3 December, including objective
 metadata, snapshot references, late readability, and deduplication. No
 private player rows are included in fixtures. Live capture timing, card density, icon rendering and localized header fit
 still require a Forever smoke test.
+
+
+#### Rival summary by PvP mode
+
+The world summary projects the existing indexed contribution results and
+legacy/manual counters after excluding explicit battleground origins.
+Shared skirmish references do not contribute twice. Legacy standalone
+entries without a recorded origin keep their established world treatment.
+The global ledger and archived match collection remain independent.
+
+The battleground projection can read existing explicit direct player
+`party-kill` and `death-recap` events with the local and rival GUID in the
+saved sides. Pet and ambiguous deaths lack direct player credit. No new
+frag inference runs, including against the diagnostic buffer or scoreboard
+totals. Reliable co-presence uses the unique saved local row and exact GUID
+of the rival. A native zero can rule out a direction across the known
+opposing matches when no older evidence leaves coverage incomplete. A
+positive aggregate cannot prove a named finishing blow.
