@@ -99,6 +99,9 @@ for _, supported in ipairs({
     if supported == "esMX" then assert(addon.L.recentView == spanish) end
     if supported == "ruRU" then
         assert(addon.L.winTooltip == "Победа" and addon.L.lossTooltip == "Поражение")
+        assert(addon.L.rivalBGKillsHint == "Смертельный удар по этому противнику на поле боя.")
+        assert(addon.L.rivalBGDeathsHint == "Смертельный удар от этого противника на поле боя.")
+        assert(addon.L.rivalBGMatchesHint == "Количество матчей с участием противника.")
         assert(addon.L.personalScore == "Статистика стычек:" and addon.L.rivalBattlegroundStats == "Статистика полей боя:")
         assert(addon.L.rivalWinsHint == "Сколько раз ты победил этого противника в открытом мире, один или с союзниками.")
         assert(addon.L.rivalLossesHint == "Сколько раз этот противник победил тебя в открытом мире, один или с союзниками.")
@@ -1660,13 +1663,21 @@ local function CheckBookLifecycle()
     ProfileStat(addon.L.wins, 1)
     ProfileStat(addon.L.rivalBGKills, 0)
     ProfileStat(addon.L.rivalBGMatches, 1)
-    local matchHolder = assert(FindText(book, addon.L.statValue:format(addon.L.rivalBGMatches, 1))).parent
-    local matchSlot
-    for _, child in ipairs(matchHolder.children) do if child.scripts.OnEnter then matchSlot = child; break end end
-    assert(matchSlot)
-    matchSlot.scripts.OnEnter(matchSlot)
-    assert(GameTooltip.title == addon.L.rivalBGMatchesHint)
-    matchSlot.scripts.OnLeave(matchSlot)
+    for _, metric in ipairs({
+        { addon.L.statValue:format(addon.L.rivalBGKills, 0), addon.L.rivalBGKillsHint },
+        { addon.L.statMissing:format(addon.L.battlegroundDeaths), addon.L.rivalBGDeathsHint },
+        { addon.L.statValue:format(addon.L.rivalBGMatches, 1), addon.L.rivalBGMatchesHint },
+    }) do
+        local holder = assert(FindText(book, metric[1])).parent
+        local slot
+        for _, child in ipairs(holder.children) do
+            if child.scripts.OnEnter then slot = child; break end
+        end
+        assert(slot)
+        slot.scripts.OnEnter(slot)
+        assert(GameTooltip.title == metric[2])
+        slot.scripts.OnLeave(slot)
+    end
     addon.Ledger.Remove(addon.db, emptyProfile)
     profileTabs[2].scripts.OnClick(profileTabs[2])
     local worldCardLabel = assert(FindText(book, addon.L.personalScore))
