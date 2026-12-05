@@ -10,8 +10,8 @@ local sideTabs = {}
 local bookLayout = { contentWidth = 800, contentHeight = 600, leftInset = 5, rightInset = 7, bottomInset = 5,
     headerTop = 21, headerHeight = 44 }
 local overviewPage, rivalsPage, recentPage, recentList, recentEmpty
-local battlePage, battleList, selectedSkirmishID
-local overviewView, rivalsView, recentView, battleView = 1, 2, 3, 4
+local battlePage, battleList, selectedSkirmishID, battlegroundPage
+local overviewView, rivalsView, recentView, battlegroundView, battleView = 1, 2, 3, 4, 5
 local activeView, firstRivalsVisit = overviewView, true
 local recentLimit = 100
 local infoTab, historyTab = 1, 2
@@ -23,7 +23,7 @@ local reagentSlotHeight, reagentRowSpacing = 50, -5
 local sectionGap = 20
 local statSwordInset = 0.11
 
-local function SetStatIconCrop(icon, texture)
+function addon.SetStatIconCrop(icon, texture)
     local inset, shift = 0, 0
     if texture == addon.swordsIconPath then
         shift = 1 / 128
@@ -114,7 +114,7 @@ local function Stat(parent, section, x, y, width, texture, tooltipText, showHist
         label:SetPoint("LEFT", holder, "LEFT", 46, 0)
         label:SetHeight(36)
     end
-    SetStatIconCrop(icon, texture)
+    addon.SetStatIconCrop(icon, texture)
     holder:SetPoint("TOPLEFT", section, "BOTTOMLEFT", x, y)
 
     slot:SetScript("OnEnter", function(self)
@@ -262,6 +262,7 @@ local function SetBookView(view)
     rivalsPage:SetShown(view == rivalsView)
     recentPage:SetShown(view == recentView)
     battlePage:SetShown(view == battleView)
+    battlegroundPage:SetShown(view == battlegroundView)
     if view ~= battleView then selectedSkirmishID = nil end
     local sideView = view == battleView and rivalsView or view
     for index, tab in ipairs(sideTabs) do tab:SetChecked(index == sideView) end
@@ -278,6 +279,10 @@ function addon.RefreshBook(resetSearch)
     end
     if activeView == overviewView then
         overviewPage:Refresh()
+        return
+    end
+    if activeView == battlegroundView then
+        battlegroundPage:Refresh()
         return
     end
     if activeView == battleView then
@@ -418,6 +423,19 @@ local function MakeDraggable(frame)
     frame:HookScript("OnHide", Stop)
 end
 
+addon.InsideTrim = InsideTrim
+
+function addon.UseJournalWindowBehavior(frame)
+    MakeDraggable(frame)
+    frame:HookScript("OnShow", function(self)
+        self:Raise()
+        PlaySound(SOUNDKIT.UI_PROFESSIONS_WINDOW_OPEN)
+    end)
+    frame:HookScript("OnHide", function()
+        PlaySound(SOUNDKIT.UI_PROFESSIONS_WINDOW_CLOSE)
+    end)
+end
+
 local function OpenSkirmish(id)
     if not (addon.db.skirmishes and addon.db.skirmishes[id]) then return end
     selectedSkirmishID = id
@@ -443,14 +461,11 @@ local function OpenRival(id)
     addon.RefreshBook(true)
 end
 
-local function FullSkirmishList(pane, bind, initiallyExpanded)
+local function FullCardList(pane, createCard, bind, measure, initiallyExpanded)
     local leftInset, rightGutter = 20, 42
     local width = pane:GetWidth() - leftInset - rightGutter
-    local function CreateBattleCard(parent, cardWidth, onMapShown, toggleTimeline)
-        return addon.CreateSkirmishCard(parent, cardWidth, onMapShown, OpenRival, toggleTimeline)
-    end
     local list = CardList(pane, leftInset, -42, width, pane:GetHeight() - 56,
-        CreateBattleCard, bind, addon.SkirmishCardHeight, initiallyExpanded)
+        createCard, bind, measure, initiallyExpanded)
     local bar = list.ScrollBar
     bar:ClearAllPoints()
     bar:SetPoint("TOP", list, "TOPRIGHT", rightGutter / 2, 0)
@@ -458,9 +473,31 @@ local function FullSkirmishList(pane, bind, initiallyExpanded)
     return list
 end
 
-local function CreateSideTabs()
-    local labels = { L.overviewView, L.rivalsView, L.historyTab }
-    for view, icon in ipairs(addon.overviewTabIcons) do
+local function FullSkirmishList(pane, bind, initiallyExpanded)
+    local function CreateBattleCard(parent, cardWidth, onMapShown, toggleTimeline)
+        return addon.CreateSkirmishCard(parent, cardWidth, onMapShown, OpenRival, toggleTimeline)
+    end
+    return FullCardList(pane, CreateBattleCard, bind, addon.SkirmishCardHeight, initiallyExpanded)
+end
+
+local function CreateBattlegroundPage(leftInset, contentTop, contentWidth, contentHeight)
+    battlegroundPage = Pane(window, leftInset, -contentTop, contentWidth, contentHeight)
+    BattlefieldBackground(battlegroundPage, true)
+    function battlegroundPage:Refresh()
+        local list = FullCardList(self, addon.CreateBattlegroundCard, function(card, match)
+            card:SetMatch(match)
+        end, addon.BattlegroundCardHeight)
+        addon.CreateBattlegroundJournal(self, list, window)
+        self:Refresh()
+    end
+end
+
+local function CreateSideTabs(leftInset, contentTop, contentWidth, contentHeight)
+    CreateBattlegroundPage(leftInset, contentTop, contentWidth, contentHeight)
+    local labels = { L.overviewView, L.rivalsView, L.historyTab, L.battlegroundJournal }
+    local icons = { unpack(addon.overviewTabIcons) }
+    icons[4] = "Interface\\Icons\\Achievement_BG_winWSG"
+    for view, icon in ipairs(icons) do
         local tab = CreateFrame("Frame", nil, window, "LargeSideTabButtonTemplate")
         tab:EnableMouse(true)
         if view > 1 then
@@ -502,7 +539,7 @@ local function OpenBook()
         window:SetTitle(addon.title)
         addon.SetBookPortrait(window)
         window.onCloseCallback = function() window:Hide(); return false end
-        MakeDraggable(window)
+        addon.UseJournalWindowBehavior(window)
         tinsert(UISpecialFrames, window:GetName())
         -- The overview atlas can be translucent over the game world.
         local backing = window:CreateTexture(nil, "BACKGROUND", nil, -7)
@@ -747,21 +784,23 @@ local function OpenBook()
             card:SetSkirmish(battle, selected, expanded, selectedSkirmishID)
         end, true)
 
-        CreateSideTabs()
+        CreateSideTabs(leftInset, contentTop, contentWidth, contentHeight)
         addon.CreateOverviewPage(overviewPage, functionalOverview, sideTabs[overviewView].Icon)
         SetBookView(activeView)
-        window:HookScript("OnShow", function(self)
-            self:Raise()
-            PlaySound(SOUNDKIT.UI_PROFESSIONS_WINDOW_OPEN)
-        end)
         window:HookScript("OnHide", function()
-            PlaySound(SOUNDKIT.UI_PROFESSIONS_WINDOW_CLOSE)
             search:ClearFocus()
             StaticPopup_Hide(deletePopup)
         end)
     end
     window:Show()
     if activeView == overviewView then overviewPage:RefreshCharacter() else addon.RefreshBook() end
+end
+
+function addon.OpenBattlegroundJournal()
+    OpenBook()
+    if not window then return end
+    SetBookView(battlegroundView)
+    addon.RefreshBook()
 end
 
 SLASH_NAMESINREDOPEN1 = "/nir"

@@ -29,7 +29,7 @@ end
 local tooltipLines, tooltipWrap = {}, {}
 GameTooltip = {
     IsOwned = function(self, owner) return self.owner == owner end,
-    SetOwner = function(self, owner) self.owner = owner end,
+    SetOwner = function(self, owner, anchor) self.owner, self.anchor = owner, anchor end,
     SetText = function(self, title, _, _, _, _, wrap) self.title, self.titleWrap = title, wrap end,
     Show = function(self) self.shown = true end,
     Hide = function(self) self.shown, self.owner = false, nil end,
@@ -411,6 +411,8 @@ function CreateFrame(_, _, parent, template)
     region.template = template
     if template == "CommonSquareIconButtonTemplate" then
         region.Icon = MockRegion(region)
+        function region:SetIcon(texture) self.Icon:SetTexture(texture) end
+        function region:SetTooltipAnchor(anchor) self.tooltipAnchor = anchor end
         function region:SetAtlas(atlas) self.Icon:SetAtlas(atlas) end
         region:SetScript("OnMouseDown", function(self) self.Icon:SetPoint("CENTER", self, "CENTER", -2, -1) end)
         region:SetScript("OnMouseUp", function(self) self.Icon:SetPoint("CENTER", self, "CENTER", -1, 0) end)
@@ -1270,9 +1272,10 @@ local function CheckBookLifecycle()
     slash("")
     local openedBook = book
     assert(book:IsShown() and opened == 1 and closed == 0)
-    assert(#sideTabs == 3 and sideTabs[1].checked and sideTabs[1].tooltipText == addon.L.overviewView)
+    assert(#sideTabs == 4 and sideTabs[1].checked and sideTabs[1].tooltipText == addon.L.overviewView)
     assert(sideTabs[1].Icon.texture == "Interface\\Icons\\Achievement_General")
     assert(sideTabs[2].tooltipText == addon.L.rivalsView and sideTabs[3].tooltipText == addon.L.historyTab)
+    assert(sideTabs[4].tooltipText == addon.L.battlegroundJournal and sideTabs[4].anchor[2] == sideTabs[3])
     assert(sideTabs[2].anchor[2] == sideTabs[1] and sideTabs[3].anchor[2] == sideTabs[2])
     assert(reveals == 0 and FindText(book, addon.L.overviewTotal).parent:IsVisible())
     local overview = FindText(book, addon.L.overviewTotal).parent.parent.parent
@@ -1771,6 +1774,241 @@ local function CheckBookLifecycle()
     sideTabs[2].scripts.OnClick(sideTabs[2], "LeftButton", true)
     assert(book:IsShown() and rivalList.selected == "manual:typed rival" and FindText(book, "Typed Rival"))
     assert(reveals == 2 and rivalList.entries[1].name == "Alpha Rival")
+
+    function GetServerTime() return 100000 end
+    assert(loadfile("NamesInRed/BattlegroundArchive.lua"))("NamesInRed", addon)
+    assert(loadfile("NamesInRed/BattlegroundAppearance.lua"))("NamesInRed", addon)
+    assert(loadfile("NamesInRed/BattlegroundJournal.lua"))("NamesInRed", addon)
+    local archiveScrolls, results
+    archiveScrolls = {}
+    local newFrame = CreateFrame
+    local callbacks = {}
+    C_Timer = { After = function(_, callback) callbacks[#callbacks + 1] = callback end }
+    UIParent:SetWidth(1320)
+    local function CloseEscape()
+        for _, name in ipairs(UISpecialFrames) do
+            if name == results:GetName() and results:IsShown() then results:Hide() end
+            if name == book:GetName() and book:IsShown() then book:Hide() end
+        end
+        for _, callback in ipairs(callbacks) do callback() end
+        callbacks = {}
+    end
+    function CreateFrame(kind, name, parent, template)
+        local frame = newFrame(kind, name, parent, template)
+        if name == "NamesInRedBattlegroundResults" then
+            results = frame
+            function frame:GetPortrait() return self.portrait end
+            frame.portrait, frame.PortraitContainer = MockRegion(frame), MockRegion(frame)
+            frame.Bg, frame.TopTileStreaks = MockRegion(frame), MockRegion(frame)
+            function frame:SetShown(shown)
+                if self.shown == shown then return end
+                self.shown = shown
+                local handler = self.scripts[shown and "OnShow" or "OnHide"]
+                if handler then handler(self) end
+            end
+        end
+        return frame
+    end
+    function CreateScrollBoxListLinearView()
+        return {
+            SetElementExtent = function(self, extent) self.extent = extent end,
+            SetElementInitializer = function(self, template, bind) self.template, self.bind = template, bind end,
+        }
+    end
+    BaseScrollBoxEvents = { OnScroll = "OnScroll" }
+    function ScrollUtil.InitScrollBoxListWithScrollBar(scroll, _, view)
+        archiveScrolls[view.extent] = scroll
+        scroll.rows = {}
+        function scroll:RegisterCallback(event, handler) self.scripts[event] = handler end
+        function scroll:SetDataProvider(entries)
+            self.entries = entries
+            for index, entry in ipairs(entries) do
+                local row = self.rows[index] or MockRegion(self)
+                self.rows[index] = row
+                view.bind(row, entry)
+                row:Show()
+            end
+            for index = #entries + 1, #self.rows do self.rows[index]:Hide() end
+        end
+        function scroll:ForEachFrame(callback)
+            for index in ipairs(self.entries) do callback(self.rows[index]) end
+        end
+    end
+    sideTabs[4].scripts.OnClick(sideTabs[4], "LeftButton", true)
+    assert(sideTabs[4].checked and FindText(book, addon.L.noBattlegroundMatches))
+    addon.SetBattlegroundDemo(true)
+    assert(FindText(book, addon.L.battlegroundDemo) and not addon.db.battlegroundArchive and not results)
+    local list = scrollFrames[#scrollFrames]
+    local first = assert(FindText(book, addon.L.battlegroundDemoWarsong)).parent
+    local second = assert(FindText(book, addon.L.battlegroundDemoAlterac)).parent
+    local third = assert(FindText(book, addon.L.battlegroundDemoArathi)).parent
+    assert(first.match.finishedAt > second.match.finishedAt and second.match.finishedAt > third.match.finishedAt)
+    assert(first:GetWidth() > 700 and first:GetHeight() < second:GetHeight())
+    local victory = assert(FindText(first, addon.L.winTooltip))
+    assert(victory.font == "GameFontNormal" and victory.parent:GetHeight() == 69)
+    assert(victory.parent.anchor[5] == -(34 + first:GetHeight()) / 2)
+    assert(FindText(second, addon.L.lossTooltip))
+    assert(FindText(third, addon.L.drawOutcome) and FindText(book, addon.L.shortUnknownOutcome))
+    local horde = "Interface\\Icons\\INV_BannerPVP_01"
+    local alliance = "Interface\\Icons\\INV_BannerPVP_02"
+    local neutralFlag = "Interface\\Icons\\INV_BannerPVP_03"
+    assert(sideTabs[4].Icon.texture == "Interface\\Icons\\Achievement_BG_winWSG")
+    local capture = assert(FindRegion(first, "texture", horde)).parent
+    local returns = assert(FindRegion(first, "texture", neutralFlag)).parent
+    capture.scripts.OnEnter(capture)
+    assert(GameTooltip.title == addon.L.battlegroundDemoCaptures and GameTooltip.anchor == "ANCHOR_TOP")
+    local lineCount = #tooltipLines
+    returns.scripts.OnEnter(returns)
+    assert(#tooltipLines == lineCount)
+    assert(GameTooltip.title == addon.L.battlegroundDemoReturns and not FindText(first, addon.L.battlegroundDemoReturns))
+    returns.scripts.OnLeave(returns)
+    local damage = assert(FindRegion(first, "texture", "Interface\\Icons\\Ability_Warrior_Cleave")).parent
+    local healing = assert(FindRegion(first, "texture", "Interface\\Icons\\Spell_Holy_Heal")).parent
+    assert(FindText(damage, addon.L.battlegroundThousands:format(59)))
+    assert(FindText(healing, addon.L.battlegroundThousands:format(4)))
+    for _, sample in ipairs({ { 999, 999 }, { 1000, 1 }, { 3898, 4 }, { 59489, 59 }, { 124780, 125 } }) do
+        local player = { isSelf = true, damageDone = sample[1], objectives = {} }
+        local probe = addon.CreateBattlegroundCard(MockRegion(), 738)
+        probe:SetMatch({ players = { player }, objectives = {}, finishedAt = 900 })
+        local counter = assert(FindRegion(probe, "texture", "Interface\\Icons\\Ability_Warrior_Cleave")).parent
+        assert(FindText(counter, sample[1] >= 1000 and addon.L.battlegroundThousands:format(sample[2]) or "999"))
+        local beforeTooltip = #tooltipLines
+        counter.scripts.OnEnter(counter)
+        assert(GameTooltip.anchor == "ANCHOR_TOP")
+        if sample[1] >= 1000 then
+            assert(tooltipLines[#tooltipLines] == tostring(sample[1]) and #tooltipLines == beforeTooltip + 1)
+        else
+            assert(#tooltipLines == beforeTooltip)
+        end
+        probe:SetMatch({ players = {}, objectives = {}, finishedAt = 900 })
+        assert(not GameTooltip:IsOwned(counter) and FindText(counter, "-"))
+    end
+    local originalMatch = first.match
+    local match = { map = 489, localTeam = 0, players = {{ isSelf = true, faction = 1, objectives = {} }},
+        objectives = { [42] = { id = 42, name = "Localized name" } }, finishedAt = 900 }
+    first:SetMatch(match)
+    assert(FindRegion(first, "texture", alliance) and not FindRegion(first, "texture", horde))
+    assert(FindRegion(first, "texture", alliance).texcoords[1] == 0.08)
+    match.map, match.objectives[42].iconName = nil, "custom-objective"
+    first:SetMatch(match)
+    local atlas = assert(FindRegion(first, "atlas", "custom-objective"))
+    assert(atlas.texcoords[1] == 0)
+    match.map, match.localTeam, match.players = 489, nil, {}
+    first:SetMatch(match)
+    assert(FindRegion(first, "texture", neutralFlag) and not FindRegion(first, "texture", alliance))
+    first:SetMatch(originalMatch)
+    assert(FindText(first, "-") and FindText(first, "0"))
+    assert(not FindText(first, "Demo10-Preview"))
+    SCORE_KILLING_BLOWS = "Außergewöhnlich lange lokalisierte Beschriftung für Todesstöße"
+    local action = assert(FindRegion(first, "template", "CommonSquareIconButtonTemplate"))
+    assert(action.Icon.texture == "Interface\\FriendsFrame\\InformationIcon" and action.tooltipAnchor == "ANCHOR_TOP")
+    assert(FindText(first, addon.L.battlegroundDemoWarsong).anchor[5] == action.anchor[5])
+    list:SetVerticalScroll(70)
+    local openedBefore, closedBefore = opened, closed
+    action.scripts.OnClick(action)
+    local scoreboard = archiveScrolls[24]
+    assert(results:IsShown() and results:GetWidth() > book:GetWidth() and #scoreboard.entries == 20)
+    assert(scoreboard.entries[1].killingBlows == 20 and opened == openedBefore + 1 and closed == closedBefore)
+    assert(not scoreboard.rows[1].scripts.OnEnter)
+    assert(FindRegion(results, "atlas", "common-insideframe"))
+    assert(FindText(results, "59K") and FindText(results, "4K"))
+    assert(not FindText(results, "59489") and not FindText(results, "3898"))
+    addon.RefreshBattlegroundArchive()
+    assert(opened == openedBefore + 1 and closed == closedBefore)
+    local sort = assert(FindText(results, SCORE_KILLING_BLOWS)).parent
+    assert(sort.label.maxLines == 3 and sort.label.wordWrap and sort:GetWidth() >= 72)
+    sort.scripts.OnEnter(sort)
+    assert(GameTooltip.title == addon.L.battlegroundKillingBlows and GameTooltip.anchor == "ANCHOR_TOP")
+    scoreboard.scripts.OnScroll()
+    assert(not GameTooltip:IsOwned(sort))
+    assert(sort.arrow.texture == "Interface\\Buttons\\UI-SortArrow" and sort.arrow.texcoords[3] == 0)
+    sort.scripts.OnClick(sort)
+    assert(scoreboard.entries[1].killingBlows == 1 and sort.arrow.texcoords[3] == 1)
+    local flag = assert(FindText(results, addon.L.battlegroundDemoCaptures)).parent
+    flag.scripts.OnClick(flag)
+    assert(scoreboard.entries[1].objectives[42] == 1 and flag.arrow.shown)
+    local damageHeader = assert(FindText(results, addon.L.battlegroundDamage)).parent
+    assert(scoreboard.rows[1].values[6].anchor[4] == damageHeader.anchor[4])
+    assert(damageHeader.arrow.anchor[1] == "BOTTOM")
+    local visibleWidth = flag.parent.parent:GetWidth()
+    local headersWidth = 0
+    for _, header in ipairs(flag.parent.children) do
+        if header.shown then headersWidth = headersWidth + header:GetWidth() end
+    end
+    assert(math.abs(visibleWidth - headersWidth) < 0.001)
+    flag.scripts.OnEnter(flag)
+    CloseEscape()
+    assert(not GameTooltip:IsOwned(flag))
+    assert(not results:IsShown() and book:IsShown() and list:GetVerticalScroll() == 70)
+    assert(closed == closedBefore + 1)
+    local secondAction = assert(FindRegion(second, "template", "CommonSquareIconButtonTemplate"))
+    secondAction.scripts.OnClick(secondAction)
+    assert(#scoreboard.entries == 80 and sort.arrow.texcoords[3] == 0)
+    assert(FindText(results, addon.L.battlegroundDemoObjective:format(10))
+        and not FindText(results, addon.L.battlegroundDemoCaptures))
+    results.onCloseCallback()
+    assert(not results:IsShown() and list:GetVerticalScroll() == 70)
+    secondAction.scripts.OnClick(secondAction)
+    addon.SetBattlegroundDemo(false)
+    assert(not results:IsShown())
+    assert(FindText(book, addon.L.noBattlegroundMatches) and not addon.db.battlegroundArchive)
+
+    local unresolved = {
+        id = "unresolved", name = "Unresolved local character", finishedAt = 99999,
+        objectives = { [91] = { id = 91, name = "Verified objective metadata", iconName = "worldquest-icon-flag" } },
+        players = { { name = "Enemy-Realm", faction = 0, killingBlows = 99, objectives = { [91] = 4 } } },
+    }
+    addon.db.battlegroundArchive = { unresolved = unresolved }
+    addon.RefreshBattlegroundArchive()
+    local partial = assert(FindText(book, unresolved.name)).parent
+    assert(FindText(partial, "-") and not FindText(partial, "99"))
+    local nativeObjective = assert(FindRegion(partial, "atlas", "worldquest-icon-flag")).parent
+    nativeObjective.scripts.OnEnter(nativeObjective)
+    assert(GameTooltip.title == "Verified objective metadata" and GameTooltip.anchor == "ANCHOR_TOP")
+
+    local raceRows = {
+        { name = "First", raceName = "Ночная эльфийка", gender = 3, classToken = "HUNTER", killingBlows = 5, damageDone = 1001 },
+        { name = "Second", raceName = "Гномка", gender = 3, classToken = "rogue", killingBlows = 4, damageDone = 1000 },
+        { name = "Third", raceName = "Гном", gender = 2, classToken = "MAGE", killingBlows = 3, damageDone = 1002 },
+        { name = "Fourth", raceName = "Небеснорожденная из Ваятелей ветра", gender = 3, killingBlows = 2 },
+        { name = "Fifth", raceID = 34, gender = 2, killingBlows = 1 },
+        { name = "Sixth", raceName = "Unverified", gender = 2 },
+    }
+    CLASS_ICON_TCOORDS = { HUNTER = {0, 0.25, 0, 0.25}, ROGUE = {0, 0.25, 0, 0.25}, MAGE = {0, 0.25, 0, 0.25} }
+    GetRaceAtlas = function(race, sex, high) return (high and "raceicon128-" or "raceicon-") .. race .. "-" .. sex end
+    local atlasLookup = C_Texture.GetAtlasInfo
+    C_Texture.GetAtlasInfo = function(atlas)
+        if atlas:match("^raceicon") then
+            if atlas:match("skyborne") then return atlas:match("-c60$") and {} end
+            return not atlas:match("-c60$") and {}
+        end
+        return atlasLookup(atlas)
+    end
+    unresolved.players = raceRows
+    addon.OpenBattlegroundResults(unresolved)
+    assert(scoreboard.rows[1].race.atlas == "raceicon128-nightelf-female")
+    assert(scoreboard.rows[2].race.atlas == "raceicon128-gnome-female" and scoreboard.rows[2].class.shown)
+    assert(scoreboard.rows[3].race.atlas == "raceicon128-gnome-male")
+    assert(scoreboard.rows[4].race.atlas == "raceicon128-skyborne-female-c60")
+    assert(scoreboard.rows[5].race.atlas == "raceicon128-darkirondwarf-male")
+    assert(not scoreboard.rows[6].race.shown and not scoreboard.rows[6].class.shown)
+    damageHeader.scripts.OnClick(damageHeader)
+    assert(scoreboard.entries[1] == raceRows[3] and scoreboard.entries[2] == raceRows[1])
+    unresolved.players = { raceRows[6] }
+    addon.OpenBattlegroundResults(unresolved)
+    assert(not scoreboard.rows[1].race.shown and not scoreboard.rows[1].class.shown)
+    assert(scoreboard.rows[1].race.texcoords[1] == 0 and scoreboard.rows[1].race.texcoords[2] == 1)
+    assert(addon.BattlegroundRaceToken("地精") == nil and addon.BattlegroundRaceToken("地精", "zhCN") == "goblin"
+        and addon.BattlegroundRaceToken("地精", "zhTW") == "gnome")
+    assert(addon.BattlegroundRaceToken("Nachtelfe") == "nightelf")
+    C_AlliedRaces = { GetRaceInfoByID = function(id)
+        if id == 95 then return { femaleName = "Localized client-only female form" } end
+    end }
+    assert(addon.BattlegroundRaceToken("Localized client-only female form") == "skyborne")
+    addon.db.rivals["Player-verified"] = { race = "orc", sex = 3, class = "SHAMAN" }
+    local knownRace, knownSex, knownClass = addon.BattlegroundPlayerAppearance({ guid = "Player-verified" })
+    assert(knownRace == "orc" and knownSex == 3 and knownClass == "SHAMAN")
+
 end
 CheckBookLifecycle()
 print("Journal opening, retained view state, profile, tooltip refresh, removal and reset checks passed")

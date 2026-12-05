@@ -1,6 +1,6 @@
 # Names in Red — World PvP and Battlegrounds product direction
 
-**Decision checkpoint: 3 December 2026.** The owner favors distinct world-skirmish and battleground-match histories and separate rival statistics. This is the agreed product direction, not a claim that the new behavior is implemented or a finalized implementation contract. Exact personal frag attribution, migration, settings and layout decisions remain open. Read the [Character POV specification](skirmish-product-spec.md) for existing world PvP rules.
+**Decision checkpoint: 4 December 2026.** World skirmishes and battleground matches have distinct histories. The first Battlegrounds archive preview implements completed matches and native scoreboard data. Opponent projections and personal frag attribution remain future work. Read the [Character POV specification](skirmish-product-spec.md) for existing world PvP rules.
 
 ## 1. Product intent
 
@@ -11,7 +11,7 @@ Names in Red remains a character's personal PvP journal: remember who fought me,
 - **Opponents:** retain one identity for each character across both modes, but present distinct histories and metrics. Do not equate participating in an opposing team with fighting that player.
 - Do not let numerous incomplete BG cards obscure world adventures or bias world skirmish totals. A filter alone would hide the presentation problem without resolving misleading scoring. Prefer a structural separation.
 
-This direction supersedes the earlier target of automatically projecting every sufficiently observed BG combat window into the shared skirmish feed and combining its rival outcomes with world PvP. That earlier behavior still exists in the implementation and historical specification. Until a migration is approved and implemented, preserve all saved facts and history; do not silently delete, reclassify, or reinterpret existing records.
+This direction supersedes the earlier target of automatically projecting every sufficiently observed BG combat window into the shared skirmish feed and combining its rival outcomes with world PvP. PR #71 paused automatic battleground skirmish capture and preserved existing records. Keep historical skirmish cards and their scores accessible while the match archive develops separately.
 
 ## 2. World skirmishes
 
@@ -21,18 +21,41 @@ A real BG local clash can conceptually be a skirmish (for example two defenders 
 
 ## 3. Battlegrounds journal
 
-One record per played match, not one record per combat window, death, or entire session masquerading as a skirmish.
+One record represents a completed battleground match. The character's
+journal records the final native scoreboard automatically regardless of the
+research setting. Keep the map, date, duration, result, both teams, readable
+player metadata and native counters. The first archive does not create records
+for exits without a completion signal or infer earlier participation from an
+absent final row.
 
-The desired match detail is an attractive, Warcraft-native counterpart to the game's end-of-match scoreboard, using the established portrait and faction visual language where appropriate. Preserve as available:
+The Battlegrounds tab uses the full journal width for compact,
+newest-first match cards. A card shows the battleground name, local date and
+time, duration, and the result for the character's team. Share the Skirmishes
+header geometry, border, divider, outcome art and scrolling behavior. Show the six personal
+combat and reward totals as icon counters with tooltips. Use the single known
+local row and keep unavailable values distinct from zero. The card wraps
+additional icon-only objective counters into as many rows as the map requires.
+The Warsong capture counter uses the enemy team's flag, with a neutral flag
+for returns or an unknown team. The result has a dedicated left sector centered against the stat block.
+Damage and healing round to whole thousands from 1,000 on cards and in the
+scoreboard. Card tooltips show full metric names and add the exact damage or
+healing only when the visible value is compact.
 
-- Map/name, date/time, duration, final result and winning faction; distinguish completed, abandoned and incomplete capture.
-- Both teams and individual player identities, class/race/sex and other readable profile fields. Reuse shared character portraits; missing fields remain unknown.
-- Each player's native killing blows, deaths, honorable kills, damage, healing, honor gained and objective-specific columns (e.g. captures and returns in Warsong Gulch). Keep the native meaning and units of each column; never invent zero for a missing field.
-- The local character's summary, verified individual kill/death facts and, where available, time of the encounter and actual source/owner of a pet's finishing blow.
-- Match membership can change. A final scoreboard is a final snapshot, not proof that everyone who participated is still present. Preserve verified earlier participants separately from final rows, without assigning missing final statistics or duplicate identities.
-- Keep match totals independent of attributed personal facts and the global cumulative Honor counter. Do not add a match reward again if it was already recorded as an award.
+The card's results action opens a separate wide window. Both factions share a
+scrolling scoreboard with small race and class icons before each name. Headers
+sort both directions, starting at descending killing blows for a newly opened
+match. Use the full table width, wrap long headers and expose their full labels
+in anchored tooltips. The roster rows remain tooltip-free and sorting uses the exact saved values.
+Race badges use stable tokens and the client race catalog's gendered names,
+with GUID-linked appearance as a fallback. Use the journal's title drag, interior trim, open/close sounds and
+native sort arrow. Escape and the close button preserve journal scroll. The saved table has its own sorting and scroll state.
 
-This is a product direction, not authorization to invent data, redesign the runtime immediately, or release a build. Final table layout, columns, sorting, long-term retention policy for raw diagnostic samples and navigation details remain to be designed. Permanent match summaries and verified personal facts should not depend on temporary diagnostic buffers.
+Import confirmed completion evidence from existing diagnostics on upgrade.
+Deduplicate rolling and full-match diagnostics by the map and completion time.
+An earlier partial capture can retain the known local totals with an
+incomplete-roster label. Durable entries remain accessible after diagnostic
+eviction and reload. Demo matches are session-only. Individual frag
+attribution, pre-finish roster history and opponent views remain separate work.
 
 ## 4. Rival profiles and personal BG score
 
@@ -85,10 +108,10 @@ If a named association cannot be established, retain the native match total and 
 
 ## 7. Next work and open decisions
 
-1. Keep PR #71 open for diagnostic/technical work; preserve the verified Honor repair. The prior broad BG-skirmish reconstruction handoff was not sent and should not be executed unchanged.
-2. The unsupported combat-log registration experiment and its cleanup have been removed. Verify permitted reads and client behavior in future captures.
-3. Evaluate named frag attribution offline using the existing capture before requesting more live matches. Report established pairs, ambiguous/unattributable events and coverage separately. No forced assignment to hit a target count.
-4. Agree on exact player/pet score rules, default recording settings, legacy BG record handling, match identity/deduplication and migration before changing the product projections. Preserve world data and existing global Honor. Decide whether incomplete old BG cards are hidden, archived or migrated with provenance; no deletion by default.
-5. Design and implement the match archive and separate rival views in deliberately scoped stages. Add acceptance/regression tests for repeat matches, repeated actual deaths, changed rosters, missing identities, reload, recording-off behavior, aggregate rebuilds and world scoring isolation.
-
-PR #71 implements PvP Rank and pauses active battleground skirmish capture. Existing cards remain accessible. The archive, rival projections and individual frag attribution are deferred.
+- Verify the archive and read timing in live Forever on both factions,
+  including a large roster and a match with several objective columns.
+- Establish exact individual frag attribution offline before changing the
+  rival projections. Agree on player and pet rules and the treatment of
+  incomplete older cards before any migration beyond the match archive.
+- Preserve established World PvP and global Honor behavior as future
+  battleground features are added.

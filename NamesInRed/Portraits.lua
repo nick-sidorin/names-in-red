@@ -46,6 +46,15 @@ local function SetClassIcon(icon, class)
     return true
 end
 
+addon.SetClassIcon = SetClassIcon
+
+function addon.SetRaceIcon(icon, race, sex)
+    if not race or (sex ~= 2 and sex ~= 3) or not GetRaceAtlas then return end
+    local gender = sex == 3 and "female" or "male"
+    return addon.ApplyAtlas(icon, GetRaceAtlas(race, gender, true), true)
+        or addon.ApplyAtlas(icon, GetRaceAtlas(race, gender), true)
+end
+
 function addon.CreateRoundIcon(parent, size)
     size = size or 64
     local icon = parent:CreateTexture(nil, "ARTWORK")
@@ -65,14 +74,9 @@ local function SetRacePortrait(portrait, rival, id, size, mirrored)
         local knownRace, knownSex, knownClass = addon.RivalAppearance(id)
         race, sex, class = knownRace, knownSex, class or knownClass
     end
-    if race and (sex == 2 or sex == 3) and GetRaceAtlas then
-        local gender = sex == 3 and "female" or "male"
-        if addon.ApplyAtlas(portrait, GetRaceAtlas(race, gender, true), true)
-            or addon.ApplyAtlas(portrait, GetRaceAtlas(race, gender), true) then
-            -- Mirror the atlas region in texture-local coordinates.
-            if mirrored then portrait:SetTexCoord(1, 0, 0, 1) end
-            return
-        end
+    if addon.SetRaceIcon(portrait, race, sex) then
+        if mirrored then portrait:SetTexCoord(1, 0, 0, 1) end
+        return
     end
     if not SetClassIcon(portrait, class) then
         portrait:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")

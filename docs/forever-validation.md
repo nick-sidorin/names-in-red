@@ -2907,3 +2907,118 @@ restricted tables have distinct statuses. The battleground diagnostics setting c
 history can still be browsed with the setting off.
 
 The intended procedure is in [the debug capture guide](debug-preview.md#full-battleground-research-capture).
+
+
+#### Battleground match archive
+
+The source reference is Forever 1.60.1 build 71091 at
+[Gethe/wow-ui-source c01a87b](https://github.com/Gethe/wow-ui-source/tree/c01a87b549bbc19e0f284c1616d18654c91297de/Interface/AddOns/Blizzard_PVPMatch).
+`Camelot/PVPMatchResults.lua` uses `PVP_MATCH_COMPLETE`,
+`C_PvP.GetActiveMatchWinner` and `GetBattlefieldArenaFaction`.
+`Camelot/PVPMatchScoreboard.lua` and `PVPMatchUtil.UpdateDataProvider` use
+the indexed scoreboard and native list frames. `PVPMatchTable.lua` binds
+that live API to its table builder and sends header clicks to
+`SortBattlefieldScoreData`. The Camelot override adds `honorGained`.
+Objective cells bind by `pvpStatID`, with definitions ordered by
+`orderIndex`. The archive builds its own data providers using
+`WowScrollBoxList`, `MinimalScrollBar`, the shared class texture, and the
+native race atlas resolved from the saved identity and the client race
+catalog. Its sorting and horizontal slider affect archive widgets only.
+Blizzard's `PVPCellNameMixin` displays the localized `raceName` as text
+in its tooltip. `PVPCellClassMixin` uses `classToken` with
+`CLASS_ICON_TCOORDS`. There is no native scoreboard race icon and
+`PVPScoreInfo` does not expose a race ID or file token. The earlier exact
+lookup against the single name in `C_CreatureInfo.GetRaceInfo` missed
+gendered names such as «Ночная эльфийка» and «Гномка», while «Гном» matched.
+
+The localized Forever CASC `ChrRaces.db2` (file data ID 1305311, layout
+`4F44C796`) provides the male/female display names and file tokens for the
+playable race catalog. The archive can match either name against existing
+records. It also honors a known race file or ID and may fill missing
+appearance using an exact readable player GUID. Current native
+`GetRaceInfo` and optional allied-race metadata supplement catalog aliases.
+Shared labels across locales are ambiguous for old entries without
+provenance. For example, «地精» is Goblin in zhCN and Gnome in zhTW. Live
+capture can resolve it using the capture locale and save the token in the
+existing race-file field. Unknown rows omit the icon. The client atlas data
+confirms the female and male Skyborne `-c60` variants. Pooled rows clear
+old race/class textures and coordinates when a new row has no matching data.
+The localized examples from the owner report are covered by regression
+fixtures. The complete private 3 December roster was not available for
+independent replay in this workspace.
+
+The journal uses its existing pane trim, illustrations and right-side tabs.
+Match cards share the Skirmishes scrolling list, spacing, border, divider,
+information action and four outcome markers. The card reads only the unique
+saved player row marked `isSelf`. Missing values use a font-safe dash.
+Counters are grouped and objective counters wrap, including maps with more
+than six objective columns. The battleground-only result marker uses 45 UI
+units with a larger caption. Its left sector is centered in the card body
+and uses the shared divider weight. World-skirmish marker size is unchanged.
+
+`MatchPVPStatColumn` provides `pvpStatID`, localized `name`, tooltip
+metadata and `orderIndex`. `PVPStatInfo` pairs that ID with a value and
+may supply an `iconName`. `PVPCellStatMixin:Populate` in
+`PVPMatchTable.lua` treats `iconName` as a native atlas. The archive uses
+the saved ID and metadata, applying the atlas when available and using an
+existing banner icon plus the label otherwise. The client asset
+`DBFilesClient/PVPStat.db2` (file data ID 2992919, layout `5FE7D861`)
+confirms Warsong Gulch map 489 stat 42 for Flag Captures and stat 44 for
+Flag Returns. It also confirms Arathi Basin map 529 stats 122 and 123 for
+Bases Assaulted and Bases Defended. The Warsong card selects the opposite
+flag using the saved local team. Returns and an unknown team use the
+neutral banner. The other objectives keep their native metadata. Saved
+labels keep the language of capture.
+
+The Forever CASC files verify the Battlegrounds icon (236396), information
+button (374216), Cleave (132338), Heal (135915), sort arrow (130863) and three
+PVP banners (132485 Horde, 132486 Alliance, 132487 neutral). Lua texture paths
+use escaped backslashes. Alpha bounds of the addon artwork give the sword
+about 80 of 128 pixels and the skull about 54 of 64. Shared stat cropping
+and 20/19-unit boxes bring both to about 16 visible UI units. Damage and
+healing use whole thousands with a K suffix in both displays. Saved numbers
+and sorting retain their exact values. Card tooltips supply full metric names
+and show a number only to expand abbreviated damage or healing. Shared
+reward coordinates crop square icon borders. Transparent art and native
+atlases retain their original texture handling.
+
+Results use the separate native portrait window and a `UI-SortArrow`
+texture with the crop/vertical flip from the stock `RealmListSortButton`.
+Date, time, duration and outcome use spacing without font-dependent Unicode
+separator glyphs. Headers and values share one computed center per numeric
+column. Headers wrap and show the full localized title in the tooltip.
+The native `CloseSpecialWindows` traverses every visible frame in
+`UISpecialFrames`. While results are open, only the journal's own Escape
+entry is suspended. The result window restores that entry on the next tick
+after closing. This leaves the journal visible and preserves its scroll.
+
+On native completion the recorder reads the current indexed table
+(`GetNumBattlefieldScores`, `C_PvP.GetScoreInfo(index)`), team sizes and
+`GetMatchPVPStatColumns`; the local GUID lookup can supplement a filtered
+or partial table. It refreshes immediately, after one and four seconds,
+before leaving when the map is still available, and after reload for the
+same saved result. The recorder never changes the native sort or filter.
+A filtered, protected or incomplete table may omit participants or fields.
+Team sizes, when readable, allow the UI to report incomplete coverage.
+The capture stores finite numbers and readable strings only. It never
+substitutes zero for missing data or uses a live combat value as a final
+total. Meaningful final snapshots and local totals can outlast the rolling
+diagnostic buffer. The archive is per character and separate from Honor,
+the native lifetime rank counters and the rival/skirmish index.
+
+Upgrade import uses the map and completion timestamp to join rolling
+completion rows and their nearby same-session final rosters, the research
+capture's completion snapshots (including
+snapshot references) and the old map-scoped local totals. A one-time marker
+prevents repeat imports. A full data reset clears the match archive and
+prevents the diagnostics import from restoring removed records. Completion
+and subsequent delayed reads update one record. Leaving early without a
+completion event does not create a completed-match entry.
+
+The available older private map-489 archive has an individual completion row
+with 6 killing blows, 36 honorable kills and 0 deaths. It lacks readable
+duration, result and a final team table. The synthetic full-trace regression
+covers the format previously observed on 3 December, including objective
+metadata, snapshot references, late readability, and deduplication. No
+private player rows are included in fixtures. Live capture timing, card density, icon rendering and localized header fit
+still require a Forever smoke test.

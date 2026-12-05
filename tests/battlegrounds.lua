@@ -158,6 +158,12 @@ C_DamageMeter.GetCombatSessionSourceFromType = function(_, _, guid)
 end
 -- A deliberately armed capture survives eviction from the standard buffer.
 instanceType, match, archive = "none", 3, {}
+local demo
+function addon.SetBattlegroundDemo(enabled) demo = enabled end
+SlashCmdList.NAMESINREDDEBUG("bgdemo")
+assert(demo == true)
+SlashCmdList.NAMESINREDDEBUG("bgdemo off")
+assert(demo == false)
 SlashCmdList.NAMESINREDDEBUG("bgresearch on")
 assert(addon.BattlegroundResearchStatus() == "armed")
 Fire("PLAYER_ENTERING_WORLD")

@@ -38,6 +38,14 @@ The map pin places a waypoint when the saved location supports one. Known
 rivals with a personal score show its icons and numbers in the standard unit
 tooltip.
 
+**Battlegrounds** records completed matches automatically. Each journal card
+shows the outcome and icon counters for your combat totals and objectives.
+Damage and healing use rounded thousands in both views. Hover a compact
+card counter for the exact value. Open **Match results** on a card to inspect both teams. Click a heading to sort, and use the
+horizontal slider when some objective columns extend beyond the window.
+A dash marks an unavailable value. Older captures may have an incomplete
+scoreboard.
+
 The interface follows the language selected in World of Warcraft. It supports
 English, German, Spanish, French, Italian, Korean, Brazilian Portuguese,
 Russian, Simplified Chinese, and Traditional Chinese.
@@ -50,11 +58,10 @@ and extract `NamesInRed/` into `_forever_/Interface/AddOns/`.
 Right-click the minimap icon or open **Options → AddOns → Names in Red**.
 Nameplate icons and unit tooltip information are enabled by default and can
 be toggled independently. **Reset data** confirms before deleting the current
-character's rivals, skirmishes and diagnostic logs. Display preferences and
+character's rivals, skirmishes, saved matches and diagnostic logs. Display preferences and
 the minimap icon position are kept. **Capture Battleground Diagnostics** is on
-by default. Saved battleground encounters and rival recognition remain
-available. New battleground activity goes to diagnostics while skirmish
-capture covers World PvP. **Recalculate journal statistics** rebuilds the
+by default. The completed-match archive works independently of this setting.
+Skirmish capture covers World PvP and existing battleground cards remain visible. **Recalculate journal statistics** rebuilds the
 derived totals from existing journal history.
 
 ## Chat commands
@@ -68,6 +75,7 @@ Enter these commands in the in-game chat box.
 | `/nirdebug` | Prints the number of retained and dropped diagnostic records and the session number. |
 | `/nirdebug sample` | Adds a diagnostic snapshot of the current target, mouseover, honorable kill totals and available PvP scoreboard data. |
 | `/nirdebug bgresearch on` | Arms one full-match research capture. Use `status` to check and `off` to stop. |
+| `/nirdebug bgdemo` | Opens six sample battleground cards. Use `/nirdebug bgdemo off` to return to the real archive. Samples clear on reload. |
 | `/nirdebug stats` | Captures the native character Statistics catalog to the local diagnostic history for research. |
 | `/nirdebug rank 0–14` | Previews the chosen PvP rank emblem and title in PvP Rank for this session. Use `/nirdebug rank reset` to restore the current rank. |
 | `/nirdebug rankprogress 0–100` | Previews the chosen progress percentage in PvP Rank for this session. Use `/nirdebug rankprogress reset` to restore the current progress. |
