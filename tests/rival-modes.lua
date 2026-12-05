@@ -62,4 +62,47 @@ db.battlegroundArchive.partial.players[2].guid = nil
 db.battlegroundArchive.partial.players[2].name = "A matching name alone is insufficient"
 assert(L.BattlegroundRivalStats(db, unknown).matches == 1)
 assert(L.BattlegroundRivalStats(db, "manual:only-name").kills == nil)
+local function Archived(id, time, localTeam, selfTeam, rivalTeam, rivalGUID)
+    return { id = id, finishedAt = time, localTeam = localTeam, players = {
+        { guid = me, isSelf = true, faction = selfTeam },
+        { guid = rivalGUID, name = "Same Name-Realm", faction = rivalTeam },
+    } }
+end
+
+local older = Archived("older", 10, 0, 0, 1, unknown)
+local newest = Archived("newest", 20, nil, 1, 0, unknown)
+local nativeTeam = Archived("native-team", 20, 1, nil, 0, unknown)
+local archive = {
+    ["z-duplicate"] = Archived("newest", 20, nil, 1, 0, unknown),
+    ["b-newest"] = newest,
+    ["a-native"] = nativeTeam,
+    older = older,
+    allies = Archived("allies", 21, 0, 0, 0, unknown),
+    ambiguous = Archived("ambiguous", 22, nil, nil, 0, unknown),
+    conflict = Archived("conflict", 23, 1, 0, 0, unknown),
+    nameless = Archived("nameless-guid", 24, 1, 1, 0, nil),
+    namesake = Archived("namesake", 25, 1, 1, 0, "Player-namesake"),
+    doubleSelf = Archived("double-self", 26, 1, 1, 0, unknown),
+    doubleRival = Archived("double-rival", 27, 1, 1, 0, unknown),
+    noSelf = Archived("no-self", 28, 1, 1, 0, unknown),
+    noRivalTeam = Archived("no-rival-team", 29, 1, 1, nil, unknown),
+}
+archive.doubleSelf.players[3] = { guid = "Player-other", isSelf = true, faction = 1 }
+archive.doubleRival.players[3] = { guid = unknown, faction = 0 }
+archive.noSelf.players[1].isSelf = nil
+db.battlegroundArchive = archive
+local summary, history = L.BattlegroundRivalStats(db, unknown)
+assert(summary.matches == #history and #history == 3)
+assert(history[1].match == nativeTeam and history[2].match == newest and history[3].match == older)
+assert(history[2].localTeam == 1 and history[2].player == newest.players[1] and history[2].rival == newest.players[2])
+assert(history[3].localTeam == 0 and archive.allies.players[2].faction == 0)
+assert(summary.kills == nil and summary.deaths == nil)
+assert(#L.RivalBattlegroundMatches(db, "manual:only-name") == 0)
+newest.players[1].killingBlows = 0
+db.battlegroundArchive = { ["b-newest"] = newest, ["z-duplicate"] = archive["z-duplicate"] }
+summary, history = L.BattlegroundRivalStats(db, unknown)
+assert(summary.matches == #history and #history == 1 and summary.kills == nil)
+db.battlegroundArchive = { allies = archive.allies, conflict = archive.conflict }
+summary, history = L.BattlegroundRivalStats(db, unknown)
+assert(summary.matches == nil and #history == 0)
 print("Rival modes remain separate, with direct battleground evidence and independently proved zeros")

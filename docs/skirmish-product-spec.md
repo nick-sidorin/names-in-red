@@ -276,7 +276,13 @@ supports the new semantics.
 
 The full skirmish card and cross-rival journal use the character's personal outcome. A compact card inside a rival profile must present the rival-specific result/credit, or clearly distinguish it from the overall personal outcome; never show an unqualified group Defeat as the result of a fight against a mage I helped defeat. If a single fight contains both a credited victory and a loss against one rival, represent both rather than force a misleading binary badge. A rival without enough evidence for credit remains in the history with no invented score. Keep the current native visual language and use concise labels/tooltips; exact layout can be designed later.
 
-Open-world and enabled battleground encounters feed the same rival history and display the same personal-score meaning across the profile, tooltip and nameplate. Disabling recording or a display setting follows section 2. Do not quietly omit healers or turn a personal score into a faction-wide scoreboard.
+The rival's Skirmishes tab, unit tooltip and nameplate use the open-world
+score. The profile’s Battles tab displays confirmed opposing-team matches from
+the Battlegrounds archive. Its Information counter uses the same match set.
+Battles cards show team outcome, scoreboard totals for each character and a
+separate head-to-head score. The latter requires confirmed direct events
+linked to that match. Missing figures display a dash. See
+[Battleground product direction](battleground-product-direction.md).
 
 ### History retention
 

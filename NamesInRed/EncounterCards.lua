@@ -329,6 +329,8 @@ end
 addon.CreateJournalCard = CreateCard
 addon.CreateJournalCardAction = CardActionButton
 addon.JournalDate = EncounterDate
+addon.CreateJournalDivider = Divider
+addon.battlegroundFinishingBlowIconPath = "Interface\\AddOns\\NamesInRed\\Art\\BattlegroundFinishingBlow.tga"
 
 function addon.CreateFullJournalHeader(card, zoneWidth, stampWidth)
     local zone = Label(card, "GameFontHighlight", "LEFT", cardInset, fullHeaderCenter, zoneWidth, "TOPLEFT")
@@ -345,10 +347,10 @@ function addon.AnchorFullJournalAction(card, action, stamp)
     stamp:SetPoint("RIGHT", card, "TOPRIGHT", -StampRight(compactActionRight), fullHeaderCenter)
 end
 
-local function CreateSkirmishResult(card, fitCaption, sectorWidth)
-    local size = sectorWidth and 45 or 56
-    local resultWidth = sectorWidth and sectorWidth - 16 or resultWidth
-    local unknownHint = sectorWidth and L.shortUnknownOutcome or L.unknownOutcome
+local function CreateSkirmishResult(card, fitCaption, sectorWidth, centeredWidth)
+    local size = centeredWidth and 40 or sectorWidth and 45 or 56
+    local resultWidth = centeredWidth or (sectorWidth and sectorWidth - 16) or resultWidth
+    local unknownHint = (sectorWidth or centeredWidth) and L.shortUnknownOutcome or L.unknownOutcome
     local center = CreateFrame("Frame", nil, card)
     center:SetSize(resultWidth, size + 24)
     local markers = {
@@ -399,8 +401,8 @@ local function CreateSkirmishResult(card, fitCaption, sectorWidth)
             addon.SetFramedMarkerTooltip(marker, nil)
             label = L.qualifiedOutcome:format(L.manual, label)
         elseif outcome == "win" or outcome == "loss" or outcome == "unknown" then
-            addon.SetFramedMarkerTooltip(marker, sectorWidth and label or outcome == "unknown" and unknownHint or nil)
-        elseif sectorWidth then
+            addon.SetFramedMarkerTooltip(marker, (sectorWidth or centeredWidth) and label or outcome == "unknown" and unknownHint or nil)
+        elseif sectorWidth or centeredWidth then
             addon.SetFramedMarkerTooltip(marker, label)
         end
         caption:SetText(label)
@@ -437,7 +439,7 @@ local function CompactResult(encounter, rivalID)
     return "noCredit"
 end
 
-local function CreateParticipantTile(parent, isOpponent, openRival, compact)
+local function CreateParticipantTile(parent, isOpponent, openRival, compact, raceIcon)
     local tile = CreateFrame("Button", nil, parent)
     tile.canOpenRival = openRival ~= nil
     tile.isOpponent = isOpponent
@@ -460,7 +462,7 @@ local function CreateParticipantTile(parent, isOpponent, openRival, compact)
 
     tile.avatar = addon.CreateParticipantPortrait(tile, {
         opposing = isOpponent, showCasualty = true, showClass = true,
-        highlightRim = true, livePlayerFallback = tile.isLocalCharacter,
+        highlightRim = true, livePlayerFallback = tile.isLocalCharacter, raceIcon = raceIcon,
     })
     local name = tile:CreateFontString(nil, "OVERLAY", "GameFontHighlight_NoShadow")
     name:SetPoint("TOP", tile.avatar.rim, "BOTTOM", 0, -2)
@@ -505,6 +507,17 @@ local function BindParticipantTile(tile, player, known, level, died, selectedRiv
     if selectedRivalID and player.rivalID == selectedRivalID then tile:LockHighlight()
     else tile:UnlockHighlight() end
     tile:Show()
+end
+
+function addon.CreateJournalCenteredResult(card, width)
+    return CreateSkirmishResult(card, false, nil, width)
+end
+
+function addon.CreateJournalParticipant(card, opposing, width, x, y, raceIcon)
+    local tile = CreateParticipantTile(card, opposing, nil, false, raceIcon)
+    tile:SetSize(width, rosterRowHeight)
+    tile:SetPoint("TOPLEFT", card, "TOPLEFT", x, y)
+    return function(player) BindParticipantTile(tile, player, {}, nil, false) end
 end
 
 local function LocationLabel(encounter)

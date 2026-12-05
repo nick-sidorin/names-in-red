@@ -67,14 +67,14 @@ function addon.CreateRoundIcon(parent, size)
     return icon, ring
 end
 
-local function SetRacePortrait(portrait, rival, id, size, mirrored)
+local function SetRacePortrait(portrait, rival, id, size, mirrored, raceIcon)
     portrait:SetSize(size * 13 / 16, size * 13 / 16)
     local race, sex, class = rival.race, rival.sex, rival.class
     if not race then
         local knownRace, knownSex, knownClass = addon.RivalAppearance(id)
         race, sex, class = knownRace, knownSex, class or knownClass
     end
-    if addon.SetRaceIcon(portrait, race, sex) then
+    if (raceIcon or addon.SetRaceIcon)(portrait, race, sex) then
         if mirrored then portrait:SetTexCoord(1, 0, 0, 1) end
         return
     end
@@ -266,7 +266,7 @@ function addon.CreateParticipantPortrait(parent, options)
             SetPortraitTexture(portrait, "player", true)
             portrait:SetTexCoord(0, 1, 0, 1)
         else
-            SetRacePortrait(portrait, appearance, id, size, opposing)
+            SetRacePortrait(portrait, appearance, id, size, opposing, options.raceIcon)
         end
         level:SetLevel(playerLevel)
         local class = appearance.class

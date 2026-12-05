@@ -81,13 +81,25 @@ Positive values count only available confirmed events. A zero is shown if
 every known shared opposing match proves that direction impossible with a
 native zero and no older battleground evidence leaves coverage in doubt.
 Unknown directions show a dash. The Information card's Matches slot
-includes each archived scoreboard with both characters reliably identified
-once, even if they were teammates. It says nothing about direct engagement.
+counts the records displayed in that opponent’s Battles tab. Both characters
+must be reliably identified on opposing teams. A scoreboard entry establishes
+team participation. Direct engagement requires separate evidence.
 The existing unit tooltip and nameplate counter show the world score only.
 No new opponent profiles are created from scoreboard membership.
 
-A per-opponent match history tab and new named frag capture are future work.
-The match journal and its storage are unchanged by this summary projection.
+The rival profile has Information, Skirmishes and Battles tabs. Battles
+shows unique archived matches newest first. It requires a unique saved local
+player and a unique opposing row with the rival’s exact player GUID.
+Unknown or conflicting team information excludes the match. Allied matches
+remain available in the main Battlegrounds journal.
+
+A compact Battles card separates the local team result, each character’s
+scoreboard totals for killing blows, deaths, damage and healing, and the
+pair’s personal score for that match. Unavailable totals and personal scores
+display dashes. The current evidence lacks a verified link between direct
+player events and a specific archived match. New named frag capture remains
+future work. The results button opens the shared scoreboard, highlights the
+opponent, and preserves the profile’s scroll position when it closes.
 
 ## 5. PvP Rank
 

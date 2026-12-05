@@ -3036,8 +3036,10 @@ The battleground projection can read existing explicit direct player
 `party-kill` and `death-recap` events with the local and rival GUID in the
 saved sides. Pet and ambiguous deaths lack direct player credit. No new
 frag inference runs, including against the diagnostic buffer or scoreboard
-totals. Reliable co-presence uses the unique saved local row and exact GUID
-of the rival. A native zero can rule out a direction across the known
+totals. The Matches counter and Battles tab use the same archive projection.
+The projection requires a unique saved local row and a unique exact rival
+GUID on an opposing team. It rejects ambiguous teams and sorts the deduplicated
+records by completion time with a stable key tie-break. A native zero can rule out a direction across the known
 opposing matches when no older evidence leaves coverage incomplete. A
 positive aggregate cannot prove a named finishing blow.
 
@@ -3053,3 +3055,16 @@ section headings use colons and the card retains its last-skirmish preview.
 Mock tests cover widget geometry, profile content bounds, localization,
 confirmed zero, matches-only and unavailable data. Visual fit is pending
 in the live Forever client.
+
+The rival’s Battles tab reuses the native `PanelTopTabButtonTemplate` and
+`PanelTemplates_TabResize` in Camelot’s `Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml`
+and `SharedUIPanelTemplates.lua` at Gethe `c01a87b`. The comparison cards use
+the existing journal header, divider, result art, participant portraits and
+scoreboard metric formatting. The team result has a separate heading.
+Recorded match totals preserve true zeros and missing values. Both personal
+slots display dashes because the archived match lacks pair-level evidence.
+The shared results window gives the confirmed rival a distinct row tint
+and keeps the profile open at its current scroll position when closed.
+Mock tests cover source filtering, results opened before the general
+Battlegrounds journal, refreshed and empty histories, panel geometry and
+localization. Visual validation in the live Forever client is pending.

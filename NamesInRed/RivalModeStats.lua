@@ -47,6 +47,46 @@ local function ReadMatchRows(match, id)
     if player and rival and player ~= rival then return player, rival end
 end
 
+local function KnownTeam(team)
+    return team == 0 or team == 1
+end
+
+function Ledger.RivalBattlegroundMatches(db, id)
+    local matches, zeroKills, zeroDeaths = {}, true, true
+    if not PlayerGUID(id) then return matches end
+    for key, match in pairs(db.battlegroundArchive or {}) do
+        local player, rival = ReadMatchRows(match, id)
+        if player then
+            local team = match.localTeam or player.faction
+            if not KnownTeam(team) or not KnownTeam(rival.faction)
+                or (player.faction ~= nil and player.faction ~= team) then
+                zeroKills, zeroDeaths = false, false
+            elseif team ~= rival.faction then
+                -- Retain conservative zero coverage even when an archive contains duplicate snapshots.
+                zeroKills = zeroKills and (player.killingBlows == 0 or rival.deaths == 0)
+                zeroDeaths = zeroDeaths and (player.deaths == 0 or rival.killingBlows == 0)
+                matches[#matches + 1] = { match = match, player = player, rival = rival, localTeam = team, key = key }
+            end
+        end
+    end
+    table.sort(matches, function(a, b)
+        local left, right = a.match.finishedAt or 0, b.match.finishedAt or 0
+        if left ~= right then return left > right end
+        return tostring(a.key) < tostring(b.key)
+    end)
+    local seen, count = {}, 0
+    for _, entry in ipairs(matches) do
+        local id = entry.match.id or entry.key
+        if not seen[id] then
+            seen[id] = true
+            count = count + 1
+            matches[count] = entry
+        end
+    end
+    for index = #matches, count + 1, -1 do matches[index] = nil end
+    return matches, zeroKills, zeroDeaths
+end
+
 local function BattlePlayer(battle, id)
     local player, enemy
     for _, ally in ipairs(battle.allies) do
@@ -63,7 +103,7 @@ end
 
 function Ledger.BattlegroundRivalStats(db, id)
     local result = {}
-    if not PlayerGUID(id) then return result end
+    if not PlayerGUID(id) then return result, {} end
     local confirmedKills, confirmedDeaths = 0, 0
     local seenRecaps = {}
     local historical = false
@@ -97,27 +137,9 @@ function Ledger.BattlegroundRivalStats(db, id)
         -- to prove a kill or to establish coverage for a zero.
         if entry.origin == "battleground" and not entry.manual then historical = true end
     end
-    local matches, opposing = 0, 0
-    local zeroKills, zeroDeaths = true, true
-    for _, match in pairs(db.battlegroundArchive or {}) do
-        local player, opponent = ReadMatchRows(match, id)
-        if player then
-            matches = matches + 1
-            local localTeam = match.localTeam or player.faction
-            local enemyTeam = opponent.faction
-            if (localTeam == 0 or localTeam == 1) and (enemyTeam == 0 or enemyTeam == 1) then
-                if localTeam ~= enemyTeam then
-                    opposing = opposing + 1
-                    zeroKills = zeroKills and (player.killingBlows == 0 or opponent.deaths == 0)
-                    zeroDeaths = zeroDeaths and (player.deaths == 0 or opponent.killingBlows == 0)
-                end
-            else
-                zeroKills, zeroDeaths = false, false
-            end
-        end
-    end
-    if matches > 0 then result.matches = matches end
-    if confirmedKills > 0 or (not historical and opposing > 0 and zeroKills) then result.kills = confirmedKills end
-    if confirmedDeaths > 0 or (not historical and opposing > 0 and zeroDeaths) then result.deaths = confirmedDeaths end
-    return result
+    local matches, zeroKills, zeroDeaths = Ledger.RivalBattlegroundMatches(db, id)
+    if #matches > 0 then result.matches = #matches end
+    if confirmedKills > 0 or (not historical and #matches > 0 and zeroKills) then result.kills = confirmedKills end
+    if confirmedDeaths > 0 or (not historical and #matches > 0 and zeroDeaths) then result.deaths = confirmedDeaths end
+    return result, matches
 end

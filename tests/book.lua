@@ -97,11 +97,17 @@ for _, supported in ipairs({
     end
     if supported == "esES" then spanish = addon.L.recentView end
     if supported == "esMX" then assert(addon.L.recentView == spanish) end
+    for _, key in ipairs({ "rivalBattlesTab", "noRivalBattles", "rivalBattleTeamResult", "rivalBattleTotals",
+        "rivalBattlePersonalScore", "rivalBattlePersonalUnavailable", "rivalBGMatchesHint" }) do
+        assert(type(addon.L[key]) == "string" and addon.L[key] ~= "")
+        if supported ~= "enUS" and supported ~= "enGB" then assert(addon.L[key] ~= english[key]) end
+    end
     if supported == "ruRU" then
         assert(addon.L.winTooltip == "Победа" and addon.L.lossTooltip == "Поражение")
         assert(addon.L.rivalBGKillsHint == "Смертельный удар по этому противнику на поле боя.")
         assert(addon.L.rivalBGDeathsHint == "Смертельный удар от этого противника на поле боя.")
-        assert(addon.L.rivalBGMatchesHint == "Количество матчей с участием противника.")
+        assert(addon.L.rivalBGMatchesHint == "Количество матчей, в которых вы с этим противником играли за разные команды.")
+        assert(addon.L.rivalBattlesTab == "Сражения" and addon.L.noRivalBattles == "Сражений пока нет")
         assert(addon.L.noRivalWorldSkirmishes == "Вы ещё не встречались в открытом мире.")
         assert(addon.L.personalScore == "Статистика стычек:" and addon.L.rivalBattlegroundStats == "Статистика полей боя:")
         assert(addon.L.rivalWinsHint == "Сколько раз ты победил этого противника в открытом мире, один или с союзниками.")
@@ -127,6 +133,7 @@ end
 assert(loadfile("NamesInRed/Encounter.lua"))("NamesInRed", addon)
 assert(loadfile("NamesInRed/Portraits.lua"))("NamesInRed", addon)
 assert(loadfile("NamesInRed/EncounterCards.lua"))("NamesInRed", addon)
+assert(loadfile("NamesInRed/BattlegroundJournal.lua"))("NamesInRed", addon)
 assert(loadfile("NamesInRed/Core.lua"))("NamesInRed", addon)
 assert(loadfile("NamesInRed/Overview.lua"))("NamesInRed", addon)
 assert(addon.HonorIconTexture("Alliance") == 463450 and addon.HonorIconTexture("Horde") == 463451)
@@ -1514,8 +1521,10 @@ local function CheckBookLifecycle()
     query:SetText("Reciprocal")
     profileTabs[2].scripts.OnClick(profileTabs[2])
     local details = scrollFrames[1]
-    assert(details:GetHeight() == 542 and scrollFrames[2]:GetHeight() == 544 and scrollFrames[3]:GetHeight() == 544)
-    assert(scrollFrames[2]:GetWidth() == 738 and scrollFrames[3]:GetWidth() == 738)
+    assert(details:GetHeight() == 542 and scrollFrames[2]:GetHeight() == 542)
+    assert(scrollFrames[3]:GetHeight() == 544 and scrollFrames[4]:GetHeight() == 544)
+    assert(scrollFrames[3]:GetWidth() == 738 and scrollFrames[4]:GetWidth() == 738)
+    assert(#profileTabs == 3 and profileTabs[3]:GetText() == addon.L.rivalBattlesTab)
     details:SetVerticalScroll(160)
     local chosenTab = profileTabs[2]
     shortcut.scripts.OnClick(shortcut, "LeftButton")
@@ -1659,6 +1668,8 @@ local function CheckBookLifecycle()
     assert(FindText(book, addon.L.noSkirmishes))
     profileTabs[2].scripts.OnClick(profileTabs[2])
     assert(FindText(book, addon.L.noRivalWorldSkirmishes) and not FindText(book, addon.L.noSkirmishes))
+    profileTabs[3].scripts.OnClick(profileTabs[3])
+    assert(FindText(book, addon.L.noRivalBattles) and not FindText(book, addon.L.noRivalWorldSkirmishes))
     profileTabs[1].scripts.OnClick(profileTabs[1])
     MissingStat(addon.L.wins)
     MissingStat(addon.L.rivalBGKills)
@@ -1882,7 +1893,6 @@ local function CheckBookLifecycle()
     function GetServerTime() return 100000 end
     assert(loadfile("NamesInRed/BattlegroundArchive.lua"))("NamesInRed", addon)
     assert(loadfile("NamesInRed/BattlegroundAppearance.lua"))("NamesInRed", addon)
-    assert(loadfile("NamesInRed/BattlegroundJournal.lua"))("NamesInRed", addon)
     local archiveScrolls, results
     archiveScrolls = {}
     local newFrame = CreateFrame
@@ -1938,10 +1948,82 @@ local function CheckBookLifecycle()
             for index in ipairs(self.entries) do callback(self.rows[index]) end
         end
     end
+    do
+        local enemyID = "Player-rival-battle"
+        addon.Ledger.Add(addon.db, enemyID, "Rival Battle")
+        openProfile(enemyID)
+        local archive = {}
+        local function Match(index, winner)
+            local id = "battle:" .. index
+            local match = { id = id, name = "Battlefield " .. index, finishedAt = 90000 + index, duration = 895,
+                winner = winner, localTeam = 1, hasScoreboard = true, objectives = {}, players = {
+                    { isSelf = true, guid = "Player-self", name = "Local-Realm", faction = 1,
+                        killingBlows = 0, deaths = 2, damageDone = 1001, healingDone = 7 },
+                    { guid = enemyID, name = "Rival-Realm", faction = 0, killingBlows = 4, deaths = 1 },
+                    { guid = "Player-other", name = "Other-Realm", faction = 0, killingBlows = 3 },
+                } }
+            archive[id] = match
+            return match
+        end
+        Match(1, 0)
+        Match(2, 1)
+        Match(3, 2)
+        local fourth = Match(4)
+        local allied = Match(5, 1)
+        allied.players[2].faction = 1
+        addon.db.battlegroundArchive = archive
+        addon.RefreshRivalModeSummary()
+        ProfileStat(addon.L.rivalBGMatches, 4)
+        profileTabs[3].scripts.OnClick(profileTabs[3])
+        local scroll = scrollFrames[#scrollFrames - 2]
+        assert(scroll:IsVisible() and profileTabs[3].SelectedHighlight.shown)
+        local top = assert(FindText(scroll, fourth.name)).parent
+        assert(top.entry.match == fourth and top.width == scroll:GetWidth())
+        assert(top:GetHeight() == addon.rivalBattlegroundCardHeight)
+        assert(FindText(top, addon.L.rivalBattleTeamResult) and FindText(top, addon.L.shortUnknownOutcome))
+        assert(FindText(top, "Local-Realm") and FindText(top, "Rival-Realm") and not FindText(top, "Other-Realm"))
+        assert(FindText(top, "0") and FindText(top, addon.L.battlegroundThousands:format(1)))
+        local _, dateStamp = addon.JournalDate({ time = fourth.finishedAt })
+        local hasStamp, missingHealing = false, false
+        for _, child in ipairs(top.children) do
+            if child.text and child.text:find(dateStamp, 1, true) and child.text:find("14:55", 1, true) then hasStamp = true end
+            if child.stat and child.stat.key == "healingDone" and FindText(child, "-") then missingHealing = true end
+        end
+        assert(hasStamp and missingHealing and FindText(top, addon.L.rivalBattlePersonalScore))
+        local personal = assert(FindRegion(top, "texture", addon.battlegroundFinishingBlowIconPath)).parent
+        assert(FindText(personal, "-"))
+        personal.scripts.OnEnter(personal)
+        assert(GameTooltip.title == addon.L.rivalBGKillsHint
+            and tooltipLines[#tooltipLines] == addon.L.rivalBattlePersonalUnavailable)
+        personal.scripts.OnLeave(personal)
+        assert(not FindText(scroll, allied.name))
+        local updated = Match(6, 1)
+        addon.RefreshRivalModeSummary()
+        local updatedCard = assert(FindText(scroll, updated.name)).parent
+        assert(updatedCard.anchor[3] == 0 and FindText(updatedCard, addon.L.winTooltip))
+        scroll:SetVerticalScroll(44)
+        local action = assert(FindRegion(updatedCard, "title", addon.L.battlegroundResults))
+        action.scripts.OnClick(action)
+        assert(results:IsShown() and book:IsShown())
+        local scoreboard = archiveScrolls[24]
+        local opacities = {}
+        for index, row in ipairs(scoreboard.entries) do opacities[row.guid] = scoreboard.rows[index].background.fillOpacity end
+        assert(opacities[enemyID] == 0.52 and opacities["Player-self"] == 0.71 and opacities["Player-other"] == 0.34)
+        CloseEscape()
+        assert(not results:IsShown() and book:IsShown() and scroll:GetVerticalScroll() == 44
+            and profileTabs[3].SelectedHighlight.shown and rivalList.selected == enemyID)
+        profileTabs[1].scripts.OnClick(profileTabs[1])
+        ProfileStat(addon.L.rivalBGMatches, 5)
+        profileTabs[3].scripts.OnClick(profileTabs[3])
+        assert(scroll:GetVerticalScroll() == 44)
+        addon.db.battlegroundArchive = nil
+        addon.RefreshRivalModeSummary()
+        assert(FindText(book, addon.L.noRivalBattles))
+    end
     sideTabs[4].scripts.OnClick(sideTabs[4], "LeftButton", true)
     assert(sideTabs[4].checked and FindText(book, addon.L.noBattlegroundMatches))
     addon.SetBattlegroundDemo(true)
-    assert(FindText(book, addon.L.battlegroundDemo) and not addon.db.battlegroundArchive and not results)
+    assert(FindText(book, addon.L.battlegroundDemo) and not addon.db.battlegroundArchive and not results:IsShown())
     local list = scrollFrames[#scrollFrames]
     local first = assert(FindText(book, addon.L.battlegroundDemoWarsong)).parent
     local second = assert(FindText(book, addon.L.battlegroundDemoAlterac)).parent

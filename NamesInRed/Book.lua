@@ -15,7 +15,8 @@ local battlePage, battleList, selectedSkirmishID, battlegroundPage
 local overviewView, rivalsView, recentView, battlegroundView, battleView = 1, 2, 3, 4, 5
 local activeView, firstRivalsVisit = overviewView, true
 local recentLimit = 100
-local infoTab, historyTab = 1, 2
+local infoTab, historyTab, battlesTab = 1, 2, 3
+local rivalBattles, battlesEmpty, battleProfileID
 local cardGap = 8
 local profileInset = 25
 local sectionHeaderHeight = 20
@@ -204,13 +205,13 @@ local function ShowDetails()
     local showInfo = rival ~= nil and activeTab == infoTab
     local showHistory = rival ~= nil and activeTab == historyTab
     summary:SetShown(showInfo)
-    local history = {}
+    local history, matches = {}, {}
     if rival then
         for _, entry in ipairs(addon.RivalEncounters(addon.db, selected)) do
             if addon.Ledger.IsWorldRivalEncounter(addon.db, entry) then history[#history + 1] = entry end
         end
         worldStats = addon.Ledger.WorldRivalStats(addon.db, selected)
-        battlegroundStats = addon.Ledger.BattlegroundRivalStats(addon.db, selected)
+        battlegroundStats, matches = addon.Ledger.BattlegroundRivalStats(addon.db, selected)
     end
     if showInfo then
         heading:SetText(rival.displayName)
@@ -250,6 +251,14 @@ local function ShowDetails()
     historyEmpty:SetShown(showHistory and #history == 0)
     details:SetShown(showHistory and #history > 0)
     details:SetEntries(history)
+    if battleProfileID ~= selected then
+        battleProfileID = selected
+        rivalBattles:SetVerticalScroll(0)
+    end
+    local showBattles = rival ~= nil and activeTab == battlesTab
+    battlesEmpty:SetShown(showBattles and #matches == 0)
+    rivalBattles:SetShown(showBattles and #matches > 0)
+    rivalBattles:SetEntries(matches)
 end
 
 function addon.RefreshRivalModeSummary()
@@ -557,6 +566,17 @@ local function CreateRivalHistoryCards(right, cardWidth, rightHeight)
     historyEmpty:SetJustifyH("CENTER")
     historyEmpty:SetWordWrap(true)
     historyEmpty:SetText(L.noRivalWorldSkirmishes)
+    rivalBattles = CardList(right, profileInset, -historyTop, cardWidth, rightHeight - historyTop - 12,
+        function(parent, width)
+            return addon.CreateRivalBattlegroundCard(parent, width, window)
+        end, function(card, entry) card:SetBattle(entry) end,
+        function() return addon.rivalBattlegroundCardHeight end)
+    battlesEmpty = right:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    battlesEmpty:SetPoint("CENTER", 0, 5)
+    battlesEmpty:SetWidth(cardWidth)
+    battlesEmpty:SetJustifyH("CENTER")
+    battlesEmpty:SetWordWrap(true)
+    battlesEmpty:SetText(L.noRivalBattles)
 end
 
 local function CreateRivalModeSummary(statsTop, cardWidth)
@@ -574,7 +594,7 @@ local function CreateRivalModeSummary(statsTop, cardWidth)
     local battlegroundTop = statsTop - sectionStep
     local bgHeading = SectionHeading(summary, battlegroundTop, cardWidth, L.rivalBattlegroundStats)
     local bgKills = Stat(summary, bgHeading, 0, 0, width,
-        "Interface\\AddOns\\NamesInRed\\Art\\BattlegroundFinishingBlow.tga", L.rivalBGKillsHint)
+        addon.battlegroundFinishingBlowIconPath, L.rivalBGKillsHint)
     local bgDeaths = Stat(summary, bgHeading, 0, secondRow, width, addon.smallSkullIconPath, L.rivalBGDeathsHint)
     local bgMatches = Stat(summary, bgHeading, center, 0, width, battlegroundIcon, L.rivalBGMatchesHint)
     setBattlegroundStats = function(stats)
@@ -652,7 +672,8 @@ local function OpenBook()
         tabBar:SetHeight(32)
         -- The pane draws over the bottom of the tabs where they meet its trim.
         right:SetFrameLevel(tabBar:GetFrameLevel() + 2)
-        for id, label in ipairs({ L.infoTab, L.historyTab }) do
+        local labels = { L.infoTab, L.historyTab, L.rivalBattlesTab }
+        for id, label in ipairs(labels) do
             local tab = CreateFrame("Button", nil, tabBar, "PanelTopTabButtonTemplate")
             tab:SetID(id)
             if id == infoTab then tab:SetPoint("TOPLEFT") end
@@ -675,7 +696,7 @@ local function OpenBook()
                 ShowDetails()
             end)
         end
-        PanelTemplates_SetNumTabs(tabBar, 2)
+        PanelTemplates_SetNumTabs(tabBar, #labels)
         SelectRivalTab(infoTab)
         -- Match the template's OnShow sizing once labels and selection are set.
         for _, tab in ipairs(tabBar.Tabs) do

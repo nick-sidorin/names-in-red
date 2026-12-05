@@ -304,6 +304,10 @@ used by cards, profile, tooltip and nameplate.
   intact. No real private captures, secrets or unnecessary personal data in
   Git. In anonymous fixtures, redact identity values and preserve status
   enums even when they use the same field names.
+- Use one opposing-team archive projection for the rival’s Battles tab and
+  Information match count. Keep the team outcome, each player's scoreboard
+  totals and the pair’s verified score distinct. Reuse the journal cards,
+  native profile tabs and shared results window.
 - Use a readable player GUID as the durable rival identity. Resolve a typed
   first name and surname only inside the client's confirmed name scope.
   Re-read a selected unit and verify its GUID after sampling metadata. Read
