@@ -136,9 +136,9 @@ local function CreateMetric(card, width, centered)
     value:SetWordWrap(false)
     metric:SetScript("OnEnter", function(self)
         local stat = self.stat
-        local detail = self.value == nil and L.overviewUnavailable
+        local detail = self.value == nil and not stat.recorded and L.overviewUnavailable
             or stat.compact and self.value and self.value >= 1000 and FormatValue(self.value) or nil
-        Tooltip(self, stat.title or stat.label, detail, self.value == nil and stat.unavailable or stat.tooltip)
+        Tooltip(self, stat.title or stat.label, detail, stat.tooltip)
     end)
     metric:SetScript("OnLeave", addon.HideOwnedTooltip)
     metric:SetScript("OnHide", addon.HideOwnedTooltip)
@@ -153,7 +153,7 @@ local function CreateMetric(card, width, centered)
             icon:SetTexture(texture)
             if size == 16 then addon.CropJournalSquareIcon(icon) else addon.SetStatIconCrop(icon, texture) end
         end
-        local text = FormatValue(amount, stat.compact)
+        local text = FormatValue(amount or (stat.recorded and 0 or nil), stat.compact)
         value:SetFontObject("GameFontHighlight")
         value:SetText(text)
         local available = centered and width - size - iconGap - 2 * cellInset or width - 24
@@ -304,8 +304,9 @@ function addon.CreateRivalBattlegroundCard(parent, width, owner)
     personal:SetMaxLines(2)
     personal:SetText(L.rivalBattlePersonalScore)
     local personalStats = {
-        { title = L.rivalBGKillsHint, unavailable = L.rivalBattlePersonalUnavailable, icon = addon.battlegroundFinishingBlowIconPath },
-        { title = L.rivalBGDeathsHint, unavailable = L.rivalBattlePersonalUnavailable, icon = addon.smallSkullIconPath },
+        { title = L.rivalBGKillsHint, tooltip = L.rivalRecordedHint, recorded = true,
+            icon = addon.battlegroundFinishingBlowIconPath },
+        { title = L.rivalBGDeathsHint, tooltip = L.rivalRecordedHint, recorded = true, icon = addon.smallSkullIconPath },
     }
     local personalMetrics = {}
     for index in ipairs(personalStats) do

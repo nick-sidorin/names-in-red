@@ -36,15 +36,15 @@ local function ReadMatchRows(match, id)
     local player, rival
     for _, row in ipairs(match.players or {}) do
         if row.isSelf then
-            if player then return end
+            if player then return nil, nil, true end
             player = row
         end
         if row.guid == id then
-            if rival then return end
+            if rival then return nil, nil, true end
             rival = row
         end
     end
-    if player and rival and player ~= rival then return player, rival end
+    return player, rival, player ~= nil and player == rival
 end
 
 local function KnownTeam(team)
@@ -56,41 +56,49 @@ local function ScoreboardZeros(player, rival)
         player.deaths == 0 or rival.killingBlows == 0
 end
 
-function Ledger.RivalBattlegroundMatches(db, id)
-    local matches, zeroKills, zeroDeaths = {}, true, true
-    if not PlayerGUID(id) then return matches end
+local function RivalBattlegroundScopes(db, id)
+    local scopes, zeroKills, zeroDeaths = {}, true, true
     for key, match in pairs(db.battlegroundArchive or {}) do
-        local player, rival = ReadMatchRows(match, id)
-        if player then
-            local team = match.localTeam or player.faction
-            if not KnownTeam(team) or not KnownTeam(rival.faction)
-                or (player.faction ~= nil and player.faction ~= team) then
-                zeroKills, zeroDeaths = false, false
-            elseif team ~= rival.faction then
-                -- Retain conservative zero coverage even when an archive contains duplicate snapshots.
-                local noKills, noDeaths = ScoreboardZeros(player, rival)
-                zeroKills = zeroKills and noKills
-                zeroDeaths = zeroDeaths and noDeaths
-                matches[#matches + 1] = { match = match, player = player, rival = rival, localTeam = team, key = key }
-            end
+        local player, rival, conflict = ReadMatchRows(match, id)
+        local team = match.localTeam or (player and player.faction)
+        local ready = player and not conflict and KnownTeam(team) and (player.faction == nil or player.faction == team)
+            and (not rival or KnownTeam(rival.faction))
+        local opposing = ready and rival and rival.faction ~= team
+        if opposing then
+            -- Retain conservative zero coverage even for duplicate snapshots.
+            local noKills, noDeaths = ScoreboardZeros(player, rival)
+            zeroKills, zeroDeaths = zeroKills and noKills, zeroDeaths and noDeaths
+        elseif conflict or (player and rival and not ready) then
+            zeroKills, zeroDeaths = false, false
         end
+        scopes[#scopes + 1] = {
+            match = match, player = player, rival = rival, localTeam = team, key = key,
+            opposing = opposing, eligible = ready and (not rival or opposing), personal = {},
+        }
     end
-    table.sort(matches, function(a, b)
+    table.sort(scopes, function(a, b)
         local left, right = a.match.finishedAt or 0, b.match.finishedAt or 0
         if left ~= right then return left > right end
         return tostring(a.key) < tostring(b.key)
     end)
     local seen, count = {}, 0
-    for _, entry in ipairs(matches) do
-        local id = entry.match.id or entry.key
-        if not seen[id] then
-            seen[id] = true
+    for _, entry in ipairs(scopes) do
+        local key = entry.match.id or entry.key
+        local previous = seen[key]
+        if not previous then
+            seen[key] = entry
             count = count + 1
-            matches[count] = entry
+            scopes[count] = entry
+        elseif entry.match ~= previous.match and (entry.match.map ~= previous.match.map
+            or entry.match.finishedAt ~= previous.match.finishedAt or entry.match.duration ~= previous.match.duration
+            or entry.localTeam ~= previous.localTeam or entry.eligible ~= previous.eligible
+            or (entry.player and entry.player.guid) ~= (previous.player and previous.player.guid)
+            or (entry.rival and entry.rival.faction) ~= (previous.rival and previous.rival.faction)) then
+            previous.eligible = false
         end
     end
-    for index = #matches, count + 1, -1 do matches[index] = nil end
-    return matches, zeroKills, zeroDeaths
+    for index = #scopes, count + 1, -1 do scopes[index] = nil end
+    return scopes, zeroKills, zeroDeaths
 end
 
 local function BattlePlayer(battle, id)
@@ -122,18 +130,19 @@ local function EventTime(event, recap)
     end
 end
 
-local function FindEventMatch(matches, player, map, time)
+local function FindEventMatch(scopes, player, map, time)
     if not (PositiveNumber(map) and PositiveNumber(time)) then return end
     local found, uncertain
-    for _, entry in ipairs(matches) do
+    for _, entry in ipairs(scopes) do
         local match = entry.match
         if match.map == map and PositiveNumber(match.duration) and PositiveNumber(match.finishedAt)
             and match.duration < match.finishedAt and time >= match.finishedAt - match.duration
             and time <= match.finishedAt then
-            if entry.player.guid == player then
-                if found then return false end
+            local localGUID = entry.player and entry.player.guid
+            if localGUID == player then
+                if found or not entry.eligible then return false end
                 found = entry
-            elseif not PlayerGUID(entry.player.guid) then
+            elseif not PlayerGUID(localGUID) then
                 uncertain = true
             end
         end
@@ -151,7 +160,7 @@ end
 function Ledger.BattlegroundRivalStats(db, id)
     local result = {}
     if not PlayerGUID(id) then return result, {} end
-    local matches, zeroKills, zeroDeaths = Ledger.RivalBattlegroundMatches(db, id)
+    local scopes, zeroKills, zeroDeaths = RivalBattlegroundScopes(db, id)
     local confirmed, unassigned = { kills = 0, deaths = 0 }, { kills = 0, deaths = 0 }
     local recaps, events, seen = {}, {}, {}
     local historical = false
@@ -168,7 +177,7 @@ function Ledger.BattlegroundRivalStats(db, id)
                             seen[event] = true
                             local recap = direction == "deaths" and PositiveNumber(event.recapTimestamp) and event.recapTimestamp or nil
                             local map = PositiveNumber(battle.instanceMapID) and battle.instanceMapID
-                            local match = FindEventMatch(matches, player, map, EventTime(event, recap))
+                            local match = FindEventMatch(scopes, player, map, EventTime(event, recap))
                             if recap and not recaps[player] then recaps[player] = {} end
                             local byStamp = recap and recaps[player]
                             local previous = byStamp and byStamp[recap]
@@ -199,7 +208,6 @@ function Ledger.BattlegroundRivalStats(db, id)
         -- to prove a kill or to establish coverage for a zero.
         if entry.origin == "battleground" and not entry.manual then historical = true end
     end
-    for _, entry in ipairs(matches) do entry.personal = {} end
     for _, fact in ipairs(events) do
         local direction = fact.direction
         confirmed[direction] = confirmed[direction] + 1
@@ -210,10 +218,18 @@ function Ledger.BattlegroundRivalStats(db, id)
             unassigned[direction] = unassigned[direction] + 1
         end
     end
-    for _, entry in ipairs(matches) do
-        local noKills, noDeaths = ScoreboardZeros(entry.player, entry.rival)
-        if noKills and not entry.personal.kills then entry.personal.kills = 0 end
-        if noDeaths and not entry.personal.deaths then entry.personal.deaths = 0 end
+    local matches = {}
+    for _, entry in ipairs(scopes) do
+        local personal = entry.personal
+        if entry.opposing or personal.kills or personal.deaths then
+            -- A historical participant belongs to the profile projection only.
+            local opponent = entry.rival or { guid = id, name = rival and rival.displayName }
+            local noKills, noDeaths = ScoreboardZeros(entry.player, opponent)
+            if noKills and not personal.kills then personal.kills = 0 end
+            if noDeaths and not personal.deaths then personal.deaths = 0 end
+            entry.rival = opponent
+            matches[#matches + 1] = entry
+        end
     end
     if #matches > 0 then result.matches = #matches end
     if confirmed.kills > 0 or (not historical and #matches > 0 and zeroKills) then result.kills = confirmed.kills end

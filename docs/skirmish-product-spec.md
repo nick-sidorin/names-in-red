@@ -15,11 +15,12 @@ Rival cards and Information display separate Skirmish statistics and
 Battleground statistics. The world block uses Character POV contribution
 and its existing manual semantics. The battleground block uses only
 confirmed direct player finishing blows from retained evidence. Its
-Matches slot describes co-presence, and unavailable values retain a
-placeholder. The Information card uses the same two-column profession-style
+Battles slot counts confirmed opposing participation from saved scoreboards
+or scoped personal events. The counters display zero when no event was
+recorded. The Information card uses the same two-column profession-style
 slot grid for both sections and localized colons in all section headings.
-Battlegrounds occupies three slots. New frag acquisition and the per-opponent match archive are
-deferred.
+Battleground statistics occupies three slots. New personal event capture is
+a separate iteration.
 
 ## 1. Product goal: Character POV
 
@@ -277,14 +278,15 @@ supports the new semantics.
 The full skirmish card and cross-rival journal use the character's personal outcome. A compact card inside a rival profile must present the rival-specific result/credit, or clearly distinguish it from the overall personal outcome; never show an unqualified group Defeat as the result of a fight against a mage I helped defeat. If a single fight contains both a credited victory and a loss against one rival, represent both rather than force a misleading binary badge. A rival without enough evidence for credit remains in the history with no invented score. Keep the current native visual language and use concise labels/tooltips; exact layout can be designed later.
 
 The rival's Skirmishes tab, unit tooltip and nameplate use the open-world
-score. The profile’s Battles tab displays confirmed opposing-team matches from
-the Battlegrounds archive. Its Information counter uses the same match set.
-Battles cards show team outcome, scoreboard totals for each character and a
-separate head-to-head score. The latter requires confirmed direct events
-linked to one archived battle by exact identities, opposing teams, instance map
-and server time. Information also includes confirmed events without a unique
-battle assignment and discloses their count in the corresponding tooltip.
-Missing figures display a dash. See
+score. The profile’s Battles tab displays confirmed opposing participation
+from the Battlegrounds archive and qualifying personal events. The same
+battle set supplies the Information counter. Battles cards show the team's
+result, available scoreboard totals and a separate head-to-head score.
+Confirmed historical events require exact identities, opposing sides,
+instance map and one matching server-time interval for battle attribution.
+Events without that link remain in Information and its coverage tooltip.
+A missing recorded count displays zero. Unavailable native data retains its
+placeholder. The final scoreboard retains the original roster. See
 [Battleground product direction](battleground-product-direction.md).
 
 ### History retention

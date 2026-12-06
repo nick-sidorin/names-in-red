@@ -118,8 +118,10 @@ localized prose readable and retain native focus and scrolling. See the
 ### Rival statistics by PvP mode
 
 Keep open-world contribution and direct battleground finishing-blow counts
-in separate, explicitly labeled summary blocks. Preserve missing data as a
-placeholder and show zero only when supported by the source. Label saved
+in separate, explicitly labeled summary blocks. Display zero when the addon
+has no recorded event. Preserve unknown and evidence-backed zero separately
+in the underlying projection. Keep placeholders for unavailable native
+scoreboard values. Label saved
 battleground records as battles in player-facing text. The Battles count
 explains opposing-team co-presence in its tooltip. Project personal events
 once for both Information and the individual battle cards. Retain confirmed
@@ -309,7 +311,8 @@ used by cards, profile, tooltip and nameplate.
   Git. In anonymous fixtures, redact identity values and preserve status
   enums even when they use the same field names.
 - Use one opposing-team archive projection for the rival’s Battles tab and
-  Information match count. Keep the team outcome, each player's scoreboard
+  Information count. Accept participation from scoped confirmed events while
+  preserving the original final roster. Keep the team outcome, each player's scoreboard
   totals and the pair’s verified score distinct. Reuse the journal cards,
   native profile tabs and shared results window.
 - Use a readable player GUID as the durable rival identity. Resolve a typed

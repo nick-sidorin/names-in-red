@@ -17,19 +17,18 @@ race catalog. Session-only demo matches exercise both factions and both views. N
 PR #69 is merged in main (`97427c6`); PR #71 is open at research preview `087a97b`, not accepted for merge or release. The 3 December live WSG capture verified full final scoreboard, nine named local-death recaps and an Honor repair, but outgoing victim attribution remains incomplete. The earlier broad reconstruction prompt was not sent. Next: safe diagnostic collection and offline personal-frag feasibility, then agree migration/settings/scoring before UI work. See the linked product checkpoint for detailed evidence and open decisions.
 
 Rival cards and Information show separate world skirmish and battleground
-statistics. The battleground summary projects only saved, confirmed direct
-player events. Its Battles counter uses the same opposing-team archive
-projection as the profile’s Battles tab. Battles compares the two saved
-scoreboard rows, labels the team result separately and shows dashes for
-unavailable personal scores. The shared projection assigns events to a
-battle only with both GUIDs, opposing teams, instance map and a unique
-server-time interval. Unassigned confirmed events stay in Information and
-are counted in the relevant tooltip. The existing Battle results window
-highlights the selected rival and preserves the Battles scroll when it closes.
-The Information card uses equally weighted profession-style grids for both
-modes and colons in all section headings.
-World rewards and Character POV retain their scope. The next attribution
-iteration can add new evidence without changing either summary's meaning.
+statistics. The profile's counters show zero when no event was recorded.
+Battle cards preserve unavailable native totals. The shared battle projection
+requires exact GUIDs, opposing sides, instance map and unique server-time
+scope. It can recover participation from a confirmed historical event when
+the opponent is absent from the final scoreboard. The original native
+results remain intact. Information includes confirmed events without a battle
+assignment and discloses their count in its tooltip.
+The approved profile layout still uses parallel profession-style grids.
+The [Personal Combat Tracker proposal](docs/battleground-personal-combat-tracker.md)
+covers the next, separate capture iteration. First validate local death recaps
+and active-battle identity, then introduce named finishing blows only on
+verified evidence. World rewards and Character POV retain their scope.
 
 ## Owner intent and workflow
 

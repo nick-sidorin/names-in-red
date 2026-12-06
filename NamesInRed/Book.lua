@@ -129,6 +129,7 @@ local function Stat(parent, section, x, y, width, texture, tooltipText, showHist
             if manual then GameTooltip:AddLine(manual, 1, 1, 1, true) end
             if legacy then GameTooltip:AddLine(legacy, 1, 1, 1, true) end
         end
+        GameTooltip:AddLine(L.rivalRecordedHint, 1, 1, 1, true)
         local detail = tooltipDetail and tooltipDetail()
         if detail then GameTooltip:AddLine(detail, 1, 1, 1, true) end
         GameTooltip:Show()
@@ -144,8 +145,7 @@ local function Stat(parent, section, x, y, width, texture, tooltipText, showHist
 end
 
 local function StatText(label, amount)
-    if amount == nil then return L.statMissing:format(label) end
-    return L.statValue:format(label, amount)
+    return L.statValue:format(label, amount or 0)
 end
 
 local function CloseForMap()
@@ -227,13 +227,10 @@ local function ShowDetails()
             profile = profile ~= "" and profile .. "\n" .. L.manual or L.manual
         end
         status:SetText(profile)
-        local function StatLabel(label, amount)
-            return StatText(label, worldStats.available and amount or nil)
-        end
-        wins:SetText(StatLabel(L.wins, worldStats.wins))
-        losses:SetText(StatLabel(L.losses, worldStats.losses))
-        honorableKills:SetText(StatLabel(L.honorableKills, worldStats.honorableKills))
-        honor:SetText(StatLabel(L.honor, worldStats.honor))
+        wins:SetText(StatText(L.wins, worldStats.wins))
+        losses:SetText(StatText(L.losses, worldStats.losses))
+        honorableKills:SetText(StatText(L.honorableKills, worldStats.honorableKills))
+        honor:SetText(StatText(L.honor, worldStats.honor))
         setBattlegroundStats(battlegroundStats)
         local faction = rival.demoFaction or addon.PlayerFaction()
         honorIcon:SetTexture(addon.HonorIconTexture(faction))

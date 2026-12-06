@@ -97,7 +97,8 @@ assert(history[1].match == nativeTeam and history[2].match == newest and history
 assert(history[2].localTeam == 1 and history[2].player == newest.players[1] and history[2].rival == newest.players[2])
 assert(history[3].localTeam == 0 and archive.allies.players[2].faction == 0)
 assert(summary.kills == nil and summary.deaths == nil)
-assert(#L.RivalBattlegroundMatches(db, "manual:only-name") == 0)
+local _, manualHistory = L.BattlegroundRivalStats(db, "manual:only-name")
+assert(#manualHistory == 0)
 newest.players[1].killingBlows = 0
 db.battlegroundArchive = { ["b-newest"] = newest, ["z-duplicate"] = archive["z-duplicate"] }
 summary, history = L.BattlegroundRivalStats(db, unknown)
@@ -193,5 +194,63 @@ do
     totals, entries = L.BattlegroundRivalStats(saved, bg)
     assert(totals.matches == 1 and totals.deaths == 8 and entries[1].personal.deaths == 1)
     assert(totals.unassigned.deaths == 7)
+end
+do
+    -- Timing and roster shape from a historical Warsong case, with shifted
+    -- server timestamps and anonymous identities.
+    local finish, duration = 1700001778, 1778
+    local former = "Player-former"
+    local stamp = finish - 1443
+    local match = Archived("warsong", finish, 1, 1, nil, nil)
+    match.map, match.duration, match.hasScoreboard = 489, duration, true
+    match.players[2] = nil
+    for index = 2, 20 do match.players[index] = { guid = "Player-roster-" .. index,
+        faction = index <= 10 and 1 or 0, killingBlows = 0 } end
+    local event = Kill(former, me, "death-recap", stamp + 0.593)
+    event.time = stamp
+    local battle = Battle(former, { event })
+    battle.instanceMapID = 489
+    local saved = { rivals = { [former] = { displayName = "Former Opponent" } },
+        skirmishes = { ["bg:66"] = battle }, battlegroundArchive = { warsong = match } }
+    local function AssertRestored()
+        local stats, entries = L.BattlegroundRivalStats(saved, former)
+        assert(stats.kills == nil and stats.deaths == 1 and stats.matches == #entries and #entries == 1)
+        assert(stats.unassigned.deaths == 0 and entries[1].personal.deaths == 1 and entries[1].personal.kills == nil)
+        assert(entries[1].rival.name == "Former Opponent" and entries[1].rival.guid == former)
+        assert(entries[1].rival.killingBlows == nil and entries[1].rival.deaths == nil)
+        assert(#match.players == 20 and entries[1].match == match)
+        for _, row in ipairs(match.players) do assert(row.guid ~= former and row ~= entries[1].rival) end
+    end
+    AssertRestored()
+    AssertRestored()
+    local duplicate = Battle(former, { Kill(former, me, "death-recap", event.recapTimestamp) })
+    duplicate.instanceMapID = 489
+    assert(L.SaveSkirmish(saved, "bg:67", duplicate))
+    AssertRestored()
+
+    local function AssertUnassigned()
+        local stats, entries = L.BattlegroundRivalStats(saved, former)
+        assert(stats.deaths == 1 and stats.unassigned.deaths == 1 and stats.matches == nil and #entries == 0)
+    end
+    local overlap = Archived("other", finish - 30, 1, 1, nil, nil)
+    overlap.map, overlap.duration = 489, duration
+    saved.battlegroundArchive.other = overlap
+    AssertUnassigned()
+    saved.battlegroundArchive.other = nil
+
+    match.players[20] = { guid = former, faction = 1 }
+    AssertUnassigned()
+    match.players[20].faction = nil
+    AssertUnassigned()
+    match.players[20] = nil
+    match.players[1].guid = "Player-other-local"
+    AssertUnassigned()
+    match.players[1].guid = me
+    match.map = 529
+    AssertUnassigned()
+    match.map = 489
+    match.duration = 1200
+    AssertUnassigned()
+    assert(saved.skirmishes["bg:66"].events[1] == event and event.time == stamp)
 end
 print("Rival modes remain separate, with direct battleground evidence and independently proved zeros")

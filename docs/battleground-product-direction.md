@@ -79,32 +79,27 @@ uses surviving historical records with explicit player endpoints and
 unattributed kill, pet owner, old side result, or aggregate positive count
 into a named frag. One recap timestamp counts once for this pair.
 
-Positive values count only available confirmed events. A zero is shown if
-every known shared opposing match proves that direction impossible with a
-native zero and no older battleground evidence leaves coverage in doubt.
-Unknown directions show a dash. The Information card's Battles slot
-counts the records displayed in that opponent’s Battles tab. Both characters
-must be reliably identified on opposing teams. A scoreboard entry establishes
-team participation. Direct engagement requires separate evidence.
-The existing unit tooltip and nameplate counter show the world score only.
-No new opponent profiles are created from scoreboard membership.
+Visible rival counters describe recorded events. With no recorded event, show
+zero in Information, compact rival summaries and the personal score of an
+individual battle. The model still distinguishes an unavailable value from
+a zero established by evidence. Tooltips explain coverage. Native scoreboard
+values, battle duration and team outcome retain their unavailable states.
 
-The rival profile has Information, Skirmishes and Battles tabs. Battles
-shows unique archived matches newest first. It requires a unique saved local
-player and a unique opposing row with the rival’s exact player GUID.
-Unknown or conflicting team information excludes the match. Allied matches
-remain available in the main Battlegrounds journal.
+The Information card's Battles slot counts the records in the opponent’s
+Battles tab. A final scoreboard with exact GUIDs on opposite teams establishes
+co-presence. A verified personal event may also establish opposing
+participation when the rival is absent from the final roster. Match the
+confirmed local GUID, historical enemy GUID and relation, instance map and
+server time to one existing battle. An overlapping battle, an inconsistent
+record or a conflicting team prevents attribution. The original scoreboard
+remains intact. Show no invented totals for the former participant.
 
 A compact Battles card separates the local team result, each character’s
-scoreboard totals for killing blows, deaths, damage and healing, and the
-pair’s personal score for that battle. The Information totals and battle
-cards project the same confirmed events. A personal event belongs to an
-archived battle when the exact two GUIDs, opposite teams, instance map and
-server-time interval identify one record. Confirmed events outside that
-set or with ambiguous scope still contribute to Information. The affected
-counter’s tooltip shows how many events lack a battle assignment. A card
-shows a zero when the saved native totals rule out that direction and a dash
-for missing evidence. New named frag capture remains future work.
+scoreboard totals and the pair’s personal score. Information and battle
+cards use the same confirmed events. The affected counter’s tooltip reports
+how many confirmed events still lack a battle assignment. The unit tooltip
+and nameplate retain the world score. No opponent profile is created from
+scoreboard membership.
 
 Use **Battles**, **Battle results** and corresponding localized labels in
 the player-facing interface. Retain the game's API and internal identifiers.
@@ -149,8 +144,8 @@ If a named association cannot be established, retain the native match total and 
 
 - Verify the archive and read timing in live Forever on both factions,
   including a large roster and a match with several objective columns.
-- Establish exact individual frag attribution offline before changing the
-  rival projections. Agree on player and pet rules and the treatment of
-  incomplete older cards before any migration beyond the match archive.
+- Follow the [Battleground Personal Combat Tracker proposal](battleground-personal-combat-tracker.md).
+  Verify battle identity, named endpoints and pet rules in live Forever
+  before introducing new capture paths.
 - Preserve established World PvP and global Honor behavior as future
   battleground features are added.

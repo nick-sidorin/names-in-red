@@ -3064,8 +3064,9 @@ scoreboard metric formatting. Each portrait centers an equally sized
 two-column grid. Each cell centers its icon and measured value together
 at a fixed cell anchor, including zero, missing and compact values.
 The team result has a separate heading. Recorded scoreboard totals preserve true zeros and missing values. Personal
-slots show confirmed events assigned to that battle or zeros proven by the
-relevant native totals. They display dashes without either form of evidence.
+slots display the confirmed event count assigned to that battle, with zero
+for no recorded event. The model distinguishes missing evidence and a zero
+proven by the relevant native totals. Native scoreboard values retain dashes.
 The shared results window gives the confirmed rival a distinct row tint
 and keeps the profile open at its current scroll position when closed.
 Mock tests cover source filtering, results opened before the general
@@ -3086,8 +3087,11 @@ server time. Camelot's `PvpInfoDocumentation.lua` lists the completion event's
 Use the inclusive interval from `finishedAt - duration` to `finishedAt`,
 with no grace period or fallback to a combat window’s start. Historical
 records carry `instanceMapID`, distinct from the ordinary UI map identifier.
-The saved rival and local roster GUIDs must match on opposite teams. The
-retained combat events and completed archive have no verified shared
+The local roster GUID must match. A readable opposing rival row establishes
+co-presence. Without a final rival row, accept the proven hostile pair in
+the historical event as participation evidence once the battle interval is
+unique. A contradictory team or an incompatible identity prevents the
+attribution. The retained combat events and completed archive have no verified shared
 session ID. Diagnostic and client session counters supply no archive join.
 
 A unique candidate receives the confirmed event. Overlapping eligible
@@ -3107,3 +3111,22 @@ duplicate recaps, independent true zeros and card reuse across rivals.
 The available private SavedVariables cover a different Warsong record
 with zero local deaths. The owner-reported live two-death example still
 requires the corresponding SavedVariables for verification.
+
+**Historical participation outside the final roster.** The owner supplied a
+confirmed Death Recap 5m35s into a 29m38s Warsong battle, with a matching
+instance map and the local GUID in the final 20-player table. The confirmed
+killer is absent from the final table. The regression reproduces the scope
+and resulting 0–1 visible personal count using anonymized identities and
+shifted timestamps. It verifies repeat reads, a duplicate recap, a competing
+interval, contradictory team and wrong-map cases. The results window
+continues to show the original roster. It supplies no row or attributed
+scoreboard totals for the confirmed former participant. The cause of their
+absence remains unknown.
+
+The player-supplied field extract supports the regression. The corresponding
+private SavedVariables is unavailable in this workspace. The available older
+private capture includes a different Warsong completion with zero local
+deaths. The tracker proposal records the evidence learned from the earlier
+diagnostic analysis and the unresolved Aimed Shot candidate. It specifies
+a separate collection path for the next iteration. See the
+[Battleground Personal Combat Tracker proposal](battleground-personal-combat-tracker.md).
