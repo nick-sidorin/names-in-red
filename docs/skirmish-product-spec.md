@@ -19,8 +19,11 @@ Battles slot counts confirmed opposing participation from saved scoreboards
 or scoped personal events. The counters display zero when no event was
 recorded. The Information card uses the same two-column profession-style
 slot grid for both sections and localized colons in all section headings.
-Battleground statistics occupies three slots. New personal event capture is
-a separate iteration.
+Battleground statistics occupies three slots and uses distinct finishing-blow
+art rather than the skirmish victory icon. A battle card compares the two
+players' native totals in centered grids and separates the team's outcome from
+the personal score. New personal event capture and durable participant history
+are the next direction, separate from #74. Pet-owner scoring remains open.
 
 ## 1. Product goal: Character POV
 
@@ -277,8 +280,9 @@ supports the new semantics.
 
 The full skirmish card and cross-rival journal use the character's personal outcome. A compact card inside a rival profile must present the rival-specific result/credit, or clearly distinguish it from the overall personal outcome; never show an unqualified group Defeat as the result of a fight against a mage I helped defeat. If a single fight contains both a credited victory and a loss against one rival, represent both rather than force a misleading binary badge. A rival without enough evidence for credit remains in the history with no invented score. Keep the current native visual language and use concise labels/tooltips; exact layout can be designed later.
 
-The rival's Skirmishes tab, unit tooltip and nameplate use the open-world
-score. The profile’s Battles tab displays confirmed opposing participation
+The rival's Skirmishes tab uses the open-world score. The #74 preview also
+uses it in unit tooltips and nameplates; final contextual presentation outside
+the journal remains open. The profile’s Battles tab displays confirmed opposing participation
 from the Battlegrounds archive and qualifying personal events. The same
 battle set supplies the Information counter. Battles cards show the team's
 result, available scoreboard totals and a separate head-to-head score.
