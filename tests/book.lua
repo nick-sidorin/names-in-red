@@ -1970,7 +1970,8 @@ local function CheckBookLifecycle()
                 map = 489, winner = winner, localTeam = 1, hasScoreboard = true, objectives = {}, players = {
                     { isSelf = true, guid = "Player-self", name = "Local-Realm", faction = 1,
                         killingBlows = 0, deaths = 2, damageDone = 1001, healingDone = 7 },
-                    { guid = enemyID, name = "Rival-Realm", faction = 0, killingBlows = 4, deaths = 1 },
+                    { guid = enemyID, name = "Rival-Realm", faction = 0, killingBlows = 123, deaths = 1,
+                        damageDone = 12345678000 },
                     { guid = otherID, name = "Other-Realm", faction = 0, killingBlows = 3 },
                 } }
             archive[id] = match
@@ -2007,6 +2008,31 @@ local function CheckBookLifecycle()
         assert(FindText(top, addon.L.rivalBattleTeamResult) and FindText(top, addon.L.shortUnknownOutcome))
         assert(FindText(top, "Local-Realm") and FindText(top, "Rival-Realm") and not FindText(top, "Other-Realm"))
         assert(FindText(top, "0") and FindText(top, addon.L.battlegroundThousands:format(1)))
+        local function CheckComparisonMetrics(card, rightName)
+            local tiles = { assert(FindText(card, "Local-Realm")).parent, assert(FindText(card, rightName)).parent }
+            local keys = { "killingBlows", "deaths", "damageDone", "healingDone" }
+            local cells = {}
+            for _, child in ipairs(card.children) do
+                if child.stat and child.stat.key then cells[#cells + 1] = child end
+            end
+            assert(#cells == 8 and tiles[1]:GetWidth() == tiles[2]:GetWidth())
+            for index, cell in ipairs(cells) do
+                local tile = tiles[math.ceil(index / 4)]
+                local column = (index - 1) % 2
+                assert(cell.stat.key == keys[(index - 1) % 4 + 1])
+                assert(cell:GetWidth() == tile:GetWidth() / 2)
+                assert(cell.anchor[1] == "CENTER" and cell.anchor[4] == tile.anchor[4] + (column + 0.5) * cell:GetWidth())
+                assert(cell.anchor[5] == cells[(index - 1) % 4 + 1].anchor[5])
+                local icon, label = unpack(cell.children)
+                assert(icon.anchor[3] == "CENTER" and icon.anchor[5] == 0)
+                assert(label.anchor[2] == icon and label.anchor[3] == "RIGHT" and label.anchor[5] == 0)
+                local left = icon.anchor[4] - icon:GetWidth() / 2
+                local textWidth = math.min(label:GetWidth(), label:GetUnboundedStringWidth())
+                local right = icon.anchor[4] + icon:GetWidth() / 2 + label.anchor[4] + textWidth
+                assert(math.abs(left + right) < 1 and right <= cell:GetWidth() / 2)
+            end
+        end
+        CheckComparisonMetrics(top, "Rival-Realm")
         local _, dateStamp = addon.JournalDate({ time = fourth.finishedAt })
         local hasStamp, missingHealing, personalDeaths = false, false, nil
         for _, child in ipairs(top.children) do
@@ -2017,7 +2043,7 @@ local function CheckBookLifecycle()
         assert(hasStamp and missingHealing and FindText(top, addon.L.rivalBattlePersonalScore))
         assert(personalDeaths and personalDeaths.value == nil and FindText(personalDeaths, "-"))
         local personal = assert(FindRegion(top, "texture", addon.battlegroundFinishingBlowIconPath)).parent
-        assert(FindText(personal, "0"))
+        assert(FindText(personal, "0") and personal.children[1].anchor[3] == "LEFT")
         personalDeaths.scripts.OnEnter(personalDeaths)
         assert(GameTooltip.title == addon.L.rivalBGDeathsHint
             and tooltipLines[#tooltipLines] == addon.L.rivalBattlePersonalUnavailable)
@@ -2044,6 +2070,7 @@ local function CheckBookLifecycle()
         openProfile(otherID)
         assert(FindText(scroll, updated.name).parent == updatedCard)
         assert(personal.value == nil and personalDeaths.value == nil and FindText(personalDeaths, "-"))
+        CheckComparisonMetrics(updatedCard, "Other-Realm")
         openProfile(enemyID)
         assert(personal.value == 1 and personalDeaths.value == 2)
         scroll:SetVerticalScroll(44)
@@ -2196,6 +2223,7 @@ local function CheckBookLifecycle()
     local partial = assert(FindText(book, unresolved.name)).parent
     assert(FindText(partial, "-") and not FindText(partial, "99"))
     local nativeObjective = assert(FindRegion(partial, "atlas", "worldquest-icon-flag")).parent
+    assert(nativeObjective.children[1].anchor[3] == "LEFT")
     nativeObjective.scripts.OnEnter(nativeObjective)
     assert(GameTooltip.title == "Verified objective metadata" and GameTooltip.anchor == "ANCHOR_TOP")
 

@@ -3060,8 +3060,10 @@ The rival’s Battles tab reuses the native `PanelTopTabButtonTemplate` and
 `PanelTemplates_TabResize` in Camelot’s `Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml`
 and `SharedUIPanelTemplates.lua` at Gethe `c01a87b`. The comparison cards use
 the existing journal header, divider, result art, participant portraits and
-scoreboard metric formatting. The team result has a separate heading.
-Recorded scoreboard totals preserve true zeros and missing values. Personal
+scoreboard metric formatting. Each portrait centers an equally sized
+two-column grid. Each cell centers its icon and measured value together
+at a fixed cell anchor, including zero, missing and compact values.
+The team result has a separate heading. Recorded scoreboard totals preserve true zeros and missing values. Personal
 slots show confirmed events assigned to that battle or zeros proven by the
 relevant native totals. They display dashes without either form of evidence.
 The shared results window gives the confirmed rival a distinct row tint

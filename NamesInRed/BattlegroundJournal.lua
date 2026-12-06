@@ -119,14 +119,19 @@ local function LocalPlayer(match)
     return found
 end
 
-local function CreateMetric(card, width)
+local function CreateMetric(card, width, centered)
     local metric = CreateFrame("Frame", nil, card)
     metric:SetSize(width, metricHeight)
     metric:SetMouseMotionEnabled(true)
     local icon = metric:CreateTexture(nil, "ARTWORK")
     local value = metric:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    value:SetPoint("LEFT", 20, 0)
-    value:SetWidth(width - 24)
+    local iconGap, cellInset = 4, 4
+    if centered then
+        value:SetPoint("LEFT", icon, "RIGHT", iconGap, 0)
+    else
+        value:SetPoint("LEFT", 20, 0)
+        value:SetWidth(width - 24)
+    end
     value:SetJustifyH("LEFT")
     value:SetWordWrap(false)
     metric:SetScript("OnEnter", function(self)
@@ -142,7 +147,7 @@ local function CreateMetric(card, width)
         self.stat, self.value = stat, amount
         local size = stat.icon == addon.swordsIconPath and 20 or stat.icon == addon.smallSkullIconPath and 19 or 16
         icon:SetSize(size, size)
-        icon:SetPoint("CENTER", self, "LEFT", 8, 0)
+        if not centered then icon:SetPoint("CENTER", self, "LEFT", 8, 0) end
         if not (stat.atlas and addon.ApplyAtlas(icon, stat.atlas, true)) then
             local texture = stat.icon or neutralFlag
             icon:SetTexture(texture)
@@ -151,7 +156,14 @@ local function CreateMetric(card, width)
         local text = FormatValue(amount, stat.compact)
         value:SetFontObject("GameFontHighlight")
         value:SetText(text)
-        if value:GetUnboundedStringWidth() > width - 24 then value:SetFontObject("GameFontHighlightSmall") end
+        local available = centered and width - size - iconGap - 2 * cellInset or width - 24
+        if value:GetUnboundedStringWidth() > available then value:SetFontObject("GameFontHighlightSmall") end
+        if centered then
+            local textWidth = math.min(value:GetUnboundedStringWidth(), available)
+            value:SetWidth(math.ceil(textWidth))
+            -- Center the combined visible width. The cell itself keeps its fixed footprint.
+            icon:SetPoint("CENTER", self, "CENTER", -(iconGap + textWidth) / 2, 0)
+        end
         self:Show()
     end
     return metric
@@ -259,6 +271,7 @@ function addon.CreateRivalBattlegroundCard(parent, width, owner)
     end)
     local centerWidth, inset = 100, 14
     local sideWidth = (width - centerWidth - 2 * inset) / 2
+    local cell = sideWidth / 2
     local team = card:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     team:SetPoint("TOP", 0, -rivalRosterTop)
     team:SetWidth(centerWidth)
@@ -274,11 +287,10 @@ function addon.CreateRivalBattlegroundCard(parent, width, owner)
         local x = side == 1 and inset or width - inset - sideWidth
         binds[side] = addon.CreateJournalParticipant(card, side == 2, sideWidth, x, -rivalRosterTop,
             addon.SetBattlegroundRaceIcon)
-        local cell = sideWidth / 2
         metrics[side] = {}
         for index = 1, #stats do
-            local metric = CreateMetric(card, cell)
-            metric:SetPoint("LEFT", card, "TOPLEFT", x + (index - 1) % 2 * cell,
+            local metric = CreateMetric(card, cell, true)
+            metric:SetPoint("CENTER", card, "TOPLEFT", x + ((index - 1) % 2 + 0.5) * cell,
                 -rivalMetricsTop - math.floor((index - 1) / 2) * metricHeight)
             metrics[side][index] = metric
         end
