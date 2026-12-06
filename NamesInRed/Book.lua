@@ -82,7 +82,7 @@ local function SectionHeading(parent, y, width, text)
     return label
 end
 
-local function Stat(parent, section, x, y, width, texture, tooltipText, showHistory)
+local function Stat(parent, section, x, y, width, texture, tooltipText, showHistory, tooltipDetail)
     local holder, slot, icon, label
     if ProfessionsReagentSlotButtonMixin then
         local ok, reagent = pcall(CreateFrame, "Frame", nil, parent, "ProfessionsReagentSlotBaseTemplate")
@@ -129,6 +129,8 @@ local function Stat(parent, section, x, y, width, texture, tooltipText, showHist
             if manual then GameTooltip:AddLine(manual, 1, 1, 1, true) end
             if legacy then GameTooltip:AddLine(legacy, 1, 1, 1, true) end
         end
+        local detail = tooltipDetail and tooltipDetail()
+        if detail then GameTooltip:AddLine(detail, 1, 1, 1, true) end
         GameTooltip:Show()
     end)
     slot:SetScript("OnLeave", HideTooltip)
@@ -593,9 +595,14 @@ local function CreateRivalModeSummary(statsTop, cardWidth)
 
     local battlegroundTop = statsTop - sectionStep
     local bgHeading = SectionHeading(summary, battlegroundTop, cardWidth, L.rivalBattlegroundStats)
-    local bgKills = Stat(summary, bgHeading, 0, 0, width,
-        addon.battlegroundFinishingBlowIconPath, L.rivalBGKillsHint)
-    local bgDeaths = Stat(summary, bgHeading, 0, secondRow, width, addon.smallSkullIconPath, L.rivalBGDeathsHint)
+    local function Unassigned(direction)
+        local counts = battlegroundStats and battlegroundStats.unassigned
+        if counts and counts[direction] > 0 then return L.rivalBGUnassigned:format(counts[direction]) end
+    end
+    local bgKills = Stat(summary, bgHeading, 0, 0, width, addon.battlegroundFinishingBlowIconPath,
+        L.rivalBGKillsHint, false, function() return Unassigned("kills") end)
+    local bgDeaths = Stat(summary, bgHeading, 0, secondRow, width, addon.smallSkullIconPath,
+        L.rivalBGDeathsHint, false, function() return Unassigned("deaths") end)
     local bgMatches = Stat(summary, bgHeading, center, 0, width, battlegroundIcon, L.rivalBGMatchesHint)
     setBattlegroundStats = function(stats)
         bgKills:SetText(StatText(L.rivalBGKills, stats.kills))

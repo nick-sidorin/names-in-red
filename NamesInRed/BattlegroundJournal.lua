@@ -133,7 +133,7 @@ local function CreateMetric(card, width)
         local stat = self.stat
         local detail = self.value == nil and L.overviewUnavailable
             or stat.compact and self.value and self.value >= 1000 and FormatValue(self.value) or nil
-        Tooltip(self, stat.title or stat.label, detail, stat.tooltip)
+        Tooltip(self, stat.title or stat.label, detail, self.value == nil and stat.unavailable or stat.tooltip)
     end)
     metric:SetScript("OnLeave", addon.HideOwnedTooltip)
     metric:SetScript("OnHide", addon.HideOwnedTooltip)
@@ -292,14 +292,14 @@ function addon.CreateRivalBattlegroundCard(parent, width, owner)
     personal:SetMaxLines(2)
     personal:SetText(L.rivalBattlePersonalScore)
     local personalStats = {
-        { title = L.rivalBGKillsHint, tooltip = L.rivalBattlePersonalUnavailable, icon = addon.battlegroundFinishingBlowIconPath },
-        { title = L.rivalBGDeathsHint, tooltip = L.rivalBattlePersonalUnavailable, icon = addon.smallSkullIconPath },
+        { title = L.rivalBGKillsHint, unavailable = L.rivalBattlePersonalUnavailable, icon = addon.battlegroundFinishingBlowIconPath },
+        { title = L.rivalBGDeathsHint, unavailable = L.rivalBattlePersonalUnavailable, icon = addon.smallSkullIconPath },
     }
-    for index, stat in ipairs(personalStats) do
+    local personalMetrics = {}
+    for index in ipairs(personalStats) do
         local metric = CreateMetric(card, 60)
         metric:SetPoint("LEFT", card, "TOPLEFT", width - inset - (3 - index) * 60, -rivalFooterTop - metricHeight / 2 - 2)
-        -- The archive stores scoreboard totals and has no verified pair events keyed to this match.
-        metric:SetStat(stat, nil)
+        personalMetrics[index] = metric
     end
     function card:SetBattle(entry)
         local changed = self.entry ~= entry
@@ -311,6 +311,8 @@ function addon.CreateRivalBattlegroundCard(parent, width, owner)
         stamp:SetText(("%s  %s    %s"):format(day, time, MatchDuration(match)))
         if changed then addon.HideOwnedTooltip(action) end
         setResult(addon.BattlegroundMatchOutcome(match, entry.localTeam), changed, -rivalRosterTop - 59)
+        personalMetrics[1]:SetStat(personalStats[1], entry.personal.kills)
+        personalMetrics[2]:SetStat(personalStats[2], entry.personal.deaths)
         for side, player in ipairs({ entry.player, entry.rival }) do
             local race, sex, class = addon.BattlegroundPlayerAppearance(player)
             binds[side]({ id = player.guid, name = player.name, race = race, sex = sex, class = class,

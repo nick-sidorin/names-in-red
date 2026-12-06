@@ -18,11 +18,14 @@ PR #69 is merged in main (`97427c6`); PR #71 is open at research preview `087a97
 
 Rival cards and Information show separate world skirmish and battleground
 statistics. The battleground summary projects only saved, confirmed direct
-player events. Its Matches counter uses the same opposing-team archive
+player events. Its Battles counter uses the same opposing-team archive
 projection as the profile’s Battles tab. Battles compares the two saved
 scoreboard rows, labels the team result separately and shows dashes for
-unavailable personal scores. The existing results window highlights the
-selected rival and preserves the Battles scroll when it closes.
+unavailable personal scores. The shared projection assigns events to a
+battle only with both GUIDs, opposing teams, instance map and a unique
+server-time interval. Unassigned confirmed events stay in Information and
+are counted in the relevant tooltip. The existing Battle results window
+highlights the selected rival and preserves the Battles scroll when it closes.
 The Information card uses equally weighted profession-style grids for both
 modes and colons in all section headings.
 World rewards and Character POV retain their scope. The next attribution

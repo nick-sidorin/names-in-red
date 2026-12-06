@@ -51,6 +51,11 @@ local function KnownTeam(team)
     return team == 0 or team == 1
 end
 
+local function ScoreboardZeros(player, rival)
+    return player.killingBlows == 0 or rival.deaths == 0,
+        player.deaths == 0 or rival.killingBlows == 0
+end
+
 function Ledger.RivalBattlegroundMatches(db, id)
     local matches, zeroKills, zeroDeaths = {}, true, true
     if not PlayerGUID(id) then return matches end
@@ -63,8 +68,9 @@ function Ledger.RivalBattlegroundMatches(db, id)
                 zeroKills, zeroDeaths = false, false
             elseif team ~= rival.faction then
                 -- Retain conservative zero coverage even when an archive contains duplicate snapshots.
-                zeroKills = zeroKills and (player.killingBlows == 0 or rival.deaths == 0)
-                zeroDeaths = zeroDeaths and (player.deaths == 0 or rival.killingBlows == 0)
+                local noKills, noDeaths = ScoreboardZeros(player, rival)
+                zeroKills = zeroKills and noKills
+                zeroDeaths = zeroDeaths and noDeaths
                 matches[#matches + 1] = { match = match, player = player, rival = rival, localTeam = team, key = key }
             end
         end
@@ -101,11 +107,53 @@ local function BattlePlayer(battle, id)
     if enemy then return player end
 end
 
+local function PositiveNumber(value)
+    return type(value) == "number" and value > 0 and value < math.huge
+end
+
+local function EventTime(event, recap)
+    -- Both persisted event.time and the validated native recap stamp use server seconds.
+    -- Offsets and client uptime cannot be compared to an archive completion timestamp.
+    if recap then
+        local time = math.floor(recap)
+        if event.time == nil or event.time == time then return time end
+    elseif PositiveNumber(event.time) then
+        return event.time
+    end
+end
+
+local function FindEventMatch(matches, player, map, time)
+    if not (PositiveNumber(map) and PositiveNumber(time)) then return end
+    local found, uncertain
+    for _, entry in ipairs(matches) do
+        local match = entry.match
+        if match.map == map and PositiveNumber(match.duration) and PositiveNumber(match.finishedAt)
+            and match.duration < match.finishedAt and time >= match.finishedAt - match.duration
+            and time <= match.finishedAt then
+            if entry.player.guid == player then
+                if found then return false end
+                found = entry
+            elseif not PlayerGUID(entry.player.guid) then
+                uncertain = true
+            end
+        end
+    end
+    if uncertain then return false end
+    return found
+end
+
+local function ConfirmedDirection(event, player, rival)
+    if event.kind ~= "kill" or event.petFinisher then return end
+    if event.source == "party-kill" and event.actorID == player and event.targetID == rival then return "kills" end
+    if event.source == "death-recap" and event.actorID == rival and event.targetID == player then return "deaths" end
+end
+
 function Ledger.BattlegroundRivalStats(db, id)
     local result = {}
     if not PlayerGUID(id) then return result, {} end
-    local confirmedKills, confirmedDeaths = 0, 0
-    local seenRecaps = {}
+    local matches, zeroKills, zeroDeaths = Ledger.RivalBattlegroundMatches(db, id)
+    local confirmed, unassigned = { kills = 0, deaths = 0 }, { kills = 0, deaths = 0 }
+    local recaps, events, seen = {}, {}, {}
     local historical = false
     for _, entry in ipairs(Ledger.RivalSkirmishes(db, id)) do
         if entry.origin == "battleground" then
@@ -115,15 +163,29 @@ function Ledger.BattlegroundRivalStats(db, id)
                 local player = BattlePlayer(battle, id)
                 if player then
                     for _, event in ipairs(battle.events) do
-                        if event.kind == "kill" and not event.petFinisher then
-                            if event.source == "party-kill" and event.actorID == player and event.targetID == id then
-                                confirmedKills = confirmedKills + 1
-                            elseif event.source == "death-recap" and event.actorID == id and event.targetID == player then
-                                local stamp = event.recapTimestamp
-                                if type(stamp) ~= "number" or not seenRecaps[stamp] then
-                                    confirmedDeaths = confirmedDeaths + 1
-                                    if type(stamp) == "number" then seenRecaps[stamp] = true end
+                        local direction = ConfirmedDirection(event, player, id)
+                        if direction and not seen[event] then
+                            seen[event] = true
+                            local recap = direction == "deaths" and PositiveNumber(event.recapTimestamp) and event.recapTimestamp or nil
+                            local map = PositiveNumber(battle.instanceMapID) and battle.instanceMapID
+                            local match = FindEventMatch(matches, player, map, EventTime(event, recap))
+                            if recap and not recaps[player] then recaps[player] = {} end
+                            local byStamp = recap and recaps[player]
+                            local previous = byStamp and byStamp[recap]
+                            if previous then
+                                -- A more complete copy can supply missing scope. Conflicting
+                                -- assignments keep this death in the historical total only.
+                                if (map and previous.map and map ~= previous.map)
+                                    or (match ~= nil and previous.match ~= nil and previous.match ~= match) then
+                                    previous.match = false
+                                elseif previous.match == nil then
+                                    previous.match = match
                                 end
+                                previous.map = previous.map or map
+                            else
+                                local fact = { direction = direction, match = match, map = map }
+                                events[#events + 1] = fact
+                                if byStamp then byStamp[recap] = fact end
                             end
                         end
                     end
@@ -137,9 +199,25 @@ function Ledger.BattlegroundRivalStats(db, id)
         -- to prove a kill or to establish coverage for a zero.
         if entry.origin == "battleground" and not entry.manual then historical = true end
     end
-    local matches, zeroKills, zeroDeaths = Ledger.RivalBattlegroundMatches(db, id)
+    for _, entry in ipairs(matches) do entry.personal = {} end
+    for _, fact in ipairs(events) do
+        local direction = fact.direction
+        confirmed[direction] = confirmed[direction] + 1
+        if fact.match then
+            local score = fact.match.personal
+            score[direction] = (score[direction] or 0) + 1
+        else
+            unassigned[direction] = unassigned[direction] + 1
+        end
+    end
+    for _, entry in ipairs(matches) do
+        local noKills, noDeaths = ScoreboardZeros(entry.player, entry.rival)
+        if noKills and not entry.personal.kills then entry.personal.kills = 0 end
+        if noDeaths and not entry.personal.deaths then entry.personal.deaths = 0 end
+    end
     if #matches > 0 then result.matches = #matches end
-    if confirmedKills > 0 or (not historical and #matches > 0 and zeroKills) then result.kills = confirmedKills end
-    if confirmedDeaths > 0 or (not historical and #matches > 0 and zeroDeaths) then result.deaths = confirmedDeaths end
+    if confirmed.kills > 0 or (not historical and #matches > 0 and zeroKills) then result.kills = confirmed.kills end
+    if confirmed.deaths > 0 or (not historical and #matches > 0 and zeroDeaths) then result.deaths = confirmed.deaths end
+    result.unassigned = unassigned
     return result, matches
 end

@@ -63,7 +63,7 @@ Rival cards and the Information summary use two blocks, **Skirmish
 statistics** and **Battleground statistics**. The Information card presents both as equal
 sections using the same two-column reagent slots, icon size, row height and
 rhythm. Its three headings, including **Last skirmish**, use localized colons.
-The battleground grid contains Finishing Blows, Deaths, and Matches. Leave the
+The battleground grid contains Finishing Blows, Deaths, and Battles. Leave the
 unused fourth cell empty. Skirmish statistics preserve
 the established world Character POV wins, losses and rewards with their
 manual and legacy semantics. The rival's Skirmishes view and latest
@@ -82,7 +82,7 @@ into a named frag. One recap timestamp counts once for this pair.
 Positive values count only available confirmed events. A zero is shown if
 every known shared opposing match proves that direction impossible with a
 native zero and no older battleground evidence leaves coverage in doubt.
-Unknown directions show a dash. The Information card's Matches slot
+Unknown directions show a dash. The Information card's Battles slot
 counts the records displayed in that opponent’s Battles tab. Both characters
 must be reliably identified on opposing teams. A scoreboard entry establishes
 team participation. Direct engagement requires separate evidence.
@@ -97,11 +97,19 @@ remain available in the main Battlegrounds journal.
 
 A compact Battles card separates the local team result, each character’s
 scoreboard totals for killing blows, deaths, damage and healing, and the
-pair’s personal score for that match. Unavailable totals and personal scores
-display dashes. The current evidence lacks a verified link between direct
-player events and a specific archived match. New named frag capture remains
-future work. The results button opens the shared scoreboard, highlights the
-opponent, and preserves the profile’s scroll position when it closes.
+pair’s personal score for that battle. The Information totals and battle
+cards project the same confirmed events. A personal event belongs to an
+archived battle when the exact two GUIDs, opposite teams, instance map and
+server-time interval identify one record. Confirmed events outside that
+set or with ambiguous scope still contribute to Information. The affected
+counter’s tooltip shows how many events lack a battle assignment. A card
+shows a zero when the saved native totals rule out that direction and a dash
+for missing evidence. New named frag capture remains future work.
+
+Use **Battles**, **Battle results** and corresponding localized labels in
+the player-facing interface. Retain the game's API and internal identifiers.
+The results button opens the shared scoreboard, highlights the opponent,
+and preserves the profile’s scroll position when it closes.
 
 ## 5. PvP Rank
 

@@ -119,8 +119,12 @@ localized prose readable and retain native focus and scrolling. See the
 
 Keep open-world contribution and direct battleground finishing-blow counts
 in separate, explicitly labeled summary blocks. Preserve missing data as a
-placeholder and show zero only when supported by the source. Keep a shared
-match count semantically separate and explain co-presence in its tooltip.
+placeholder and show zero only when supported by the source. Label saved
+battleground records as battles in player-facing text. The Battles count
+explains opposing-team co-presence in its tooltip. Project personal events
+once for both Information and the individual battle cards. Retain confirmed
+events with unverified scope in Information and explain their absence from
+the battle cards in the affected counter’s tooltip.
 Give both Information sections equal visual weight with the same reagent
 slot component, two-column grid, icon size, row height and spacing. Localize
 all peer section headings with a colon, including Last skirmish. Leave an

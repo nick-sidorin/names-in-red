@@ -105,4 +105,93 @@ assert(summary.matches == #history and #history == 1 and summary.kills == nil)
 db.battlegroundArchive = { allies = archive.allies, conflict = archive.conflict }
 summary, history = L.BattlegroundRivalStats(db, unknown)
 assert(summary.matches == nil and #history == 0)
+do
+    local start = 1700000000
+    local function Match(id, map, finish, duration, team)
+        local match = Archived(id, start + finish, 1, 1, team, bg)
+        match.map, match.duration = map, duration
+        return match
+    end
+    local function Death(second)
+        local event = Kill(bg, me, "death-recap", start + second + 0.125)
+        event.time = start + second
+        return event
+    end
+    local function History(map, events)
+        local battle = Battle(bg, events)
+        battle.instanceMapID = map
+        return battle
+    end
+
+    local first = Match("first", 489, 2000, 1778, 0)
+    local second = Match("second", 489, 4000, 1400, 0)
+    local otherMap = Match("other-map", 529, 2000, 1778, 0)
+    local allied = Match("allied", 489, 5000, 400, 1)
+    local noLocalGUID = Match("unverified-local", 489, 6000, 400, 0)
+    noLocalGUID.players[1].guid = nil
+    local zero = Match("zero", 489, 7000, 400, 0)
+    zero.players[1].deaths = 0
+
+    local outgoing = Kill(me, bg, "party-kill")
+    outgoing.time = start + 3500
+    local uptimeOnly = Kill(me, bg, "party-kill")
+    uptimeOnly.offset = 3501
+    local inconsistent = Death(3503)
+    inconsistent.time = start + 1003
+    local saved = {
+        rivals = { [bg] = {} },
+        skirmishes = {
+            ["bg:1"] = History(489, { Death(1000), Death(1200) }),
+            ["bg:2"] = History(489, { Death(1200), Death(3500), outgoing, uptimeOnly, inconsistent }),
+            ["bg:3"] = History(529, { Death(1100) }),
+            ["bg:4"] = History(489, { Death(4750), Death(5800) }),
+            ["bg:5"] = History(nil, { Death(1000), Death(1500) }),
+        },
+        battlegroundArchive = {
+            first = first, duplicate = first, second = second, otherMap = otherMap,
+            allied = allied, noLocalGUID = noLocalGUID, zero = zero,
+        },
+    }
+    -- Two valid recaps can belong to a 29:38 Warsong battle, even after
+    -- overlapping copies of the same death are read from historical records.
+    local totals, entries = L.BattlegroundRivalStats(saved, bg)
+    assert(totals.matches == #entries and #entries == 5)
+    assert(totals.kills == 2 and totals.deaths == 8)
+    local byID, kills, deaths = {}, 0, 0
+    for _, entry in ipairs(entries) do
+        byID[entry.match.id] = entry.personal
+        kills = kills + (entry.personal.kills or 0)
+        deaths = deaths + (entry.personal.deaths or 0)
+    end
+    assert(byID.first.deaths == 2 and byID.first.kills == nil)
+    assert(byID.second.deaths == 1 and byID.second.kills == 1)
+    assert(byID["other-map"].deaths == 1)
+    assert(byID["unverified-local"].deaths == nil and not byID.allied)
+    assert(byID.zero.deaths == 0 and byID.zero.kills == nil)
+    assert(totals.kills == kills + totals.unassigned.kills and totals.deaths == deaths + totals.unassigned.deaths)
+    assert(totals.unassigned.kills == 1 and totals.unassigned.deaths == 4)
+
+    saved.battlegroundArchive.overlap = Match("overlap", 489, 1250, 500, 0)
+    totals, entries = L.BattlegroundRivalStats(saved, bg)
+    assert(totals.deaths == 8 and totals.unassigned.deaths == 6)
+    for _, entry in ipairs(entries) do
+        if entry.match == first or entry.match.id == "overlap" then assert(entry.personal.deaths == nil) end
+    end
+    saved.battlegroundArchive.overlap.players[1].guid = nil
+    totals, entries = L.BattlegroundRivalStats(saved, bg)
+    assert(totals.deaths == 8 and totals.unassigned.deaths == 6)
+    saved.battlegroundArchive.overlap = nil
+
+    -- Conflicting map evidence on different copies of the same recap never
+    -- assigns that death twice or picks a map by record order.
+    assert(L.SaveSkirmish(saved, "bg:6", History(529, { Death(1000) })))
+    totals, entries = L.BattlegroundRivalStats(saved, bg)
+    assert(totals.deaths == 8 and totals.unassigned.deaths == 5)
+    for _, entry in ipairs(entries) do if entry.match == first then assert(entry.personal.deaths == 1) end end
+
+    saved.battlegroundArchive = { first = first }
+    totals, entries = L.BattlegroundRivalStats(saved, bg)
+    assert(totals.matches == 1 and totals.deaths == 8 and entries[1].personal.deaths == 1)
+    assert(totals.unassigned.deaths == 7)
+end
 print("Rival modes remain separate, with direct battleground evidence and independently proved zeros")

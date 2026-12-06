@@ -3036,7 +3036,7 @@ The battleground projection can read existing explicit direct player
 `party-kill` and `death-recap` events with the local and rival GUID in the
 saved sides. Pet and ambiguous deaths lack direct player credit. No new
 frag inference runs, including against the diagnostic buffer or scoreboard
-totals. The Matches counter and Battles tab use the same archive projection.
+totals. The Battles counter and Battles tab use the same archive projection.
 The projection requires a unique saved local row and a unique exact rival
 GUID on an opposing team. It rejects ambiguous teams and sorts the deduplicated
 records by completion time with a stable key tie-break. A native zero can rule out a direction across the known
@@ -3061,10 +3061,47 @@ The rival’s Battles tab reuses the native `PanelTopTabButtonTemplate` and
 and `SharedUIPanelTemplates.lua` at Gethe `c01a87b`. The comparison cards use
 the existing journal header, divider, result art, participant portraits and
 scoreboard metric formatting. The team result has a separate heading.
-Recorded match totals preserve true zeros and missing values. Both personal
-slots display dashes because the archived match lacks pair-level evidence.
+Recorded scoreboard totals preserve true zeros and missing values. Personal
+slots show confirmed events assigned to that battle or zeros proven by the
+relevant native totals. They display dashes without either form of evidence.
 The shared results window gives the confirmed rival a distinct row tint
 and keeps the profile open at its current scroll position when closed.
 Mock tests cover source filtering, results opened before the general
 Battlegrounds journal, refreshed and empty histories, panel geometry and
 localization. Visual validation in the live Forever client is pending.
+
+**Personal battle attribution.** `EncounterContext.time` uses `GetServerTime`.
+The saved `party-kill` event retains those server seconds. The death-recorder
+validates a native Death Recap timestamp against the captured server time and
+stores its integer second as `event.time`. Keep the original fractional
+stamp for deduplication per local GUID. Client uptime and event offsets
+remain useful for local ordering and are excluded from archive comparisons.
+
+The live archive captures `finishedAt` from `GetServerTime` on
+`PVP_MATCH_COMPLETE`. Diagnostic imports use the saved completion row's
+server time. Camelot's `PvpInfoDocumentation.lua` lists the completion event's
+`time_t` duration and documents `C_PvP.GetActiveMatchDuration` in seconds.
+Use the inclusive interval from `finishedAt - duration` to `finishedAt`,
+with no grace period or fallback to a combat window’s start. Historical
+records carry `instanceMapID`, distinct from the ordinary UI map identifier.
+The saved rival and local roster GUIDs must match on opposite teams. The
+retained combat events and completed archive have no verified shared
+session ID. Diagnostic and client session counters supply no archive join.
+
+A unique candidate receives the confirmed event. Overlapping eligible
+intervals or conflicting duplicate recap evidence keep one confirmed
+event in Information only. Copies without map scope can inherit a verified
+assignment from another copy of that same recap. Older events outside
+the archive or without a reliable map, time or local GUID also remain in
+Information. A positive scoreboard aggregate never identifies a victim or
+finisher. Native zeros can rule out a direction on a battle card, while
+the Information projection retains its existing conservative coverage
+rule. The profile tooltip counts confirmed events without a verified battle.
+The projection writes neither SavedVariables nor diagnostic records.
+
+Fixtures exercise two recaps in one 29:38 Warsong record, distribution over
+multiple battles, conflicting and missing scope, opposing and allied teams,
+duplicate recaps, independent true zeros and card reuse across rivals.
+The available private SavedVariables cover a different Warsong record
+with zero local deaths. The owner-reported live two-death example still
+requires the corresponding SavedVariables for verification.

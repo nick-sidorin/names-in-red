@@ -281,7 +281,10 @@ score. The profile’s Battles tab displays confirmed opposing-team matches from
 the Battlegrounds archive. Its Information counter uses the same match set.
 Battles cards show team outcome, scoreboard totals for each character and a
 separate head-to-head score. The latter requires confirmed direct events
-linked to that match. Missing figures display a dash. See
+linked to one archived battle by exact identities, opposing teams, instance map
+and server time. Information also includes confirmed events without a unique
+battle assignment and discloses their count in the corresponding tooltip.
+Missing figures display a dash. See
 [Battleground product direction](battleground-product-direction.md).
 
 ### History retention
