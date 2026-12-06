@@ -10,10 +10,43 @@ future features; those ideas are not committed product requirements.
 `docs/standards/standards.lock.json` identifies the reviewed upstream version.
 The owner conversation is in Russian. Repository contributions are in English.
 
+## Product and engineering ownership
+
+The owner (CEO) and ChatGPT (Product Manager) jointly establish product
+vision, priorities, requirements, UX decisions, terminology, roadmap and
+acceptance criteria through product discussion. The owner has final product
+authority. ChatGPT directly authors, reconciles and maintains the product
+documentation in GitHub; this responsibility is not delegated to Codex.
+
+Product-owned documents include `PROJECT_CONTEXT.md`,
+`docs/skirmish-product-spec.md`, `docs/battleground-product-direction.md`,
+`docs/future-ideas.md`, and any future product vision, roadmap or product
+specification. Codex reads them as requirements. Codex must not edit them,
+reinterpret an implementation limitation as a product decision, or change
+scope or acceptance criteria on its own. If implementation reveals a gap,
+conflict or opportunity, report the evidence and propose alternatives to
+the owner and ChatGPT for decision. Report implementation and release
+status to ChatGPT for incorporation in PROJECT_CONTEXT.md.
+
+Codex owns engineering implementation, tests, technical design, API
+research, validation notes, engineering best practices and technical PR
+reports. It may update technical documentation (including
+`docs/forever-validation.md` and `docs/best-practices.md`) within the agreed
+scope, distinguishing verified behavior from proposals. Technical evidence
+informs product decisions but does not replace them. The repository records
+approved product decisions, not unilateral engineering interpretations.
+
+ChatGPT records agreed product decisions directly in documentation-only
+PRs, following the existing protected-branch and Checks policy. Coordinate
+with active implementation PRs to avoid simultaneous edits to the same
+files. An active implementation is not a reason to delegate product
+documentation to Codex. If a collision cannot be safely resolved yet,
+record the decision and explicitly report the outstanding reconciliation.
+
 ## Keep project documentation current during discussion
 
 Treat the repository as the durable source of truth, not the chat history.
-When a discussion produces a settled product decision, a meaningful change
+When a product discussion produces a settled product decision, a meaningful change
 to the project context, or a sufficiently articulated future idea, record
 it immediately in the same working session. Do not accumulate decisions
 for a later documentation batch or wait for implementation to start.
@@ -36,7 +69,7 @@ for a later documentation batch or wait for implementation to start.
 A tentative or ambiguous thought is not automatically a product decision.
 Discuss and clarify it with the owner when necessary; an idea can be
 documented as an optional future idea without settling every design detail.
-Once it is sufficiently clear, update the relevant files without asking
+Once it is sufficiently clear, ChatGPT updates the relevant product files without asking
 again just for permission to document it. Reconcile related documents and
 distinguish planned behavior from shipped behavior.
 
