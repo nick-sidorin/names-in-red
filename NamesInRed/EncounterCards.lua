@@ -535,6 +535,7 @@ local function CreateRivalStatsRow(parent, x, y, width, battleground)
     row:SetMouseMotionEnabled(true)
     local title = battleground and L.rivalBattlegroundStats or L.personalScore
     local hint = battleground and L.rivalBattlegroundHint or L.rivalSkirmishHint
+    local firstIcon = battleground and addon.battlegroundFinishingBlowIconPath
     local label = Label(row, "GameFontNormalSmall", "LEFT", 0, 0, width - 122)
     label:SetText(title)
     label:SetWordWrap(true)
@@ -558,7 +559,7 @@ local function CreateRivalStatsRow(parent, x, y, width, battleground)
         elseif stats and stats.available then
             first, second = stats.wins, stats.losses
         end
-        value:SetText(addon.FormatRivalCounters(first, second, false, 1, true))
+        value:SetText(addon.FormatRivalCounters(first, second, false, 1, true, firstIcon))
     end
 end
 

@@ -81,23 +81,22 @@ local function RivalBattlegroundScopes(db, id)
         if left ~= right then return left > right end
         return tostring(a.key) < tostring(b.key)
     end)
-    local seen, count = {}, 0
+    local seen = {}
     for _, entry in ipairs(scopes) do
         local key = entry.match.id or entry.key
         local previous = seen[key]
+        entry.duplicateOf = previous
         if not previous then
             seen[key] = entry
-            count = count + 1
-            scopes[count] = entry
         elseif entry.match ~= previous.match and (entry.match.map ~= previous.match.map
             or entry.match.finishedAt ~= previous.match.finishedAt or entry.match.duration ~= previous.match.duration
             or entry.localTeam ~= previous.localTeam or entry.eligible ~= previous.eligible
             or (entry.player and entry.player.guid) ~= (previous.player and previous.player.guid)
             or (entry.rival and entry.rival.faction) ~= (previous.rival and previous.rival.faction)) then
-            previous.eligible = false
+            previous.conflicting = true
+            zeroKills, zeroDeaths = false, false
         end
     end
-    for index = #scopes, count + 1, -1 do scopes[index] = nil end
     return scopes, zeroKills, zeroDeaths
 end
 
@@ -135,9 +134,13 @@ local function FindEventMatch(scopes, player, map, time)
     local found, uncertain
     for _, entry in ipairs(scopes) do
         local match = entry.match
-        if match.map == map and PositiveNumber(match.duration) and PositiveNumber(match.finishedAt)
+        local canonical = entry.duplicateOf or entry
+        -- Every known interval of a conflicted ID can veto a different match.
+        if (entry == canonical or canonical.conflicting) and match.map == map
+            and PositiveNumber(match.duration) and PositiveNumber(match.finishedAt)
             and match.duration < match.finishedAt and time >= match.finishedAt - match.duration
             and time <= match.finishedAt then
+            if canonical.conflicting then return false end
             local localGUID = entry.player and entry.player.guid
             if localGUID == player then
                 if found or not entry.eligible then return false end
@@ -221,7 +224,7 @@ function Ledger.BattlegroundRivalStats(db, id)
     local matches = {}
     for _, entry in ipairs(scopes) do
         local personal = entry.personal
-        if entry.opposing or personal.kills or personal.deaths then
+        if not entry.duplicateOf and not entry.conflicting and (entry.opposing or personal.kills or personal.deaths) then
             -- A historical participant belongs to the profile projection only.
             local opponent = entry.rival or { guid = id, name = rival and rival.displayName }
             local noKills, noDeaths = ScoreboardZeros(entry.player, opponent)

@@ -253,4 +253,39 @@ do
     AssertUnassigned()
     assert(saved.skirmishes["bg:66"].events[1] == event and event.time == stamp)
 end
+do
+    local stamp = 1700000100
+    local death = Kill(bg, me, "death-recap", stamp + 0.125)
+    death.time = stamp
+    local historical = Battle(bg, { death })
+    historical.instanceMapID = 489
+    local function Match(id, finish, duration, rivalTeam)
+        local match = Archived(id, finish, 1, 1, rivalTeam, bg)
+        match.map, match.duration = 489, duration
+        return match
+    end
+    local enemy = Match("duplicate", stamp + 40, 100, 0)
+    local ally = Match("duplicate", stamp + 40, 100, 1)
+    local saved = { rivals = { [bg] = {} }, skirmishes = { ["bg:1"] = historical } }
+    for _, archive in ipairs({ { a = enemy, z = ally }, { a = ally, z = enemy } }) do
+        saved.battlegroundArchive = archive
+        local stats, entries = L.BattlegroundRivalStats(saved, bg)
+        assert(stats.matches == nil and #entries == 0)
+        assert(stats.deaths == 1 and stats.unassigned.deaths == 1)
+        assert(enemy.players[2].faction == 0 and ally.players[2].faction == 1)
+    end
+
+    local later = Match("duplicate", stamp + 300, 100, 0)
+    local third = Match("third", stamp + 30, 80, 0)
+    saved.battlegroundArchive = { first = enemy, later = later, third = third }
+    local stats, entries = L.BattlegroundRivalStats(saved, bg)
+    assert(stats.matches == 1 and #entries == 1 and entries[1].match == third)
+    assert(stats.deaths == 1 and stats.unassigned.deaths == 1 and entries[1].personal.deaths == nil)
+
+    local identical = Match("duplicate", stamp + 40, 100, 0)
+    saved.battlegroundArchive = { first = enemy, identical = identical }
+    stats, entries = L.BattlegroundRivalStats(saved, bg)
+    assert(stats.matches == 1 and #entries == 1 and stats.deaths == 1)
+    assert(stats.unassigned.deaths == 0 and entries[1].personal.deaths == 1)
+end
 print("Rival modes remain separate, with direct battleground evidence and independently proved zeros")

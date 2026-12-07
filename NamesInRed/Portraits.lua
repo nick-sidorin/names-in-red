@@ -221,15 +221,19 @@ function addon.CreateMarker(parent, size, texture, tooltipText, glyph, withBackg
     return marker
 end
 
-function addon.FormatRivalCounters(winCount, lossCount, hideZero, iconOffsetY, showZero)
+function addon.FormatRivalCounters(winCount, lossCount, hideZero, iconOffsetY, showZero, firstIcon)
     winCount, lossCount = winCount or 0, lossCount or 0
     if not showZero and winCount == 0 and lossCount == 0 then return end
     iconOffsetY = iconOffsetY or 1
     local wins, losses
     if showZero or not hideZero or winCount > 0 then
-        local inset, edge = addon.smallSwordsInset, 128 - addon.smallSwordsInset
-        wins = ("|T%s:14:14:0:%d:128:128:%d:%d:%d:%d|t %d"):format(
-            addon.swordsIconPath, iconOffsetY, inset, edge, inset, edge, winCount)
+        if firstIcon then
+            wins = ("|T%s:14:14:0:%d|t %d"):format(firstIcon, iconOffsetY, winCount)
+        else
+            local inset, edge = addon.smallSwordsInset, 128 - addon.smallSwordsInset
+            wins = ("|T%s:14:14:0:%d:128:128:%d:%d:%d:%d|t %d"):format(
+                addon.swordsIconPath, iconOffsetY, inset, edge, inset, edge, winCount)
+        end
     end
     if showZero or not hideZero or lossCount > 0 then
         losses = ("|T%s:14:14:0:%d|t %d"):format(addon.smallSkullIconPath, iconOffsetY, lossCount)

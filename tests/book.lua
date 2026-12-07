@@ -1705,7 +1705,17 @@ local function CheckBookLifecycle()
     local worldCardLabel = assert(FindText(book, addon.L.personalScore))
     local bgCardLabel = assert(FindText(book, addon.L.rivalBattlegroundStats))
     assert(worldCardLabel.parent.parent == bgCardLabel.parent.parent)
-    assert(FindText(bgCardLabel.parent, addon.FormatRivalCounters(0, 0, false, 1, true)))
+    local finishingBlow = "Interface\\AddOns\\NamesInRed\\Art\\BattlegroundFinishingBlow.tga"
+    local skullCounter = "|T" .. addon.smallSkullIconPath .. ":14:14:0:1|t 0"
+    assert(FindText(bgCardLabel.parent, "|T" .. finishingBlow .. ":14:14:0:1|t 0   " .. skullCounter))
+    local worldHasSwords
+    for _, child in ipairs(worldCardLabel.parent.children) do
+        if child.text and child.text:find("|T" .. addon.swordsIconPath .. ":14:14:0:1:128:128:", 1, true) then
+            assert(not child.text:find(finishingBlow, 1, true))
+            worldHasSwords = true
+        end
+    end
+    assert(worldHasSwords)
     assert(bgCardLabel.parent.parent:GetHeight() == addon.rivalEncounterCardHeight)
     profileTabs[1].scripts.OnClick(profileTabs[1])
     addon.db.battlegroundArchive = nil
