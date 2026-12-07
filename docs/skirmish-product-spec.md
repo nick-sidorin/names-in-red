@@ -5,7 +5,11 @@
 **3 December 2026 — product direction update:** See the [World PvP and
 Battlegrounds product direction](battleground-product-direction.md). Skirmish
 capture covers World PvP. Existing battleground history remains available and
-the Battlegrounds tab stores completed matches separately. Its full-width
+the Battle history tab stores completed battles separately. The preceding
+Battlegrounds overview is a fixed gallery of all supported maps, with current
+native reputation and saved battle, victory, defeat, HK and Honor counters.
+See the [progression overview](battleground-product-direction.md#battlegrounds-progression-overview--7-december-2026).
+The history's full-width
 cards show the local character’s result, combat counters and map objectives.
 The cards share the Skirmishes header and use anchored tooltips over each
 counter with full names and exact values when the displayed number is
