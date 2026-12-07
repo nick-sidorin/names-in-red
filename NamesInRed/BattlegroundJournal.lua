@@ -674,7 +674,7 @@ function addon.CreateBattlegroundJournal(parent, list, owner)
         local text = showingDemo and L.battlegroundDemo or L.battlegroundHistory
         if filterMap and not showingDemo then
             local map = addon.BattlegroundSummary(addon.db).maps[filterMap]
-            text = L.battlegroundHistoryFilter:format(addon.BattlegroundSummaryName(map))
+            text = L.battlegroundHistoryFilter:format(addon.BattlegroundSummaryName(map or { map = filterMap }))
         end
         title:SetText(text)
         title:SetWidth(parent:GetWidth() - 230)

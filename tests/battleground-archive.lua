@@ -43,6 +43,23 @@ assert(loadfile("NamesInRed/Ledger.lua"))("NamesInRed", addon)
 assert(loadfile("NamesInRed/BattlegroundAppearance.lua"))("NamesInRed", addon)
 assert(loadfile("NamesInRed/Locale.lua"))("NamesInRed", addon)
 assert(loadfile("NamesInRed/BattlegroundSummary.lua"))("NamesInRed", addon)
+local summaryFrame = frames[#frames]
+local side = "Alliance"
+function UnitFactionGroup() return side end
+function GetNumBattlegroundTypes() return 3 end
+C_PvP.GetBattlegroundInfo = function(index)
+    return ({
+        { mapID = 489, battlegroundID = 2, name = "Native Warsong" },
+        { mapID = 529, battlegroundID = 3, name = "Random", isRandom = true },
+        { mapID = 761, battlegroundID = 1, name = "Wrong battleground list ID" },
+    })[index]
+end
+C_Reputation = { GetFactionDataByID = function(id)
+    if id == 729 then return restricted end
+    return { factionID = id, name = "Faction " .. id, reaction = id == 889 and 8 or 2,
+        currentStanding = -5500, currentReactionThreshold = -6000,
+        nextReactionThreshold = id == 510 and secret or -3000 }
+end }
 local function Reload()
     assert(loadfile("NamesInRed/BattlegroundArchive.lua"))("NamesInRed", addon)
     local frame = frames[#frames]
@@ -51,6 +68,22 @@ end
 local Fire = Reload()
 addon.db = { rivals = {}, recordedHonor = 666, trackBattlegroundSkirmishes = false, skirmishes = { saved = {} } }
 local db = addon.db
+summaryFrame.dispatch(summaryFrame, "PLAYER_ENTERING_WORLD")
+local empty = addon.BattlegroundSummaryRows(db)
+assert(#empty == 8 and empty[1].map == 30 and empty[2].map == 489 and empty[3].map == 529
+    and empty[8].map == 761 and not empty[2].totals)
+assert(addon.BattlegroundSummaryName(empty[2]) == "Native Warsong")
+assert(addon.BattlegroundSummaryName(empty[3]) == addon.L.battlegroundArathi)
+assert(addon.BattlegroundSummaryName(empty[8]) == addon.L.battlegroundGilneas)
+assert(empty[1].reputation.factionID == 730 and empty[2].reputation.factionID == 890
+    and empty[3].reputation.factionID == 509 and not empty[4].reputation)
+assert(empty[2].reputation.current == -5500 and empty[2].reputation.minimum == -6000)
+side = "Horde"
+summaryFrame.dispatch(summaryFrame, "UPDATE_FACTION")
+local horde = addon.BattlegroundSummaryRows(db)
+assert(horde[1].reputation.factionID == 729 and not horde[1].reputation.standing)
+assert(horde[2].reputation.factionID == 889 and horde[2].reputation.standing == 8)
+assert(horde[3].reputation.factionID == 510 and not horde[3].reputation.maximum)
 Fire("PLAYER_ENTERING_WORLD", true, false)
 Fire("PVP_MATCH_ACTIVE")
 scores = {
@@ -158,17 +191,19 @@ assert(localRow.name == "Local-Realm" and localRow.deaths == 9 and localRow.hono
     and localRow.killingBlows == 21 and localRow.honorGained == 317 and localRow.objectives[56] == 0)
 assert(imported[1].players[1].deaths == 0 and not imported[1].hasScoreboard
     and addon.BattlegroundMatchOutcome(imported[1]) == "unknown")
-local maps = addon.SortedBattlegroundSummaries(prior)
-assert(#maps == 2 and maps[1].map == 529 and maps[2].map == 489)
-assert(maps[1].outcomes == 0 and maps[1].honorKillsKnown == 0)
-assert(maps[2].battles == 1 and maps[2].honorKills == 84 and maps[2].honorPoints == 317)
+local maps = addon.BattlegroundSummaryRows(prior)
+assert(#maps == 8 and maps[1].map == 30 and not maps[1].totals)
+assert(maps[3].map == 529 and maps[3].totals.outcomes == 0 and maps[3].totals.honorKillsKnown == 0)
+local wsg = maps[2].totals
+assert(maps[2].map == 489 and wsg.battles == 1 and wsg.honorKills == 84 and wsg.honorPoints == 317)
 assert(#addon.SortedBattlegroundMatches(prior.battlegroundArchive, 489) == 1)
 local restored = addon.BattlegroundSummary(prior)
 prior.battlegroundArchive["489:10"].players[1].honorGained = 0
 assert(addon.BattlegroundSummary(prior) == restored and restored.maps[489].honorPoints == 317)
 addon.Ledger.RecalculateOverview(prior)
 assert(prior.battlegroundSummary ~= restored and prior.battlegroundSummary.maps[489].honorPoints == 0)
-assert(prior.battlegroundSummary.maps[489].honorPointsKnown == 1)
+assert(prior.battlegroundSummary.maps[489].honorPointsKnown == 1
+    and prior.battlegroundSummary.reputation[489].factionID == 889)
 prior.battlegroundArchive["489:10"].players[1].honorGained = 22
 addon.UpdateBattlegroundSummary(prior, "489:10", prior.battlegroundArchive["489:10"])
 prior.battlegroundArchive["489:10"].players[1].honorGained = 19
@@ -179,11 +214,15 @@ local unknown = { map = 489, finishedAt = 30, winner = 2,
 prior.battlegroundArchive["489:30"] = unknown
 addon.UpdateBattlegroundSummary(prior, "489:30", unknown)
 addon.UpdateBattlegroundSummary(prior, "489:30", unknown)
-maps = addon.SortedBattlegroundSummaries(prior)
-assert(maps[1].map == 489 and maps[1].battles == 2 and maps[1].outcomes == 2)
-assert(maps[1].wins == 1 and maps[1].losses == 0 and maps[1].honorKillsKnown == 1)
+local unresolved = { map = 489, finishedAt = 40, winner = 0 }
+prior.battlegroundArchive["489:40"] = unresolved
+addon.UpdateBattlegroundSummary(prior, "489:40", unresolved)
+maps = addon.BattlegroundSummaryRows(prior)
+wsg = maps[2].totals
+assert(maps[1].map == 30 and maps[2].map == 489 and wsg.battles == 3 and wsg.outcomes == 2)
+assert(wsg.wins == 1 and wsg.losses == 0 and wsg.honorKillsKnown == 1)
 prior.battlegroundSummary.version = 0
-assert(addon.BattlegroundSummary(prior).maps[489].battles == 2)
+assert(addon.BattlegroundSummary(prior).maps[489].battles == 3)
 addon.Ledger.Clear(db)
 Fire("PLAYER_ENTERING_WORLD", false, true)
 assert(not db.battlegroundArchive and not db.battlegroundLastComplete and not db.battlegroundSummary)

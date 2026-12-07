@@ -533,9 +533,6 @@ local function CreateBattlegroundSummaryPage(leftInset, contentTop, contentWidth
     local title = page:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", 20, -15)
     title:SetText(L.battlegroundJournal)
-    local empty = page:CreateFontString(nil, "OVERLAY", "GameFontDisable")
-    empty:SetPoint("CENTER")
-    empty:SetText(L.noBattlegroundMatches)
     function page:Refresh()
         local gap = 12
         local list = FullCardList(self, function(parent, width)
@@ -553,9 +550,8 @@ local function CreateBattlegroundSummaryPage(leftInset, contentTop, contentWidth
             row.right:SetSummary(entry and entry[2])
         end, function() return addon.battlegroundSummaryCardHeight end)
         function self:Refresh()
-            local maps, rows = addon.SortedBattlegroundSummaries(addon.db), {}
+            local maps, rows = addon.BattlegroundSummaryRows(addon.db), {}
             for index = 1, #maps, 2 do rows[#rows + 1] = { maps[index], maps[index + 1] } end
-            empty:SetShown(#rows == 0)
             list:SetEntries(rows)
         end
         self:Refresh()

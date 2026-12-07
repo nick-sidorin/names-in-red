@@ -3167,33 +3167,55 @@ are exercised by Lua mocks.
 
 ### Saved battleground map summaries
 
-The book adds a map summary before Battle history. Both use the existing
-icon-only `LargeSideTabButtonTemplate` in
+The book adds a map summary before Battle history. Both use the icon-only
+`LargeSideTabButtonTemplate` in
 `Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml`. The open page
 displays the visible title. The history icon uses the longer hover label.
 The two-column grid uses the book scroll frame and card list's pooled rows.
-The existing history card and result window are reused after filtering by
-instance map ID. The filter can be cleared in the history header.
+Clicking a card uses the existing history and result window with an
+instance map filter, including for maps with no saved battles.
 
-The card backgrounds use the native `Interface\PVPFrame\PvpBg-*` art
-named in the pinned `Blizzard_UIPanels_Game/Cata/PVPFrame.lua` table. There is
-art mapping for Warsong Gulch, Arathi Basin, Alterac Valley, Eye of the Storm,
-Strand of the Ancients, Isle of Conquest, Twin Peaks and Battle for Gilneas.
-A common journal illustration covers unmapped or unavailable textures.
-Actual art availability and localized labels should be checked in Forever.
+`HonorFrameSpecificList_Update` in
+`Blizzard_PVPUI/Mainline/Blizzard_PVPUI.lua` filters native queue entries by
+eligibility. For stable positions the gallery uses ascending Battlemaster
+list IDs from `Blizzard_UIPanels_Game/Cata/PVPFrame.lua`'s
+`PVPHONOR_TEXTURELIST`: Alterac Valley (instance map 30), Warsong Gulch
+(489), Arathi Basin (529), Eye of the Storm (566), Strand of the Ancients
+(607), Isle of Conquest (628), Twin Peaks (726) and Battle for Gilneas
+(761). The matching native `Interface\PVPFrame\PvpBg-*` textures supply
+the translucent backgrounds. `C_PvP.GetBattlegroundInfo(index)` can
+supply a localized name when its instance map and Battlemaster list ID
+both match the catalog. Otherwise the gallery uses embedded translations.
 
-The per-character `battlegroundSummary` stores a version, aggregates in
-`maps[instanceMapID]` and the last projected contribution per archive key in
-`matches`. Completed archive updates replace the prior contribution in
-place, including delayed or repeated scoreboard reads of the same battle.
-Results use the saved team outcome. HK and Honor sum only readable values
+`C_Reputation.GetFactionDataByID` provides ordinary reputation for
+Alterac Valley (Alliance 730, Horde 729), Warsong Gulch (890, 889) and
+Arathi Basin (509, 510). The other five catalog entries have no mapped
+dedicated battleground reputation. The bar uses the signed standing and
+reaction thresholds following `Blizzard_UIPanels_Game/Camelot/ReputationFrame.lua`.
+Exalted shows full progress. Incomplete readings show unavailable
+progress. The level label uses the native `FACTION_STANDING_LABEL*`
+strings. The central icon uses native reputation achievement art, and
+the rails use a shared status-bar texture with map-specific palette and
+native decorative icons. The client listfile confirms the texture paths.
+Visual composition and live reputation delivery still need a Forever
+client check.
+
+The per-character version 2 cache records archive totals in
+`maps[instanceMapID]` and the last projected contribution per archive
+key in `matches`. Completed archive updates replace the prior
+contribution, including delayed or repeated scoreboard reads. Draws and
+unresolved results count toward battles. Only explicit wins and defeats
+increment their respective counters. HK and Honor sum readable values
 from one confirmed local scoreboard row. Known counts distinguish a
 partial subtotal and an unavailable value from an observed zero. The
-figures have no lifetime API dependency.
+five totals come from saved battles. The separate `reputation` table
+contains native faction, standing and threshold snapshots, refreshed on
+`PLAYER_ENTERING_WORLD`, `UPDATE_FACTION`, rebuild and archive updates.
 
-One-time archive import and the existing Recalculate action rebuild from
-the archive. A first read of a missing or outdated cache also rebuilds.
-A normal page refresh sorts only the cached map aggregates. A full reset
-clears the derived cache with the archive. Tests cover new capture, retries,
-partial reads, a corrected value, import, reset, rebuild, localized
-navigation, equal card dimensions and clearing the history filter.
+One-time archive import and the existing Recalculate action rebuild
+from the archive. A first read of a missing or outdated cache also
+rebuilds. Normal page refreshes read the cache in catalog order. Full
+reset clears the cache with the archive. Tests cover both player
+factions, unavailable reputation, signed thresholds, full and partial
+recording, draw and unresolved outcomes, retries, import, reset, rebuild,
+fixed grid positions and clearing the history filter.
