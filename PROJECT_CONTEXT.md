@@ -10,7 +10,7 @@ separate verification status.
 
 ## Current product checkpoint — 7 December 2026
 
-Read [World PvP and Battlegrounds product direction](docs/battleground-product-direction.md) before continuing BG work. The owner favors separate world skirmishes, one record per BG match, a unified rival identity with separate world/BG statistics and Information / Skirmishes / Battles profile tabs. BG personal score focuses on reliably attributed direct finishing blows and deaths, not full skirmish reconstruction. PR #69 introduced the illustrated PvP Rank page with native lifetime battleground totals; #71 merged the Honor repair and paused automatic BG skirmish capture. Merged PR #73 adds the standalone completed-match archive with automatic native scoreboard capture and a diagnostic import. The Battlegrounds tab now uses full-width cards for the character’s match results, combat totals and objectives. Each card opens a separate scoreboard. The approved polish shares the Skirmishes header and journal window behavior, uses icon-only counters with anchored tooltips and gives Warsong flag captures the opposing team's banner. The final pass centers a larger result in its own sector, uses K for large
+Read [World PvP and Battlegrounds product direction](docs/battleground-product-direction.md) before continuing BG work. The owner favors separate world skirmishes, one record per BG match, a unified rival identity with separate world/BG statistics and Information / Skirmishes / Battles profile tabs. BG personal score focuses on reliably attributed direct finishing blows and deaths, not full skirmish reconstruction. PR #69 introduced the illustrated PvP Rank page with native lifetime battleground totals; #71 merged the Honor repair and paused automatic BG skirmish capture. Merged PR #73 adds the standalone completed-match archive with automatic native scoreboard capture and a diagnostic import. The Battle history tab now uses full-width cards for the character’s match results, combat totals and objectives. Each card opens a separate scoreboard. The approved polish shares the Skirmishes header and journal window behavior, uses icon-only counters with anchored tooltips and gives Warsong flag captures the opposing team's banner. The final pass centers a larger result in its own sector, uses K for large
 damage/healing displays and restores localized race badges from the Forever
 race catalog. Session-only demo matches exercise both factions and both views. New frag attribution remains future work.
 
@@ -29,6 +29,23 @@ The [Personal Combat Tracker proposal](docs/battleground-personal-combat-tracker
 covers the next, separate capture iteration. First validate local death recaps
 and active-battle identity, then introduce named finishing blows only on
 verified evidence. The target is independent, durable registration of personal events and participants across the battle, not a second skirmish system. The native final scoreboard stays distinct from complete observed participation. Pet-owner scoring and contextual tooltip/nameplate presentation remain product decisions to settle with the owner. World rewards and Character POV retain their scope.
+
+### Battlegrounds progression overview — 7 December 2026
+
+The owner added a separate Battlegrounds progression page before Battle
+history and renamed the outer journal's world log to Skirmish history.
+PR #80 first preview (9171a0b) has the map aggregate cache, five archive
+counters, two-column gallery, native art and history filtering; its green
+Checks are reported in the PR. The owner then replaced dynamic ordering and
+played-only visibility with a fixed catalogue of all supported maps and a
+reputation-first design. Current standing, faction emblem and themed progress
+bar are central, with subdued map artwork. Retain all five counters: battles,
+victories, defeats, HK and earned Honor. Outcomes outrank rewards visually.
+Reputation comes from live native faction data; counters come from saved
+unique battles and use the existing incremental/rebuild cache. Do not treat
+unknown outcomes as defeats. Exact artwork, native availability, catalogue
+and final layout remain to validate. No runtime acceptance or release.
+See the progression overview contract in battleground-product-direction.md.
 
 ### Open-world continuity and mixed lethal source — 7 December 2026
 
