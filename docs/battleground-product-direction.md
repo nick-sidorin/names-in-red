@@ -60,16 +60,27 @@ complete observed-participant history remain separate work.
 
 ### Battlegrounds progression overview — 7 December 2026
 
-Keep the outer journal tabs native and icon-only. Distinguish Skirmish history
-(ruRU: «История стычек»), Battlegrounds («Поля боя»), and Battle history
-(hover: «История сражений на полях боя»). The overview precedes Battle history.
+Keep the outer journal tabs native and icon-only. Use full localized page
+titles and matching hover labels: World skirmish history (ruRU: «История
+стычек в открытом мире»), Battlegrounds («Поля боя»), and Battleground battle
+history («История сражений на полях боя»). The overview precedes Battle history.
 These are main journal views, not renames of the rival profile tabs.
 
 The owner wants a permanent two-column gallery of equal-size map cards with
 vertical scrolling. Include every supported battleground, even with no saved
-battles. Use a fixed stable order, preferably the verified native catalogue
-order; otherwise define an explicit stable order. Never reorder by play count,
-reputation, activity, locale or other changing statistics.
+battles. Use the actual Forever catalogue, not a legacy Retail/Cataclysm
+Battlemaster list. The four-map gallery is a 2 × 2 grid in fixed level-unlock
+order (PM proposed): Warsong Gulch (10v10, level 10), Arathi Basin (15v15,
+level 20), Darkspear Islands (15v15, level 30), Alterac Valley (40v40,
+level 51). Keep equal-size cards, including Alterac Valley; retain vertical
+scrolling for smaller viewports. Do not include Eye of the Storm, Strand of
+the Ancients, Isle of Conquest, Twin Peaks or Battle for Gilneas. Never reorder
+by play count, reputation, activity, locale or other changing statistics.
+Validate catalogue IDs against the actual Forever client; Darkspear Islands
+instance map 2997, BattlemasterList 1157, factions Horde 2798 and Alliance 2799
+are published client-data leads. Blizzard's [Darkspear Islands announcement](https://worldofwarcraft.blizzard.com/en-us/news/24307308/battle-for-the-darkspear-islands-in-world-of-warcraft-forever)
+confirms its 15v15 format and both reputation factions. Do not omit cards
+because level or queue eligibility hides an entry from the current queue UI.
 
 The central focus is current reputation with the map's corresponding faction
 for the character's side. Use a prominent standing emblem with a themed
@@ -78,12 +89,13 @@ decorative artwork. Each card has its own subdued, translucent map background.
 The card also includes recorded Battles, Victories, Defeats, Honorable Kills
 and earned Honor. The owner explicitly retained victories and defeats after
 the initial reputation-focused discussion; they should be more prominent
-than the reward counters. The PM's proposed composition is the battle count
-beneath the map name, victories and defeats flanking the reputation emblem,
-and HK/Honor in a secondary bottom row. Exact geometry and art await visual
-review. Do not add damage, healing or objective totals to this overview.
-For maps without an associated reputation faction or unavailable native
-reputation, do not fabricate standing; the empty-state design remains open.
+than the reward counters. Victories and defeats flank the reputation emblem.
+Remove the battle counter from the title area. The footer has three equal
+slots: Honor left, Total battles (ruRU: «Всего сражений») center, Honorable
+Kills right, consistent with PvP Rank's reward order. All four Forever maps
+have faction reputation tracks. When native reputation is unavailable, do
+not fabricate standing. Exact geometry and art await visual review. Do not
+add damage, healing or objective totals to this overview.
 
 Reputation is live native faction standing and progress, including activity
 before installation. It is not reconstructed from history. Update it from
@@ -100,13 +112,15 @@ via the existing settings action; reset/import/schema changes must reconcile
 the cache. No full-history scan on ordinary view refresh. A repeated scoreboard
 is not another battle. The archive is the source of truth for the five counters.
 
-PR #80's first preview already implements all five archive counters, cache and
-map history filtering, but shows only played maps, sorts by activity and lacks
-the reputation centerpiece. The owner superseded that presentation with this
-fixed reputation-first gallery. Preserve the existing filter navigation where
-compatible; its final UX remains subject to review. Live reputation API,
-catalogue coverage and themed art require validation. No runtime acceptance
-or release yet.
+PR #80's second preview (409e685) implements fixed cards, reputation, and
+five cached archive counters, but incorrectly uses eight legacy maps and
+omits Darkspear Islands. The owner observed this in Forever and rejected
+clicking a map card to switch into filtered history. Cards are informational:
+remove click-through, button/hover affordance and automatic filtering. A
+future explicit history action may be discussed separately; do not introduce
+one in this iteration. Correct the catalogue, headings and footer before
+visual artwork polish. Live reputation API and themed art still need
+validation. No runtime acceptance or release yet.
 
 ## 4. Rival profiles and personal BG score
 
