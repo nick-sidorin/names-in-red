@@ -66,14 +66,15 @@ titles and matching hover labels: World skirmish history (ruRU: «История
 history («История сражений на полях боя»). The overview precedes Battle history.
 These are main journal views, not renames of the rival profile tabs.
 
-The owner wants a permanent two-column gallery of equal-size map cards with
-vertical scrolling. Include every supported battleground, even with no saved
+The owner wants a permanent two-column gallery of four equal-size illustrated
+map cards, all visible together without a scrollbar in the standard book window. Include every supported battleground, even with no saved
 battles. Use the actual Forever catalogue, not a legacy Retail/Cataclysm
 Battlemaster list. The four-map gallery is a 2 × 2 grid in fixed level-unlock
 order (PM proposed): Warsong Gulch (10v10, level 10), Arathi Basin (15v15,
 level 20), Darkspear Islands (15v15, level 30), Alterac Valley (40v40,
-level 51). Keep equal-size cards, including Alterac Valley; retain vertical
-scrolling for smaller viewports. Do not include Eye of the Storm, Strand of
+level 51). Keep equal-size cards, including Alterac Valley. Fit the complete 2 × 2
+composition to the standard book's available interior with consistent margins
+and gutters; do not make a scrollable list at the standard size. Do not include Eye of the Storm, Strand of
 the Ancients, Isle of Conquest, Twin Peaks or Battle for Gilneas. Never reorder
 by play count, reputation, activity, locale or other changing statistics.
 Validate catalogue IDs against the actual Forever client; Darkspear Islands
@@ -84,8 +85,17 @@ because level or queue eligibility hides an entry from the current queue UI.
 
 The central focus is current reputation with the map's corresponding faction
 for the character's side. Use a prominent standing emblem with a themed
-progress bar below it, analogous to PvP Rank but with distinct map-specific
-decorative artwork. Each card has its own subdued, translucent map background.
+progress bar below it, following the illustrated PvP Rank asset approach.
+Create four separate equal-dimension painted UI underlays, not a single
+combined sheet and not an assembly of generic runtime decorative panels.
+All four share identical content anchor geometry and safe text areas, but
+have distinct map-specific artwork and decorative progress-bar containers.
+Bake the frame and empty bar channel into each underlay; draw the actual
+progress fill, current standing emblem, localized text and all numeric
+values dynamically. Do not bake data, labels or the filled progress state
+into the artwork. Use the existing PvP Rank textures and layered rendering
+as the technical reference. First validate the shared layout and asset
+geometry with placeholders; final artwork follows the owner's visual review.
 The card also includes recorded Battles, Victories, Defeats, Honorable Kills
 and earned Honor. The owner explicitly retained victories and defeats after
 the initial reputation-focused discussion; they should be more prominent
@@ -118,8 +128,8 @@ omits Darkspear Islands. The owner observed this in Forever and rejected
 clicking a map card to switch into filtered history. Cards are informational:
 remove click-through, button/hover affordance and automatic filtering. A
 future explicit history action may be discussed separately; do not introduce
-one in this iteration. Correct the catalogue, headings and footer before
-visual artwork polish. Live reputation API and themed art still need
+one in this iteration. Correct the catalogue, headings and footer and
+prepare the shared no-scroll art-layer layout before final artwork polish. Live reputation API and themed art still need
 validation. No runtime acceptance or release yet.
 
 ## 4. Rival profiles and personal BG score
