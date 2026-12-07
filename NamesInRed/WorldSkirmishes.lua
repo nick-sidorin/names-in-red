@@ -544,9 +544,16 @@ local function ReserveContinuation(window)
     end
     if not next(possible) then return end
     local candidates = {}
+    local target = addon.SafeRead(UnitGUID, "target")
+    local hostileTarget = possible[target] and addon.SafeRead(UnitIsPlayer, "target") == true
+        and addon.SafeRead(UnitCanAttack, "player", "target") == true
+        and addon.SafeRead(UnitGUID, "target") == target
     for id, unit in pairs(addon.ReadWorldOutcomeUnits(possible, nil, true, true)) do
         local pursuit = previous.endingContact[id].combat == false
-        if unit.dead == false and unit.targetID == me and (not pursuit or unit.combat == true) then
+        -- A readable mutual target permits reserving the window while the
+        -- opponent is still out of combat. Confirm still needs new local PvP.
+        local mutualTarget = hostileTarget and target == id and unit.combat == false
+        if unit.dead == false and unit.targetID == me and (not pursuit or unit.combat == true or mutualTarget) then
             candidates[id] = pursuit and "pursuit" or "combat"
             if pursuit then window.pursuitContinuation = true end
         end

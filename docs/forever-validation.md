@@ -3143,6 +3143,36 @@ the predecessor while its successor is active and through the existing
 post-close meter read grace. Missing focus, a settled ending, an incompatible
 scope or an unqualified new window cannot establish a continuation.
 
+A separate build 71309 capture demonstrated a 1.241-second gap with the
+opponent's combat flag still false on the second entry. The first window
+opened on a confirmed local harmful aura, 91 ms before the native combat
+start, and its meter read was superseded. Both participants were alive.
+The same hostile player still targeted the local character at exit, and
+both characters targeted each other at entry. Reservation now accepts that
+combination within the existing gap limit. It still needs independently
+confirmed local PvP in the new window. An unconfirmed window expires
+through the existing settlement flow.
+
+Historical joining matches the two consecutive owned combat sequences and
+the map from the native start rows. The confirmed pre-combat aura may
+lead its same-second native start by up to 250 ms. A superseded meter read
+is acceptable with matching diagnostic provenance and independent evidence
+of hostility. A readable lethal Death Recap can provide the new direct
+evidence in a window that lacks a completed directed meter sample. The
+group path requires readable mutual targeting at re-entry and rejects
+contradictory sides or a life boundary for the local character. The join
+retains both timelines and the union of participants, remaps recap proofs
+and offsets, and preserves rewards.
+
+The full capture replay produced one Defeat, two segments, one confirmed
+local death and an independently observed ally death with no finisher.
+Two enemies remained in the merged record, including the verified source
+of periodic damage. All other 85 skirmish records, journal rewards and
+recorded Honor matched the old code across two opens. Anonymized
+regressions exercise a delayed recap, loss of mutual target, no new
+hostility, a new life, independent engagement, changes in roster, and
+conflicting evidence. The earlier Tanaris replay remains a separate test.
+
 A creature's lethal 104 damage against 94 HP with 10 overkill was readable in
 the native recap. The immediately preceding hostile periodic hit took 93
 damage from 187 HP to that same 94 HP. The confirmed hostile damage exceeded
