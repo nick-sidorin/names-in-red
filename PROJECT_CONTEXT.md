@@ -43,8 +43,14 @@ bar are central, with subdued map artwork. Retain all five counters: battles,
 victories, defeats, HK and earned Honor. Outcomes outrank rewards visually.
 Reputation comes from live native faction data; counters come from saved
 unique battles and use the existing incremental/rebuild cache. Do not treat
-unknown outcomes as defeats. Exact artwork, native availability, catalogue
-and final layout remain to validate. No runtime acceptance or release.
+unknown outcomes as defeats. The second preview 409e685 is live-reviewed:
+its eight-map legacy catalogue is incorrect for Forever. Show exactly four
+maps, with Darkspear Islands and its faction reputations, equal-size cards
+in a fixed 2 × 2 arrangement (proposed level-unlock order: WSG, AB, DSI, AV).
+Footer: Honor / Total battles / HK; remove top battle count. Remove card
+click-through to history. Use full main history titles and hover labels for
+open-world skirmishes and battleground battles. Visual art polish follows
+functional corrections. No runtime acceptance or release.
 See the progression overview contract in battleground-product-direction.md.
 
 ### Open-world continuity and mixed lethal source — 7 December 2026
@@ -67,6 +73,28 @@ source evidence and historical recovery; preserve unrelated PvE exclusions,
 rewards, identities, distinct lives and idempotence. No implementation or live
 fix is accepted yet. Keep this world-PvP correction separately scoped from
 #74's battleground work. Raw private capture stays private.
+
+### World continuity follow-up — 7 December 2026
+
+A new private Forever 71309 capture on world-fix preview e29ff9a shows
+two adjacent records (world:91 and world:92) split into Unknown and Defeat.
+Same map and session, successive combat windows separated by only 1.241s.
+The first contains a confirmed hostile aura, a readable local Freezing Trap
+cast and a separately observed allied corpse; its Damage Meter settlement
+was superseded. Both local player and shared rival were alive and out of
+combat at exit. At re-entry the local combat flag is true, the rival is
+still briefly out of combat, and both target each other. The later window
+contains the rival's confirmed lethal hit and material damage by another
+hostile player. Owner confirms continuous confrontation. Expected one
+Defeat with both windows, preserved independently established participants
+and events, one local lethal episode and existing participant-specific
+credit rules. Do not invent the allied corpse's killer. The continuation
+candidate currently requires the pursuing opponent's combat flag true at
+entry; the historical repair also requires two single-opponent, single-ally,
+sampled local-combat records and no events in the first. These gates exclude
+this case. Refine both live and history logic using independent hostility,
+same-life boundaries and exact session evidence, without joining unrelated
+encounters. No full fix replay or live acceptance yet. Keep raw save private.
 
 ## Owner intent and workflow
 
