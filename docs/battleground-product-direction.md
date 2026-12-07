@@ -28,7 +28,7 @@ player metadata and native counters. The first archive does not create records
 for exits without a completion signal or infer earlier participation from an
 absent final row.
 
-The Battlegrounds tab uses the full journal width for compact,
+The Battle history tab uses the full journal width for compact,
 newest-first match cards. A card shows the battleground name, local date and
 time, duration, and the result for the character's team. Share the Skirmishes
 header geometry, border, divider, outcome art and scrolling behavior. Show the six personal
@@ -57,6 +57,56 @@ incomplete-roster label. Durable entries remain accessible after diagnostic
 eviction and reload. Demo battles are session-only. Opponent views and
 historical personal-event projection are in #74. New event capture and a
 complete observed-participant history remain separate work.
+
+### Battlegrounds progression overview — 7 December 2026
+
+Keep the outer journal tabs native and icon-only. Distinguish Skirmish history
+(ruRU: «История стычек»), Battlegrounds («Поля боя»), and Battle history
+(hover: «История сражений на полях боя»). The overview precedes Battle history.
+These are main journal views, not renames of the rival profile tabs.
+
+The owner wants a permanent two-column gallery of equal-size map cards with
+vertical scrolling. Include every supported battleground, even with no saved
+battles. Use a fixed stable order, preferably the verified native catalogue
+order; otherwise define an explicit stable order. Never reorder by play count,
+reputation, activity, locale or other changing statistics.
+
+The central focus is current reputation with the map's corresponding faction
+for the character's side. Use a prominent standing emblem with a themed
+progress bar below it, analogous to PvP Rank but with distinct map-specific
+decorative artwork. Each card has its own subdued, translucent map background.
+The card also includes recorded Battles, Victories, Defeats, Honorable Kills
+and earned Honor. The owner explicitly retained victories and defeats after
+the initial reputation-focused discussion; they should be more prominent
+than the reward counters. The PM's proposed composition is the battle count
+beneath the map name, victories and defeats flanking the reputation emblem,
+and HK/Honor in a secondary bottom row. Exact geometry and art await visual
+review. Do not add damage, healing or objective totals to this overview.
+For maps without an associated reputation faction or unavailable native
+reputation, do not fabricate standing; the empty-state design remains open.
+
+Reputation is live native faction standing and progress, including activity
+before installation. It is not reconstructed from history. Update it from
+supported native reads/events. The other five counters are derived from
+the character's saved unique battles by stable map ID. Count only known
+team victories and defeats in their respective counters; draws and unknown
+outcomes may make their sum smaller than the battle count. Preserve partial
+HK/Honor coverage and disclose it in tooltips. Empty recorded history shows
+zero. Do not substitute native lifetime totals or current currency balance.
+
+Maintain the versioned per-character aggregate incrementally, replacing a
+battle's prior contribution on correction or retry. Recalculate from archive
+via the existing settings action; reset/import/schema changes must reconcile
+the cache. No full-history scan on ordinary view refresh. A repeated scoreboard
+is not another battle. The archive is the source of truth for the five counters.
+
+PR #80's first preview already implements all five archive counters, cache and
+map history filtering, but shows only played maps, sorts by activity and lacks
+the reputation centerpiece. The owner superseded that presentation with this
+fixed reputation-first gallery. Preserve the existing filter navigation where
+compatible; its final UX remains subject to review. Live reputation API,
+catalogue coverage and themed art require validation. No runtime acceptance
+or release yet.
 
 ## 4. Rival profiles and personal BG score
 
