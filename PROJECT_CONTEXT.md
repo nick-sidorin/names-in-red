@@ -54,8 +54,14 @@ specified four independent equal-size illustrated underlays, following the
 PvP Rank approach, with identical content anchors, map-specific artwork and
 baked empty progress-bar containers plus dynamic fill/emblem/text. Fit all
 four cards into the standard book interior without a scrollbar; validate
-geometry with placeholder assets before final art. No runtime acceptance
-or release.
+geometry with placeholder assets before final art. #80 preview `9b9f5f7`
+implements the four-map, no-scroll gallery with separate geometric draft
+textures. PM inspected the packaged underlays and runtime anchor code; the
+art contract is ready for first-pass illustration (500 × 350 visible source
+pixels in 512 × 512 TGA, 380 × 266 UI units per standard card). See the
+[technical overlay contract](docs/forever-validation.md#battleground-artwork-and-overlay-contract).
+Native font fit, reputation rendering and final art still await in-client
+review. No runtime acceptance or release.
 See the progression overview contract in battleground-product-direction.md.
 
 ### Open-world continuity and mixed lethal source — 7 December 2026
