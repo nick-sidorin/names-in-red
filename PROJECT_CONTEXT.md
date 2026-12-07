@@ -30,6 +30,27 @@ covers the next, separate capture iteration. First validate local death recaps
 and active-battle identity, then introduce named finishing blows only on
 verified evidence. The target is independent, durable registration of personal events and participants across the battle, not a second skirmish system. The native final scoreboard stays distinct from complete observed participation. Pet-owner scoring and contextual tooltip/nameplate presentation remain product decisions to settle with the owner. World rewards and Character POV retain their scope.
 
+### Open-world continuity and mixed lethal source — 7 December 2026
+
+The owner reported a pursuit followed by a short combat-flag gap, renewed
+combat against the same rival, and a terminal death finished by an NPC.
+A private build 71309 capture (runtime preview `a6a7217`) contains consecutive
+world records with 7.056s and 17.150s combat windows separated by 3.863s.
+Both living endpoints briefly leave combat; the same hostile GUID targets
+the local player at exit and re-entry, and both windows contain confirmed
+hostile damage. The second window records 2,155 hostile-player incoming damage,
+a local death, and a fresh readable recap: a creature's 104-damage lethal
+hit at 94 remaining HP, 10 overkill, following nine hostile-player rows.
+The saved outcomes are Draw and Unknown; the existing replay also leaves
+them split. Expected product behavior is one Defeat, two segments, one
+linked local casualty, one loss against the participating rival, and a named
+NPC entry in Finishing blows, not a direct player killing blow. An earlier
+independent encounter must remain intact. Fix live continuity, durable lethal
+source evidence and historical recovery; preserve unrelated PvE exclusions,
+rewards, identities, distinct lives and idempotence. No implementation or live
+fix is accepted yet. Keep this world-PvP correction separately scoped from
+#74's battleground work. Raw private capture stays private.
+
 ## Owner intent and workflow
 
 - Repository: https://github.com/nick-sidorin/names-in-red
