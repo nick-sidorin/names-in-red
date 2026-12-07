@@ -175,6 +175,34 @@ function DeathEvidence.MeterForEpisode(segments, sides, life, episode, me)
     return phase, attacks
 end
 
+function DeathEvidence.NonPvPContributor(episode, sides, segments)
+    local recap = episode.recap
+    local phase = episode.meterPhase or DeathEvidence.LegacyDeathWindow(segments, episode.event)
+    local pressure = recap and recap.recapPressure
+    if not pressure or not phase or not Number(pressure.time)
+        or not DeathEvidence.Opponents(sides, pressure.actorID, episode.targetID)
+        or phase.evidence.endReason ~= "local-combat-ended" or episode.event.offset - phase.finish > 0.1
+        or not Number(phase.evidence.startedAt) or pressure.time < phase.evidence.startedAt
+        or (episode.after and (not Number(episode.after.time) or math.floor(pressure.time) <= episode.after.time)) then return end
+    local link = episode.meterAttacks and episode.meterAttacks[pressure.actorID]
+    if link and meterDamage[link.category] then return pressure.actorID end
+    local function DuringLife(relative)
+        if not Number(relative) then return end
+        local offset = phase.start + relative
+        return offset <= episode.event.offset and episode.event.offset - offset <= DeathEvidence.timedActionAge
+            and (not episode.after or (Number(episode.after.offset) and offset > episode.after.offset))
+    end
+    for _, action in ipairs(phase.evidence.actions or {}) do
+        if action.actorID == pressure.actorID and action.targetID == episode.targetID
+            and action.petEndpoint ~= "target" and action.targetIsPlayer == true then
+            if DuringLife(action.first) or DuringLife(action.last) then return pressure.actorID end
+            for _, relative in ipairs(action.intermediateOffsets or {}) do
+                if DuringLife(relative) then return pressure.actorID end
+            end
+        end
+    end
+end
+
 -- A local death needs more than an aggregate in the same fight. Require
 -- the end of that local window and a corroborating read of the same life.
 function DeathEvidence.ConfirmLocalMeterDeath(observation, episode)

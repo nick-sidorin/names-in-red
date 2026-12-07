@@ -3130,3 +3130,37 @@ deaths. The tracker proposal records the evidence learned from the earlier
 diagnostic analysis and the unresolved Aimed Shot candidate. It specifies
 a separate collection path for the next iteration. See the
 [Battleground Personal Combat Tracker proposal](battleground-personal-combat-tracker.md).
+
+### World pursuit and a non-player lethal hit
+
+Replay of the full private Forever build 71309 capture on the prior code
+left two Tanaris records with Draw and Unknown. The continuation fix keeps
+the five-second exit-to-entry bound. Both saved combat flags were false at
+exit, yet the same living opponent targeted the living local character at
+exit and re-entry and re-entered active combat. Directed damage established
+PvP in both windows. The gap was 3.863 seconds. A qualifying pursuit reserves
+the predecessor while its successor is active and through the existing
+post-close meter read grace. Missing focus, a settled ending, an incompatible
+scope or an unqualified new window cannot establish a continuation.
+
+A creature's lethal 104 damage against 94 HP with 10 overkill was readable in
+the native recap. The immediately preceding hostile periodic hit took 93
+damage from 187 HP to that same 94 HP. The confirmed hostile damage exceeded
+the overkill, occurred within the same terminal life and matched the
+independently qualified directed link for the second segment. The stored
+creature finisher supplies the name, source, effect, damage, HP, overkill and
+native stamp. The separate pressure proof can establish a PvP-linked death
+and one loss credit for that verified player. The native lethal row still
+belongs to the creature. Unsupported mixed aggregates keep the existing
+fallback veto.
+
+The history repair matches the owned diagnostic session, combat window and
+death signal before restoring recap evidence. It matches the earlier live
+exit and renewed entry before merging the split records. The death offset
+is 28.069 seconds on the merged timeline. The merged record shows Defeat,
+one PvP-linked local death, one rival loss and zero direct player finishing
+blows against the local character. The earlier independent record, the
+original reward totals and the retained diagnostics survive repeated open.
+The fixture retains only anonymized evidence. Live event ordering, separate
+PvE death, repeat reads, a new life after resurrection and timeline display
+are exercised by Lua mocks.

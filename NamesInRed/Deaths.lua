@@ -33,6 +33,31 @@ local function CollectRecapDamage(hit, rival, stamp, hits)
     end
 end
 
+local function NonPvPRecap(hit, prior, player)
+    local evidence = addon.SkirmishDeathEvidence
+    local source, effect = Readable(hit.sourceGUID), Readable(hit.event)
+    local cause = effect == "ENVIRONMENTAL_DAMAGE" and "environment"
+        or (evidence.IsCreatureSource(source) and addon.Ledger.IsDeathRecapDamage(effect) and "npc")
+    local amount, overkill, hp, stamp = Readable(hit.amount), Readable(hit.overkill), Readable(hit.currentHP), Readable(hit.timestamp)
+    local number = evidence.IsNumber
+    if not cause or not (number(amount) and amount > 0 and number(overkill) and overkill >= 0
+        and number(stamp) and stamp > 0) then return end
+    local finisher = { cause = cause, sourceID = source, sourceName = addon.ManualName(Readable(hit.sourceName)),
+        effect = effect, amount = amount, overkill = overkill, currentHP = number(hp) and hp or nil, timestamp = stamp }
+    local pressure
+    -- Only a preceding hostile hit that independently explains the HP
+    -- entering the lethal hit qualifies. A nearby aggregate cannot do so.
+    local actor = prior and HostilePlayer(prior, player)
+    if actor and addon.Ledger.IsDeathRecapDamage(Readable(prior.event)) then
+        local damage, before, time = Readable(prior.amount), Readable(prior.currentHP), Readable(prior.timestamp)
+        if number(damage) and damage > overkill and number(before) and number(hp) and hp > 0
+            and before - damage == hp and amount - overkill == hp and number(time) and time < stamp and stamp - time <= evidence.timedActionAge then
+            pressure = { actorID = actor, time = time, amount = damage }
+        end
+    end
+    return finisher, pressure
+end
+
 local function ScopeKey(row)
     local number = addon.SkirmishDeathEvidence.IsNumber
     if number(row.session) and number(row.combatSequence) then
@@ -101,10 +126,10 @@ local function RestorePetOwner(battle, window, snapshot, source)
     if known and known.guid == owner and known.isPlayer == true and known.opponent == true then return owner end
 end
 
-local function RestorePetRecap(battle, event, group)
+local function RestoreDeathRecap(battle, event, group)
     local evidence = addon.SkirmishDeathEvidence
     local signal = group.signal
-    local pet, damage
+    local pet, damage, nonPvP, pressure
     for _, row in ipairs(group.reads) do
         local first = row.status and row.status.events == "readable" and row.events and row.events[1]
         if first and first.status and first.status.row == "readable" and evidence.IsNumber(row.uptime)
@@ -112,10 +137,17 @@ local function RestorePetRecap(battle, event, group)
             and evidence.IsNumber(first.timestamp) and math.abs(first.timestamp - event.time) <= 3
             and evidence.IsNumber(first.overkill) and first.overkill >= 0 then
             local confirmed = evidence.PetFinisher(first)
-            if not confirmed then
+            local prior = row.events[2]
+            local finisher, hostile = NonPvPRecap(first, prior and prior.status and prior.status.row == "readable" and prior, event.targetID)
+            if finisher then
+                if first.status.sourceName ~= "readable" then finisher.sourceName = nil end
+                if pet or (nonPvP and (nonPvP.timestamp ~= finisher.timestamp or nonPvP.sourceID ~= finisher.sourceID
+                    or nonPvP.effect ~= finisher.effect or (pressure and hostile and pressure.actorID ~= hostile.actorID))) then return end
+                nonPvP, pressure = nonPvP or finisher, pressure or hostile
+            elseif not confirmed then
                 if HostilePlayer(first, event.targetID) or evidence.IsCreatureSource(first.sourceGUID)
                     or first.event == "ENVIRONMENTAL_DAMAGE" then return end
-            elseif not pet or (confirmed.timestamp == pet.timestamp and confirmed.sourceID == pet.sourceID) then
+            elseif not nonPvP and (not pet or (confirmed.timestamp == pet.timestamp and confirmed.sourceID == pet.sourceID)) then
                 if first.status.sourceName ~= "readable" then confirmed.sourceName = nil end
                 pet, damage = pet or confirmed, damage or {}
                 pet.sourceName = pet.sourceName or confirmed.sourceName
@@ -129,15 +161,19 @@ local function RestorePetRecap(battle, event, group)
             end
         end
     end
+    if nonPvP then
+        return { targetID = event.targetID, time = event.time, offset = event.offset, nonPvPFinisher = nonPvP,
+            nonPvPLethal = nonPvP.cause, recapTimestamp = nonPvP.timestamp, recapPressure = pressure }
+    end
     if pet then
         return { targetID = event.targetID, time = event.time, offset = event.offset, petFinisher = pet,
             recapTimestamp = pet.timestamp, recapDamage = damage }
     end
 end
 
--- Restore only retained pet recaps with a unique combat and local-death
+-- Restore retained pet and non-PvP finishers with a unique combat and local-death
 -- match. Keep the evidence beside the raw event and never create a death.
-function addon.RestoreLegacyPetRecaps(skirmishes, diagnostics)
+function addon.RestoreLegacyDeathRecaps(skirmishes, diagnostics)
     if type(diagnostics) ~= "table" or diagnostics.version ~= 1 or type(diagnostics.rows) ~= "table" then return end
     local evidence, windows = addon.SkirmishDeathEvidence, IndexLegacyRecaps(diagnostics)
     if not next(windows) then return end
@@ -150,7 +186,7 @@ function addon.RestoreLegacyPetRecaps(skirmishes, diagnostics)
             local segments
             for index, event in ipairs(battle.events) do
                 if me and event.targetID == me and event.kind == "death" and evidence.IsLocalDeathSignal(event.source)
-                    and not event.recapTimestamp and not event.nonPvPLethal and event.pvpLinked ~= false then
+                    and not event.recapTimestamp and event.pvpLinked ~= false then
                     segments = segments or evidence.Segments(battle)
                     local phase = evidence.LegacyDeathWindow(segments, event)
                     local snapshot = phase and phase.evidence.reportMeter
@@ -159,10 +195,13 @@ function addon.RestoreLegacyPetRecaps(skirmishes, diagnostics)
                     local group = window and evidence.IsNumber(snapshot.uptime)
                         and MatchLegacyDeath(battle, event, window.deaths, snapshot.uptime + event.offset - phase.finish)
                     if group then
-                        local proof = RestorePetRecap(battle, event, group)
-                        if proof then
-                            proof.petFinisher.ownerID = RestorePetOwner(battle, window, snapshot, proof.petFinisher.sourceID)
-                            if proof.petFinisher.ownerID then proof.petFinisher.ownerEvidence = "combat-end-ownership" end
+                        local proof = RestoreDeathRecap(battle, event, group)
+                        if proof and (not event.nonPvPLethal or event.nonPvPLethal == proof.nonPvPLethal) then
+                            local pet = proof.petFinisher
+                            if pet then
+                                pet.ownerID = RestorePetOwner(battle, window, snapshot, pet.sourceID)
+                                if pet.ownerID then pet.ownerEvidence = "combat-end-ownership" end
+                            end
                             local stamp = proof.recapTimestamp
                             claims[stamp] = claims[stamp] == nil and true or false
                             matches[#matches + 1] = { battle = battle, index = index, event = event, proof = proof }
@@ -182,7 +221,7 @@ function addon.RestoreLegacyPetRecaps(skirmishes, diagnostics)
                 changed[battle] = true
             else
                 local old, new = known.petFinisher, match.proof.petFinisher
-                if old and old.sourceID == new.sourceID and old.timestamp == new.timestamp and not old.sourceName then
+                if old and new and old.sourceID == new.sourceID and old.timestamp == new.timestamp and not old.sourceName then
                     old.sourceName = new.sourceName
                 end
             end
@@ -232,9 +271,14 @@ local function Record(death)
     local cause = effect == "ENVIRONMENTAL_DAMAGE" and "environment"
         or (addon.SkirmishDeathEvidence and addon.SkirmishDeathEvidence.IsCreatureSource(source) and "npc")
     if not guid and cause then
+        local finisher, pressure = NonPvPRecap(first, ReadTable(rows[2]), playerGUID)
+        if finisher and addon.RecordWorldNonPvPRecap then
+            addon.RecordWorldNonPvPRecap(window, death.context.killUptime, finisher, pressure)
+        end
         if repeatRecap then return NoteRecap(death, "duplicate-non-pvp") end
         NoteRecap(death, "non-pvp-lethal", cause)
         addon.db.lastDeathTimestamp = stamp
+        if finisher and not pressure then return end
         return true
     end
     if not guid and not unknownFinisher then

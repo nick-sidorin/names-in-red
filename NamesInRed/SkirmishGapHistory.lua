@@ -49,8 +49,7 @@ local function MatchRecord(id, battle, window)
         or type(me.id) ~= "string" or type(enemy.id) ~= "string"
         or not me.id:match("^Player%-.+") or not enemy.id:match("^Player%-.+") or me.id == enemy.id
         or type(segment) ~= "table" or segment.startReason ~= "local-combat" or segment.offset ~= 0
-        or segment.endReason ~= "local-combat-ended"
-        or segment.localNpcPressure or segment.localNpcDamage then return end
+        or segment.endReason ~= "local-combat-ended" then return end
     local start, finish, report = window.COMBAT_START, window.COMBAT_END, segment.reportMeter
     if not start or not finish or not report or not Number(start.uptime) or not Number(finish.uptime)
         or not Number(segment.duration) or math.abs(segment.duration - (finish.uptime - start.uptime)) > 0.05
@@ -90,15 +89,15 @@ local function ProvenGap(first, second, laterWindow)
     local gap = second.start.uptime - first.finish.uptime
     local boundary = a.observation.participation
     local event = b.events[1]
+    local outcome = a.personalOutcome
     if first.me ~= second.me or first.enemy ~= second.enemy or a.captureRevision ~= b.captureRevision or a.zone ~= b.zone
         or a.mapID ~= b.mapID or not Number(a.sequence) or b.sequence ~= a.sequence + 1
-        or first.segment.observationStopped or not a.personalOutcome or a.personalOutcome.outcome ~= "unknown"
+        or first.segment.observationStopped or not outcome
+        or (outcome.outcome ~= "unknown" and not (outcome.outcome == "draw" and outcome.reason == "observed-disengagement"))
         or boundary.boundary ~= "quiet-timeout" or not Number(boundary.closedAt)
         or boundary.closedAt <= b.startedAt or #a.events ~= 0 or #(a.observation.life or {}) ~= 0
-        or #b.events ~= 1 or event.kind ~= "kill" or event.actorID ~= first.enemy or event.targetID ~= first.me
-        or event.source ~= "death-recap" or event.segmentIndex ~= 1 or not Number(event.offset)
-        or not Number(event.recapTimestamp) or event.recapTimestamp <= boundary.closedAt
-        or not addon.FitsWorldCombatGap(gap, event.offset)
+        or #b.events ~= 1 or event.targetID ~= first.me or event.segmentIndex ~= 1 or not Number(event.offset)
+        or first.segment.localNpcPressure or first.segment.localNpcDamage
         or not addon.SegmentLocalHostility(first.segment, first.me, first.enemy)
         or not addon.SegmentLocalHostility(second.segment, first.me, first.enemy) then return end
     local self = Contact(first.finish, first.me, "latest", first.finish.uptime, "combat-end")
@@ -108,9 +107,28 @@ local function ProvenGap(first, second, laterWindow)
         or enemy.status.inCombat ~= "readable" or enemy.status.targetGUID ~= "readable"
         or not entry or entry.opponent ~= true or entry.dead ~= false or entry.targetGUID ~= first.me
         or entry.status.targetGUID ~= "readable" then return end
-    local closing = { [first.me] = { dead = self.dead }, [first.enemy] = { dead = enemy.dead, combat = enemy.inCombat } }
-    if not addon.OpenWorldGapPair(a, closing, first.me, first.enemy) or not MatchedRecap(laterWindow, second, event) then return end
-    return gap
+    local pursued = enemy.inCombat == false
+    if pursued then
+        local localEntry = Contact(second.finish, second.me, "initial", second.start.uptime, "combat-start")
+        if not localEntry or localEntry.dead ~= false or entry.inCombat ~= true or entry.status.inCombat ~= "readable" then return end
+        if not addon.FitsWorldCombatGap(gap) then return end
+    elseif outcome.outcome ~= "unknown" or not addon.FitsWorldCombatGap(gap, event.offset) then
+        return
+    end
+    local closing = { [first.me] = { dead = self.dead, combat = self.inCombat },
+        [first.enemy] = { dead = enemy.dead, combat = enemy.inCombat, targetID = enemy.targetGUID } }
+    if not addon.OpenWorldGapPair(a, closing, first.me, first.enemy, pursued) then return end
+    local recap = addon.SkirmishDeathEvidence.EventRecap(b, event, 1)
+    if not recap or not Number(recap.recapTimestamp) or recap.recapTimestamp <= boundary.closedAt then return end
+    if recap.nonPvPFinisher then
+        for _, episode in ipairs(addon.AnalyzeSkirmishLives(b).episodes) do
+            if episode.event == event and episode.nonPvPContributor == first.enemy then return gap end
+        end
+    elseif event.kind == "kill" and event.actorID == first.enemy and event.source == "death-recap"
+        and not second.segment.localNpcPressure and not second.segment.localNpcDamage
+        and MatchedRecap(laterWindow, second, event) then
+        return gap
+    end
 end
 
 local function Append(a, b)

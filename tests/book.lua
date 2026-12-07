@@ -1789,6 +1789,23 @@ local function CheckBookLifecycle()
     for _, file in ipairs({ "SkirmishOutcomes", "SkirmishEvidence", "MeterSourceTotals", "WorldSkirmishes", "SkirmishGapHistory" }) do
         assert(loadfile("NamesInRed/" .. file .. ".lua"))("NamesInRed", addon)
     end
+    do
+        local savedPursuit, pursuitLog, pursuer = dofile("tests/fixtures/pursuit-npc-anonymized.lua")
+        addon.Ledger.Open(savedPursuit, pursuitLog)
+        local fight = assert(savedPursuit.skirmishes["world:2"])
+        assert(not savedPursuit.skirmishes["world:3"])
+        card:SetSkirmish(fight, pursuer, true)
+        local details = assert(FindText(card, "0:28")).parent
+        assert(FindText(card, addon.L.lossTooltip) and FindText(details, "Fixture Scorpid"))
+        assert(FindText(details, "Fixture Hunter") and not FindText(details, "Fixture Druid"))
+        assert(FindText(details, 1) and #fight.enemies == 1 and not savedPursuit.rivals["Creature-pursuit-fixture"])
+        local proof = addon.SkirmishDeathEvidence.EventRecap(fight, fight.events[1], 1)
+        proof.nonPvPFinisher.sourceName = nil
+        card:SetSkirmish(fight, pursuer, true)
+        assert(FindText(details, addon.L.unknownCreature))
+        card:SetSkirmish(fight, pursuer, false)
+        assert(not FindText(details, addon.L.unknownCreature) and FindText(details, 1))
+    end
     local joined, meterLog = dofile("tests/fixtures/world19-21-anonymized.lua")
     for id, battle in pairs(joined.skirmishes) do addon.db.skirmishes[id] = battle end
     for id, profile in pairs(joined.rivals) do addon.db.rivals[id] = profile end

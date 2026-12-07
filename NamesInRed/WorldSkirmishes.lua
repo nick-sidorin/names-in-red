@@ -211,12 +211,48 @@ local function ApplyLocalRecap(window)
     return true
 end
 
+local function AttachNonPvPRecap(record, window, event)
+    local proof = window.nonPvPRecap
+    if not proof or math.abs(proof.at - (record.began + event.offset)) > 0.1 then return end
+    event.nonPvPLethal = proof.finisher.cause
+    event.nonPvPFinisher, event.recapPressure = proof.finisher, proof.pressure
+    event.recapTimestamp = proof.finisher.timestamp
+    event.pvpLinked = nil
+    window.nonPvPRecap = nil
+    return true
+end
+
+function addon.RecordWorldNonPvPRecap(window, at, finisher, pressure)
+    if not Valid(window) or not window.localStart or window.area ~= area or not SameScope(window.place, addon.EncounterContext())
+        or at < window.began or (window.ended and at - window.ended > 0.1) then return end
+    local event = window.localDeathEvent
+    if event and event.recapTimestamp == finisher.timestamp then
+        local known = event.nonPvPFinisher
+        if known and known.sourceID == finisher.sourceID and known.effect == finisher.effect and not event.recapPressure and pressure then
+            event.recapPressure = pressure
+            if window.record.id then Save(window.record) else window.dirty = true end
+        end
+        return
+    end
+    local previous = window.nonPvPRecap
+    if previous then
+        if previous.finisher.timestamp == finisher.timestamp and previous.finisher.sourceID == finisher.sourceID
+            and previous.finisher.effect == finisher.effect then previous.pressure = previous.pressure or pressure end
+        return
+    end
+    window.nonPvPRecap = { at = at, finisher = finisher, pressure = pressure }
+    if event and not event.recapTimestamp and AttachNonPvPRecap(window.record, window, event) then
+        if window.record.id then Save(window.record) else window.dirty = true end
+    end
+end
+
 local function RecordLocalCorpse(record, window, stamp)
     ObserveDeath(record, window.self, stamp, "player-dead", window.segmentIndex)
     local event = Ledger.LatestParticipantLife(record.battle, window.self, stamp)
     if event and event.kind == "death" and not event.recapTimestamp then
         window.localDeathEvent = event
         ApplyLocalRecap(window)
+        AttachNonPvPRecap(record, window, event)
     end
 end
 
@@ -303,6 +339,7 @@ end
 local function CandidateDeadline(window, previous)
     if not Valid(window) or window.area ~= area or window.previous ~= previous
         or (open ~= window and tail ~= window) or window.pveBoundary then return end
+    if window.pursuitContinuation then return (window.ended or math.huge) + lateEvent end
     return math.min(window.began + continuationWait, window.ended or math.huge) + lateEvent
 end
 
@@ -326,7 +363,7 @@ local function WatchParticipation(window)
     local function Sample()
         if not Current() or (open and open ~= window) or (tail and tail ~= window and tail.previous == record) or not Origin()
             or not SameScope(window.place, addon.EncounterContext()) then return end
-        local sample = SampleEnding(record, nil, true)
+        local sample = SampleEnding(record, nil, true, true)
         RememberLocalDeathWitnesses(window, sample)
         ReconcileLifeSample(window, sample)
         return sample
@@ -349,7 +386,8 @@ local function WatchParticipation(window)
         local now = GetTime()
         if deadline and now < deadline then
             record.finishQuiet = FinishQuiet
-            C_Timer.After(deadline - now, FinishQuiet)
+            -- A reserved pursuit waits for this window's close and meter read.
+            if deadline < math.huge then C_Timer.After(deadline - now, FinishQuiet) end
             return
         end
         if not record.finishQuiet then SavePair(late, Sample(), true) end
@@ -380,7 +418,7 @@ local function WatchEnding(window)
             or (tail and tail ~= window and tail.previous == record) then return end
         local place = addon.EncounterContext()
         if not Origin() or not SameScope(window.place, place) then return end
-        local sample = SampleEnding(record, state.pressure)
+        local sample = SampleEnding(record, state.pressure, nil, true)
         RememberLocalDeathWitnesses(window, sample)
         ReconcileLifeSample(window, sample)
         return sample
@@ -435,16 +473,17 @@ local function NewActivity(window, actor, target, kind, spell, targetUnit, uptim
     WatchEnding(window)
 end
 
-local function QuietPair(state, me, enemy)
+local function QuietPair(state, me, enemy, pursuing)
     local function Quiet(sample)
         local units = sample and sample.units
         local player, opponent = units and units[me], units and units[enemy]
         return player and player.dead == false and player.combat == false
             and opponent and opponent.dead == false and opponent.combat == false
     end
-    return state and Quiet(state.first) and Quiet(state.last)
+    if not (state and Quiet(state.first) and Quiet(state.last)
         and type(state.first.offset) == "number" and type(state.last.offset) == "number"
-        and state.first.offset < state.last.offset
+        and state.first.offset < state.last.offset) then return end
+    return not pursuing or state.first.units[enemy].targetID ~= me or state.last.units[enemy].targetID ~= me
 end
 
 local damageCategories = { DamageDone = true, DamageTaken = true, EnemyDamageTaken = true }
@@ -471,11 +510,19 @@ end
 
 -- This checks an unresolved, directly observed pair at the exit. Callers
 -- separately establish identity at entry and a qualified action in the new window.
-function addon.OpenWorldGapPair(battle, close, me, enemy)
+function addon.OpenWorldGapPair(battle, close, me, enemy, allowPursuit)
     local player, opponent = close and close[me], close and close[enemy]
-    if not player or player.dead ~= false or not opponent or opponent.dead ~= false or opponent.combat ~= true then return end
+    if not player or player.dead ~= false or not opponent or opponent.dead ~= false then return end
+    local pursuing = allowPursuit and opponent.combat == false and player.combat == false and opponent.targetID == me
+    if opponent.combat ~= true and not pursuing then return end
+    if pursuing then
+        for _, event in ipairs(battle.events) do
+            if (event.targetID == me or event.targetID == enemy)
+                and (Ledger.IndicatesDeath(event) or event.kind == "revive") then return end
+        end
+    end
     local observation = battle.observation
-    if QuietPair(observation.participation, me, enemy) or QuietPair(observation.assessment, me, enemy) then return end
+    if QuietPair(observation.participation, me, enemy, pursuing) or QuietPair(observation.assessment, me, enemy, pursuing) then return end
     return not Ledger.IndicatesDeath(Ledger.LatestParticipantLife(battle, me))
         and not Ledger.IndicatesDeath(Ledger.LatestParticipantLife(battle, enemy))
 end
@@ -489,15 +536,20 @@ local function ReserveContinuation(window)
         or before.segment.endReason ~= "local-combat-ended" or not before.ended
         or not addon.FitsWorldCombatGap(window.began - before.ended) then return end
     local possible, me = {}, window.self
+    if not UnitIsDeadOrGhost or Readable(UnitIsDeadOrGhost("player")) ~= false then return end
     for _, rival in ipairs(previous.battle.enemies) do
         local contact = previous.endingContact[rival.id]
-        if contact and contact.targetID == me and addon.OpenWorldGapPair(previous.battle, previous.endingContact, me, rival.id)
+        if contact and contact.targetID == me and addon.OpenWorldGapPair(previous.battle, previous.endingContact, me, rival.id, true)
             and addon.SegmentLocalHostility(before.segment, me, rival.id) then possible[rival.id] = true end
     end
     if not next(possible) then return end
     local candidates = {}
     for id, unit in pairs(addon.ReadWorldOutcomeUnits(possible, nil, true, true)) do
-        if unit.dead == false and unit.targetID == me then candidates[id] = true end
+        local pursuit = previous.endingContact[id].combat == false
+        if unit.dead == false and unit.targetID == me and (not pursuit or unit.combat == true) then
+            candidates[id] = pursuit and "pursuit" or "combat"
+            if pursuit then window.pursuitContinuation = true end
+        end
     end
     if next(candidates) then
         window.continuationOpponents = candidates
@@ -519,10 +571,12 @@ local function Confirm(window, opponents, basis, localPairs, evidenceAt)
     local observedGap
     local deadline = continuing and lastRecord == previous and previous.continuationCandidate == window
         and CandidateDeadline(window, previous)
-    if not linked and localPairs and deadline and GetTime() <= deadline
-        and addon.FitsWorldCombatGap(window.began - previous.lastWindow.ended, (evidenceAt or GetTime()) - window.began) then
+    if not linked and localPairs and deadline and GetTime() <= deadline then
+        local gap = window.began - previous.lastWindow.ended
         for id in pairs(localPairs) do
-            if window.continuationOpponents[id] then linked, observedGap = true, true; break end
+            local contact = window.continuationOpponents[id]
+            local timely = contact == "pursuit" or addon.FitsWorldCombatGap(gap, (evidenceAt or GetTime()) - window.began)
+            if contact and timely then linked, observedGap = true, true; break end
         end
     end
     if continuing and not linked and basis == "harmful-aura" and previous.endingContact and previous.lastWindow.ended
