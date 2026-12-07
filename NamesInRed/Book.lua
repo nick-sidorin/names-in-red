@@ -539,8 +539,8 @@ local function CreateBattlegroundSummaryPage(leftInset, contentTop, contentWidth
             local row = CreateFrame("Frame", nil, parent)
             row:SetSize(width, addon.battlegroundSummaryCardHeight)
             local cardWidth = (width - gap) / 2
-            row.left = addon.CreateBattlegroundSummaryCard(row, cardWidth, addon.OpenBattlegroundJournal)
-            row.right = addon.CreateBattlegroundSummaryCard(row, cardWidth, addon.OpenBattlegroundJournal)
+            row.left = addon.CreateBattlegroundSummaryCard(row, cardWidth)
+            row.right = addon.CreateBattlegroundSummaryCard(row, cardWidth)
             row.left:SetPoint("TOPLEFT")
             row.right:SetPoint("TOPRIGHT")
             return row
@@ -565,7 +565,7 @@ end
 local function CreateSideTabs(leftInset, contentTop, contentWidth, contentHeight)
     CreateBattlegroundPage(leftInset, contentTop, contentWidth, contentHeight)
     CreateBattlegroundSummaryPage(leftInset, contentTop, contentWidth, contentHeight)
-    local labels = { L.overviewView, L.rivalsView, L.recentView, L.battlegroundJournal, L.battlegroundHistoryHint }
+    local labels = { L.overviewView, L.rivalsView, L.recentView, L.battlegroundJournal, L.battlegroundHistory }
     local icons = { unpack(addon.overviewTabIcons) }
     icons[4] = battlegroundIcon
     icons[5] = "Interface\\Icons\\INV_Misc_Book_11"
@@ -902,10 +902,9 @@ local function OpenBook()
     if activeView == overviewView then overviewPage:RefreshCharacter() else addon.RefreshBook() end
 end
 
-function addon.OpenBattlegroundJournal(map)
+function addon.OpenBattlegroundJournal()
     OpenBook()
     if not window then return end
-    addon.SetBattlegroundHistoryFilter(map)
     SetBookView(battlegroundView)
     addon.RefreshBook()
 end

@@ -3,25 +3,16 @@ local L, Read = addon.L, addon.SafeRead
 local version = 2
 local rewardFields = { honorKills = "honorableKills", honorPoints = "honorGained" }
 
--- The stable order follows the native legacy Battlemaster list IDs.
--- Reputation IDs are the ordinary PvP factions for that side.
+-- Forever unlock order is independent of the character's queue eligibility.
 local catalog = {
-    { map = 30, list = 1, art = "AlteracValley", label = "battlegroundAlterac", Alliance = 730, Horde = 729,
-        tint = { 0.60, 0.79, 0.92 }, trim = "INV_Misc_Gem_Crystal_02" },
     { map = 489, list = 2, art = "WarsongGulch", label = "battlegroundWarsong", Alliance = 890, Horde = 889,
         tint = { 0.37, 0.74, 0.42 }, trim = "INV_Misc_Herb_03" },
     { map = 529, list = 3, art = "ArathiBasin", label = "battlegroundArathi", Alliance = 509, Horde = 510,
         tint = { 0.84, 0.55, 0.26 }, trim = "INV_BannerPVP_03" },
-    { map = 566, list = 7, art = "EyeOfTheStorm", label = "battlegroundEye",
-        tint = { 0.63, 0.49, 0.91 }, trim = "INV_Misc_Gem_Pearl_03" },
-    { map = 607, list = 9, art = "StrandOfTheAncients", label = "battlegroundStrand",
-        tint = { 0.74, 0.68, 0.40 }, trim = "INV_Misc_StoneTablet_01" },
-    { map = 628, list = 30, art = "IsleOfConquest", label = "battlegroundIsle",
-        tint = { 0.84, 0.44, 0.28 }, trim = "INV_Misc_Bomb_04" },
-    { map = 726, list = 108, art = "TwinPeaks", label = "battlegroundTwinPeaks",
-        tint = { 0.43, 0.73, 0.68 }, trim = "INV_Feather_02" },
-    { map = 761, list = 120, art = "Gilneas", label = "battlegroundGilneas",
-        tint = { 0.46, 0.60, 0.77 }, trim = "INV_Misc_Lantern_01" },
+    { map = 2997, list = 1157, label = "battlegroundDarkspear", Alliance = 2799, Horde = 2798,
+        tint = { 0.61, 0.68, 0.53 }, trim = "INV_BannerPVP_03" },
+    { map = 30, list = 1, art = "AlteracValley", label = "battlegroundAlterac", Alliance = 730, Horde = 729,
+        tint = { 0.60, 0.79, 0.92 }, trim = "INV_Misc_Gem_Crystal_02" },
 }
 local maps, nativeNames = {}, {}
 for _, item in ipairs(catalog) do maps[item.map] = item end
@@ -239,9 +230,7 @@ local function CoverageMetric(parent, title, field, known, width, height, x, y, 
         local marker = addon.CreateMarker(cell, 47, icon, nil, nil, false)
         marker:SetPoint("TOP")
     end
-    if field ~= "battles" then
-        SummaryLabel(cell, "GameFontNormalSmall", width, 0, icon and -47 or 0):SetText(title)
-    end
+    SummaryLabel(cell, "GameFontNormalSmall", width, 0, icon and -47 or 0):SetText(title)
     local value = cell:CreateFontString(nil, "OVERLAY", salient and "GameFontHighlightLarge" or "GameFontHighlight")
     value:SetPoint("BOTTOM", 0, 0)
     cell:SetScript("OnEnter", function(self)
@@ -260,7 +249,7 @@ local function CoverageMetric(parent, title, field, known, width, height, x, y, 
         local amount = row and row[field] or 0
         local available = known == "outcomes" or not known or not row or row[known] > 0
         local text = available and (BreakUpLargeNumbers or tostring)(amount) or "-"
-        value:SetText(field == "battles" and L.statValue:format(title, amount) or text)
+        value:SetText(text)
     end
 end
 
@@ -299,7 +288,7 @@ local function ProgressTrack(card, width)
             local format = BreakUpLargeNumbers or tostring
             tip:AddLine(("%s / %s"):format(format(amount), format(span)), 1, 1, 1, true)
         elseif standing ~= 8 then
-            tip:AddLine(maps[card.entry.map].Alliance and L.overviewUnavailable or L.battlegroundNoReputation, 1, 1, 1, true)
+            tip:AddLine(L.overviewUnavailable, 1, 1, 1, true)
         end
         tip:Show()
     end)
@@ -321,7 +310,7 @@ end
 
 addon.battlegroundSummaryCardHeight = 248
 
-function addon.CreateBattlegroundSummaryCard(parent, width, openHistory)
+function addon.CreateBattlegroundSummaryCard(parent, width)
     local card = addon.CreateJournalCard(parent, width, addon.battlegroundSummaryCardHeight)
     local image = card:CreateTexture(nil, "BACKGROUND")
     image:SetPoint("TOPLEFT", 3, -3)
@@ -334,22 +323,17 @@ function addon.CreateBattlegroundSummaryCard(parent, width, openHistory)
     shade:SetColorTexture(0.04, 0.035, 0.027, 0.72)
     local title = SummaryLabel(card, "GameFontNormalLarge", width - 24, 0, -10)
     local layout = {
-        battles = CoverageMetric(card, L.rivalBattlesTab, "battles", nil, 126, 17, 0, -43),
         wins = CoverageMetric(card, L.wins, "wins", "outcomes", 77, 80, -width * 0.30, -66, addon.swordsIconPath, true),
         losses = CoverageMetric(card, L.losses, "losses", "outcomes", 77, 80, width * 0.30, -66, addon.defeatShieldPath, true),
-        honorKills = CoverageMetric(card, L.honorableKills, "honorKills", "honorKillsKnown", width / 2 - 20, 39,
-            -width / 4, -203),
-        honor = CoverageMetric(card, L.honor, "honorPoints", "honorPointsKnown", width / 2 - 20, 39, width / 4, -203),
+        honor = CoverageMetric(card, L.honor, "honorPoints", "honorPointsKnown", width / 3 - 10, 39, -width / 3, -203),
+        battles = CoverageMetric(card, L.overviewTotal, "battles", nil, width / 3 - 10, 39, 0, -203),
+        honorKills = CoverageMetric(card, L.honorableKills, "honorKills", "honorKillsKnown", width / 3 - 10, 39, width / 3, -203),
     }
     local icon, ring = addon.CreateRoundIcon(card, 76)
     ring:SetPoint("TOP", 0, -61)
     local rank = SummaryLabel(card, "GameFontNormal", width * 0.58, 0, -139)
     local setTrack = ProgressTrack(card, width * 0.62)
     addon.CreateJournalDivider(card, -197)
-    card:EnableMouse(true)
-    card:SetScript("OnMouseUp", function(self, button)
-        if button == "LeftButton" and self.entry then openHistory(self.entry.map) end
-    end)
     function card:SetSummary(entry)
         self.entry = entry
         self:SetShown(entry ~= nil)
@@ -357,7 +341,7 @@ function addon.CreateBattlegroundSummaryCard(parent, width, openHistory)
         local item, snapshot = maps[entry.map], entry.reputation
         local standing = snapshot and snapshot.standing
         title:SetText(addon.BattlegroundSummaryName(entry))
-        if image:SetTexture("Interface\\PVPFrame\\PvpBg-" .. item.art) == false then
+        if not item.art or image:SetTexture("Interface\\PVPFrame\\PvpBg-" .. item.art) == false then
             image:SetTexture(addon.battlefieldArtPath)
         end
         image:SetTexCoord(0.02, 0.98, 0.09, 0.87)
@@ -365,8 +349,7 @@ function addon.CreateBattlegroundSummaryCard(parent, width, openHistory)
         if standing then icon:SetTexture(("Interface\\Icons\\Achievement_Reputation_%02d"):format(standing)) end
         ring:SetVertexColor(unpack(item.tint))
         ring:SetAlpha(standing and 1 or 0.4)
-        rank:SetText(standing and StandingText(standing)
-            or (item.Alliance and L.overviewUnavailable or L.battlegroundNoReputation))
+        rank:SetText(StandingText(standing))
         setTrack(item, Progress(snapshot))
         for _, update in pairs(layout) do update(entry.totals) end
     end

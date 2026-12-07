@@ -3167,55 +3167,53 @@ are exercised by Lua mocks.
 
 ### Saved battleground map summaries
 
-The book adds a map summary before Battle history. Both use the icon-only
-`LargeSideTabButtonTemplate` in
-`Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml`. The open page
-displays the visible title. The history icon uses the longer hover label.
-The two-column grid uses the book scroll frame and card list's pooled rows.
-Clicking a card uses the existing history and result window with an
-instance map filter, including for maps with no saved battles.
+The book places the map summary before Battleground battle history. These
+pages and Open-world skirmish history use icon-only
+`LargeSideTabButtonTemplate` buttons from
+`Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml`. Each global page
+uses the same localized label for its heading and side-button tooltip.
+The map grid uses the book scroll frame and pooled rows. The cards are
+information panels with metric tooltips. The history page opens separately
+and lists the complete archive.
 
-`HonorFrameSpecificList_Update` in
-`Blizzard_PVPUI/Mainline/Blizzard_PVPUI.lua` filters native queue entries by
-eligibility. For stable positions the gallery uses ascending Battlemaster
-list IDs from `Blizzard_UIPanels_Game/Cata/PVPFrame.lua`'s
-`PVPHONOR_TEXTURELIST`: Alterac Valley (instance map 30), Warsong Gulch
-(489), Arathi Basin (529), Eye of the Storm (566), Strand of the Ancients
-(607), Isle of Conquest (628), Twin Peaks (726) and Battle for Gilneas
-(761). The matching native `Interface\PVPFrame\PvpBg-*` textures supply
-the translucent backgrounds. `C_PvP.GetBattlegroundInfo(index)` can
-supply a localized name when its instance map and Battlemaster list ID
-both match the catalog. Otherwise the gallery uses embedded translations.
+The fixed Forever order follows the four supported level unlocks. The
+Blizzard CDN `BattlemasterList.db2` and `BattlemasterListXMap.db2` data
+(file IDs 1360265 and 5916746, static build 70399) verified the list IDs,
+level requirements, team sizes and instance maps below. The native queue
+UI filters by eligibility, so it only supplies localized names for
+matching entries and does not determine card visibility. Rows outside
+this gallery's catalog are retained in the archive.
 
-`C_Reputation.GetFactionDataByID` provides ordinary reputation for
-Alterac Valley (Alliance 730, Horde 729), Warsong Gulch (890, 889) and
-Arathi Basin (509, 510). The other five catalog entries have no mapped
-dedicated battleground reputation. The bar uses the signed standing and
-reaction thresholds following `Blizzard_UIPanels_Game/Camelot/ReputationFrame.lua`.
-Exalted shows full progress. Incomplete readings show unavailable
-progress. The level label uses the native `FACTION_STANDING_LABEL*`
-strings. The central icon uses native reputation achievement art, and
-the rails use a shared status-bar texture with map-specific palette and
-native decorative icons. The client listfile confirms the texture paths.
-Visual composition and live reputation delivery still need a Forever
-client check.
+| Map | Unlock | Team size | Instance map | Battlemaster list | Alliance faction | Horde faction |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Warsong Gulch | 10 | 10 | 489 | 2 | 890 | 889 |
+| Arathi Basin | 20 | 15 | 529 | 3 | 509 | 510 |
+| Darkspear Islands | 30 | 15 | 2997 | 1157 | 2799 | 2798 |
+| Alterac Valley | 51 | 40 | 30 | 1 | 730 | 729 |
 
-The per-character version 2 cache records archive totals in
-`maps[instanceMapID]` and the last projected contribution per archive
-key in `matches`. Completed archive updates replace the prior
-contribution, including delayed or repeated scoreboard reads. Draws and
-unresolved results count toward battles. Only explicit wins and defeats
-increment their respective counters. HK and Honor sum readable values
-from one confirmed local scoreboard row. Known counts distinguish a
-partial subtotal and an unavailable value from an observed zero. The
-five totals come from saved battles. The separate `reputation` table
-contains native faction, standing and threshold snapshots, refreshed on
-`PLAYER_ENTERING_WORLD`, `UPDATE_FACTION`, rebuild and archive updates.
+The same CDN's `Faction.db2` (1361972) confirms Darkspear Raiders (2798)
+and Theramore Expeditionary Force (2799), also named in
+[Blizzard's announcement](https://worldofwarcraft.blizzard.com/en-us/news/24307308/battle-for-the-darkspear-islands-in-world-of-warcraft-forever).
+`C_Reputation.GetFactionDataByID` reads the corresponding faction for the
+local side. The bar uses signed standings and reaction thresholds as in
+`Blizzard_UIPanels_Game/Camelot/ReputationFrame.lua`. Exalted shows full
+progress and incomplete readings keep the unavailable state. This pass
+reuses existing art, with the shared journal illustration for Darkspear
+Islands. Live visuals and reputation delivery still need a Forever check.
 
-One-time archive import and the existing Recalculate action rebuild
-from the archive. A first read of a missing or outdated cache also
-rebuilds. Normal page refreshes read the cache in catalog order. Full
-reset clears the cache with the archive. Tests cover both player
-factions, unavailable reputation, signed thresholds, full and partial
-recording, draw and unresolved outcomes, retries, import, reset, rebuild,
-fixed grid positions and clearing the history filter.
+The per-character version 2 cache records archive totals by instance map
+and the last projected contribution by archive key. Delayed or repeated
+scoreboard reads replace their previous contribution. Draws and unresolved
+results count toward battles. Only explicit wins and defeats increment
+those totals. HK and Honor sum readable values from the unique confirmed
+local scoreboard row. Known counts distinguish a partial subtotal,
+unavailable values and observed zero. The separate `reputation` table
+contains native snapshots, refreshed on `PLAYER_ENTERING_WORLD`,
+`UPDATE_FACTION`, rebuild and archive updates.
+
+One-time archive import and Recalculate rebuild from the archive. A first
+read of a missing or outdated cache also rebuilds. Normal page refreshes
+read the cache in catalog order. Full reset clears the cache with the
+archive. Tests cover both factions and Darkspear IDs, unavailable
+reputation, signed thresholds, draw and unresolved outcomes, retries,
+import, reset, rebuild, fixed grid positions and footer layout.

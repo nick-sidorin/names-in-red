@@ -114,8 +114,8 @@ for _, supported in ipairs({
         for _, label in pairs(addon.L) do
             assert(not label:find("матч", 1, true) and not label:find("Матч", 1, true))
         end
-        assert(addon.L.recentView == "История стычек" and addon.L.battlegroundHistory == "История сражений")
-        assert(addon.L.battlegroundJournal == "Поля боя" and addon.L.battlegroundHistoryHint == "История сражений на полях боя")
+        assert(addon.L.recentView == "История стычек в открытом мире")
+        assert(addon.L.battlegroundJournal == "Поля боя" and addon.L.battlegroundHistory == "История сражений на полях боя")
         assert(addon.L.rivalBattlesTab == "Сражения" and addon.L.noRivalBattles == "Сражений пока нет")
         assert(addon.L.noRivalWorldSkirmishes == "Вы ещё не встречались в открытом мире.")
         assert(addon.L.personalScore == "Статистика стычек:" and addon.L.rivalBattlegroundStats == "Статистика полей боя:")
@@ -1299,7 +1299,7 @@ local function CheckBookLifecycle()
     assert(sideTabs[1].Icon.texture == "Interface\\Icons\\Achievement_General")
     assert(sideTabs[2].tooltipText == addon.L.rivalsView and sideTabs[3].tooltipText == addon.L.recentView)
     assert(sideTabs[4].tooltipText == addon.L.battlegroundJournal and sideTabs[4].anchor[2] == sideTabs[3])
-    assert(sideTabs[5].tooltipText == addon.L.battlegroundHistoryHint and sideTabs[5].anchor[2] == sideTabs[4])
+    assert(sideTabs[5].tooltipText == addon.L.battlegroundHistory and sideTabs[5].anchor[2] == sideTabs[4])
     assert(sideTabs[2].anchor[2] == sideTabs[1] and sideTabs[3].anchor[2] == sideTabs[2])
     assert(reveals == 0 and FindText(book, addon.L.overviewTotal).parent:IsVisible())
     local overview = FindText(book, addon.L.overviewTotal).parent.parent.parent
@@ -2163,8 +2163,15 @@ local function CheckBookLifecycle()
         addon.db.battlegroundSummary = nil
         sideTabs[4].scripts.OnClick(sideTabs[4], "LeftButton", true)
         assert(sideTabs[4].checked and FindText(book, addon.L.battlegroundJournal))
-        local first = assert(FindText(book, addon.L.battlegroundAlterac)).parent
-        assert(FindText(first, addon.L.statValue:format(addon.L.rivalBattlesTab, 0)))
+        local first = assert(FindText(book, addon.L.battlegroundWarsong)).parent
+        assert(FindText(first, "0"))
+        local honor = assert(FindText(first, addon.L.honor)).parent
+        local battles = assert(FindText(first, addon.L.overviewTotal)).parent
+        local hk = assert(FindText(first, addon.L.honorableKills)).parent
+        assert(honor.width == battles.width and battles.width == hk.width)
+        assert(honor.anchor[4] < 0 and battles.anchor[4] == 0 and hk.anchor[4] == -honor.anchor[4])
+        assert(honor.anchor[5] == battles.anchor[5] and battles.anchor[5] == hk.anchor[5])
+        assert(not first.scripts.OnMouseUp and sideTabs[4].checked)
         assert(FindText(first, "Friendly fixture"))
         assert(FindRegion(first, "texture", "Interface\\Icons\\Achievement_Reputation_05"))
         assert(FindRegion(first, "texture", addon.swordsIconPath))
@@ -2187,10 +2194,6 @@ local function CheckBookLifecycle()
         addon.RebuildBattlegroundSummary(addon.db)
         addon.RefreshBattlegroundSummary()
         assert(not fill.shown)
-        first.scripts.OnMouseUp(first, "LeftButton")
-        assert(sideTabs[5].checked and FindText(book, addon.L.noBattlegroundMatches)
-            and FindText(book, addon.L.battlegroundHistoryFilter:format(addon.L.battlegroundAlterac)))
-        sideTabs[4].scripts.OnClick(sideTabs[4], "LeftButton", true)
         local archive = {}
         local function Save(id, map, name, honor)
             local match = { id = id, map = map, name = name, localTeam = 1, winner = 1,
@@ -2209,27 +2212,18 @@ local function CheckBookLifecycle()
         local warsong = assert(FindText(book, addon.L.battlegroundWarsong)).parent
         local arathi = assert(FindText(book, addon.L.battlegroundArathi)).parent
         local valley = assert(FindText(book, addon.L.battlegroundAlterac)).parent
-        assert(valley == first and warsong.parent == valley.parent and arathi.parent ~= valley.parent)
-        assert(valley.anchor[1] == "TOPLEFT" and warsong.anchor[1] == "TOPRIGHT")
+        local islands = assert(FindText(book, addon.L.battlegroundDarkspear)).parent
+        assert(warsong == first and warsong.parent == arathi.parent and valley.parent == islands.parent)
+        assert(warsong.anchor[1] == "TOPLEFT" and arathi.anchor[1] == "TOPRIGHT")
+        assert(islands.anchor[1] == "TOPLEFT" and valley.anchor[1] == "TOPRIGHT")
         assert(warsong.width == arathi.width and valley.height == arathi.height)
         assert(FindRegion(warsong, "texture", "Interface\\PVPFrame\\PvpBg-WarsongGulch"))
         assert(FindRegion(arathi, "texture", "Interface\\PVPFrame\\PvpBg-ArathiBasin"))
+        assert(FindRegion(islands, "texture", addon.battlefieldArtPath))
         assert(FindText(warsong, "26") and FindText(warsong, "15") and FindText(arathi, "-"))
-        local grid = warsong.parent.parent.parent
-        assert(not FindText(grid, addon.L.battlegroundGilneas))
-        grid:SetVerticalScroll(1000)
-        addon.RefreshBook()
-        local last = assert(FindText(grid, addon.L.battlegroundGilneas)).parent
-        assert(grid:GetVerticalScroll() > 0 and FindRegion(last, "texture", "Interface\\PVPFrame\\PvpBg-Gilneas"))
-        assert(FindText(last, addon.L.battlegroundNoReputation))
-        grid:SetVerticalScroll(0)
-        addon.RefreshBook()
-        warsong.scripts.OnMouseUp(warsong, "LeftButton")
-        assert(sideTabs[5].checked and FindText(book, addon.L.battlegroundHistoryFilter:format(addon.L.battlegroundWarsong)))
-        assert(not FindText(book, "Arathi Fixture"))
-        local all = assert(FindText(book, addon.L.battlegroundAllMaps))
-        all.scripts.OnClick(all)
-        assert(FindText(book, addon.L.battlegroundHistory) and FindText(book, "Arathi Fixture"))
+        sideTabs[5].scripts.OnClick(sideTabs[5], "LeftButton", true)
+        assert(sideTabs[5].checked and FindText(book, addon.L.battlegroundHistory))
+        assert(FindText(book, "Warsong Fixture") and FindText(book, "Arathi Fixture"))
         addon.db.battlegroundArchive, addon.db.battlegroundSummary = nil, nil
         GetText, C_Reputation = nativeText, nil
         addon.RefreshBattlegroundArchive()
