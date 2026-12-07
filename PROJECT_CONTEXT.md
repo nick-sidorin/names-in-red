@@ -14,10 +14,13 @@ Read [World PvP and Battlegrounds product direction](docs/battleground-product-d
 damage/healing displays and restores localized race badges from the Forever
 race catalog. Session-only demo matches exercise both factions and both views. New frag attribution remains future work.
 
-PRs #69, #71 and #73 are merged; GitHub's latest published version remains 2.0.1. The 3 December live WSG capture verified the final scoreboard, nine named local-death recaps and the Honor repair, but outgoing victim attribution remains incomplete. PR #74 (reviewed runtime preview `a6a7217`) is open, with green CI and final live acceptance outstanding. The owner accepted the comparative card layout; the latest recorded-zero and historical-participation changes are not yet live-tested. PM review independently reproduced the missing-final-roster case from extracted historical fields, not a full SavedVariables replay. A conflicting duplicate battle ID and the compact BG finishing-blow icon require correction before acceptance. No runtime merge or release is authorized yet.
+PRs #69, #71 and #73 are merged; GitHub's latest published version remains 2.0.1. The 3 December live WSG capture verified the final scoreboard, nine named local-death recaps and the Honor repair, but outgoing victim attribution remains incomplete. PR #74 is open; its runtime preview `cfec160` addresses both independent review findings, with green CI reported and final live acceptance outstanding. PM review independently reproduced the missing-final-roster case from extracted historical fields, not a full SavedVariables replay. Stacked PR #78 implements the separately scoped world pursuit/NPC-finisher fix; the owner screenshot shows the corrected Defeat card. The full timeline and migration are not independently live-verified from that screenshot. No runtime merge or release is authorized yet.
 
-Rival cards and Information show separate world skirmish and battleground
-statistics. The profile's counters show zero when no event was recorded.
+Rival Information shows separate world skirmish and battleground statistics.
+The owner has accepted the current skirmish-card appearance except for the
+redundant battleground statistics footer. Keep only the world statistics row
+in compact Skirmishes cards, shrink the card accordingly, and leave the
+Information and Battles tabs intact. This is a presentation-only correction. The profile's counters show zero when no event was recorded.
 Battle cards preserve unavailable native totals. The shared battle projection
 requires exact GUIDs, opposing sides, instance map and unique server-time
 scope. It can recover participation from a confirmed historical event when
@@ -47,8 +50,9 @@ linked local casualty, one loss against the participating rival, and a named
 NPC entry in Finishing blows, not a direct player killing blow. An earlier
 independent encounter must remain intact. Fix live continuity, durable lethal
 source evidence and historical recovery; preserve unrelated PvE exclusions,
-rewards, identities, distinct lives and idempotence. No implementation or live
-fix is accepted yet. Keep this world-PvP correction separately scoped from
+rewards, identities, distinct lives and idempotence. PR #78 implements the fix and reports a successful full private replay;
+the owner screenshot confirms the Defeat presentation, not the complete
+migration or NPC timeline. Final live acceptance is still outstanding. Keep this world-PvP correction separately scoped from
 #74's battleground work. Raw private capture stays private.
 
 ## Owner intent and workflow
