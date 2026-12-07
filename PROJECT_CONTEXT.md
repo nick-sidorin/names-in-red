@@ -49,8 +49,13 @@ maps, with Darkspear Islands and its faction reputations, equal-size cards
 in a fixed 2 × 2 arrangement (proposed level-unlock order: WSG, AB, DSI, AV).
 Footer: Honor / Total battles / HK; remove top battle count. Remove card
 click-through to history. Use full main history titles and hover labels for
-open-world skirmishes and battleground battles. Visual art polish follows
-functional corrections. No runtime acceptance or release.
+open-world skirmishes and battleground battles. The owner additionally
+specified four independent equal-size illustrated underlays, following the
+PvP Rank approach, with identical content anchors, map-specific artwork and
+baked empty progress-bar containers plus dynamic fill/emblem/text. Fit all
+four cards into the standard book interior without a scrollbar; validate
+geometry with placeholder assets before final art. No runtime acceptance
+or release.
 See the progression overview contract in battleground-product-direction.md.
 
 ### Open-world continuity and mixed lethal source — 7 December 2026
