@@ -3202,8 +3202,9 @@ pages and Open-world skirmish history use icon-only
 `LargeSideTabButtonTemplate` buttons from
 `Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml`. Each global page
 uses the same localized label for its heading and side-button tooltip.
-The map grid uses the book scroll frame and pooled rows. The cards are
-information panels with metric tooltips. The history page opens separately
+The gallery places four passive cards directly in the page frame. The
+body creates no scroll frame or scrollbar. Cards share one layout with
+metric tooltips. The history page opens separately
 and lists the complete archive.
 
 The fixed Forever order follows the four supported level unlocks. The
@@ -3227,9 +3228,7 @@ and Theramore Expeditionary Force (2799), also named in
 `C_Reputation.GetFactionDataByID` reads the corresponding faction for the
 local side. The bar uses signed standings and reaction thresholds as in
 `Blizzard_UIPanels_Game/Camelot/ReputationFrame.lua`. Exalted shows full
-progress and incomplete readings keep the unavailable state. This pass
-reuses existing art, with the shared journal illustration for Darkspear
-Islands. Live visuals and reputation delivery still need a Forever check.
+progress and incomplete readings keep the unavailable state.
 
 The per-character version 2 cache records archive totals by instance map
 and the last projected contribution by archive key. Delayed or repeated
@@ -3247,3 +3246,50 @@ read the cache in catalog order. Full reset clears the cache with the
 archive. Tests cover both factions and Darkspear IDs, unavailable
 reputation, signed thresholds, draw and unresolved outcomes, retries,
 import, reset, rebuild, fixed grid positions and footer layout.
+
+#### Battleground artwork and overlay contract
+
+As in the illustrated PvP Rank page, a card maps a fixed artwork rectangle
+onto the available pane and anchors the runtime UI to source-pixel
+coordinates. The book's 800 × 600 content pane gives four 380 × 266 UI-unit
+cards. The gallery reserves 28 units for the heading, then uses 14 units
+of margin on each side of its grid area and 12-unit horizontal and vertical
+gaps. Cards retain the artwork's aspect ratio.
+
+Supply four separate text-free underlays with matching geometry:
+
+- `BattlegroundWarsong.tga` (Ashenvale forest)
+- `BattlegroundArathi.tga` (golden fields and fortifications)
+- `BattlegroundDarkspear.tga` (tropical islands)
+- `BattlegroundAlterac.tga` (snow and mountains)
+
+Export each as an uncompressed 32-bit 512 × 512 TGA under `NamesInRed/Art`.
+Place the visible 500 × 350 art against the top-left of that canvas.
+Leave the remaining padding transparent. Include the frame, empty metric
+seats, emblem surround and empty progress rail in each underlay. Runtime
+layers supply localized text, the masked reputation badge, the existing
+victory and defeat icons, all numbers and hover targets.
+
+| Runtime placement | Source pixel coordinates (top-left origin) |
+| --- | --- |
+| Map title | x = 250 center, y = 17 top, 404 × 38 |
+| Wins and losses | x = 94 / 406 centers, y = 75 top, 110 × 100 each |
+| Reputation badge | x = 250 center, y = 79 top, 74 × 74 |
+| Standing | x = 250 center, y = 169 top, 280 × 34 |
+| Fill opening | x = 110 left, y = 220 top, 280 × 16 |
+| Honor, battles played and HK | x = 92 / 250 / 408 centers, y = 264 top, 134 × 60 each |
+
+The upper-left anchor of the fill stays fixed. At fraction `p` it spans
+`280 × p` source pixels and samples U coordinates `0..p`. This reveals a
+fixed horizontal texture interval at each fraction. The baked rail stays
+visible at zero and the fill disappears if progress is unavailable.
+The preview uses a shared native status-bar texture tinted per map.
+A custom fill texture can be supplied separately if the final art needs
+one. Its visible content must fit the 280 × 16 opening and its alpha can
+define the desired highlights and edges.
+
+The packaged images are geometric drafts. Tests check four separate
+textures and their UVs, no gallery scroll frame, card bounds, overlay
+positions, and zero, partial, unavailable and maximum progress. Open the
+preview in Forever to evaluate actual glyph fit, texture loading and fill
+edges.

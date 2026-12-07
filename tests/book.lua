@@ -2161,15 +2161,33 @@ local function CheckBookLifecycle()
                 currentReactionThreshold = minimum, nextReactionThreshold = maximum }
         end }
         addon.db.battlegroundSummary = nil
+        local scrollCount = #scrollFrames
         sideTabs[4].scripts.OnClick(sideTabs[4], "LeftButton", true)
         assert(sideTabs[4].checked and FindText(book, addon.L.battlegroundJournal))
         local first = assert(FindText(book, addon.L.battlegroundWarsong)).parent
+        assert(#scrollFrames == scrollCount)
+        local upperRight = assert(FindText(book, addon.L.battlegroundArathi)).parent
+        local lowerLeft = assert(FindText(book, addon.L.battlegroundDarkspear)).parent
+        local lowerRight = assert(FindText(book, addon.L.battlegroundAlterac)).parent
+        local cards = { first, upperRight, lowerLeft, lowerRight }
+        local canvas = first.parent
+        for index, name in ipairs({ "Warsong", "Arathi", "Darkspear", "Alterac" }) do
+            local card = cards[index]
+            assert(card.parent == canvas and card.width == 380 and card.height == 266)
+            assert(card.anchor[1] == "TOPLEFT" and card.anchor[2] == canvas and not card.scripts.OnMouseUp)
+            assert(card.anchor[4] == 14 + (index - 1) % 2 * 392)
+            assert(card.anchor[5] == -42 - math.floor((index - 1) / 2) * 278)
+            local art = assert(FindRegion(card, "texture", "Interface\\AddOns\\NamesInRed\\Art\\Battleground" .. name .. ".tga"))
+            assert(art.bounds == card and art.texcoords[2] == 500 / 512 and art.texcoords[4] == 350 / 512)
+        end
+        assert(canvas:GetWidth() - lowerRight.anchor[4] - lowerRight.width == 14)
+        assert(canvas:GetHeight() + lowerRight.anchor[5] - lowerRight.height == 14)
         assert(FindText(first, "0"))
         local honor = assert(FindText(first, addon.L.honor)).parent
         local battles = assert(FindText(first, addon.L.overviewTotal)).parent
         local hk = assert(FindText(first, addon.L.honorableKills)).parent
         assert(honor.width == battles.width and battles.width == hk.width)
-        assert(honor.anchor[4] < 0 and battles.anchor[4] == 0 and hk.anchor[4] == -honor.anchor[4])
+        assert(math.abs(2 * battles.anchor[4] - honor.anchor[4] - hk.anchor[4]) < 0.001)
         assert(honor.anchor[5] == battles.anchor[5] and battles.anchor[5] == hk.anchor[5])
         assert(not first.scripts.OnMouseUp and sideTabs[4].checked)
         assert(FindText(first, "Friendly fixture"))
@@ -2177,11 +2195,15 @@ local function CheckBookLifecycle()
         assert(FindRegion(first, "texture", addon.swordsIconPath))
         assert(FindRegion(first, "texture", addon.defeatShieldPath))
         local fill = assert(FindRegion(first, "texture", "Interface\\TargetingFrame\\UI-StatusBar"))
-        assert(fill.shown and math.abs(fill:GetWidth() - (fill.parent:GetWidth() - 24) / 4) < 0.001)
+        local openingWidth = 280 * (first.width / 500)
+        assert(fill.shown and math.abs(fill:GetWidth() - openingWidth / 4) < 0.001)
+        assert(fill.anchor[1] == "TOPLEFT" and fill.anchor[2] == first
+            and fill.anchor[4] == 110 * (first.width / 500) and fill.anchor[5] == -220 * (first.width / 500))
+        assert(fill.texcoords[2] == 0.25)
         current, minimum, maximum = -5500, -6000, -4000
         addon.RebuildBattlegroundSummary(addon.db)
         addon.RefreshBattlegroundSummary()
-        assert(fill.shown and math.abs(fill:GetWidth() - (fill.parent:GetWidth() - 24) / 4) < 0.001)
+        assert(fill.shown and math.abs(fill:GetWidth() - openingWidth / 4) < 0.001)
         current = minimum
         addon.RebuildBattlegroundSummary(addon.db)
         addon.RefreshBattlegroundSummary()
@@ -2189,7 +2211,7 @@ local function CheckBookLifecycle()
         standing, maximum = 8, nil
         addon.RebuildBattlegroundSummary(addon.db)
         addon.RefreshBattlegroundSummary()
-        assert(fill.shown and fill:GetWidth() == fill.parent:GetWidth() - 24)
+        assert(fill.shown and fill:GetWidth() == openingWidth and fill.texcoords[2] == 1)
         standing = 5
         addon.RebuildBattlegroundSummary(addon.db)
         addon.RefreshBattlegroundSummary()
@@ -2213,13 +2235,8 @@ local function CheckBookLifecycle()
         local arathi = assert(FindText(book, addon.L.battlegroundArathi)).parent
         local valley = assert(FindText(book, addon.L.battlegroundAlterac)).parent
         local islands = assert(FindText(book, addon.L.battlegroundDarkspear)).parent
-        assert(warsong == first and warsong.parent == arathi.parent and valley.parent == islands.parent)
-        assert(warsong.anchor[1] == "TOPLEFT" and arathi.anchor[1] == "TOPRIGHT")
-        assert(islands.anchor[1] == "TOPLEFT" and valley.anchor[1] == "TOPRIGHT")
-        assert(warsong.width == arathi.width and valley.height == arathi.height)
-        assert(FindRegion(warsong, "texture", "Interface\\PVPFrame\\PvpBg-WarsongGulch"))
-        assert(FindRegion(arathi, "texture", "Interface\\PVPFrame\\PvpBg-ArathiBasin"))
-        assert(FindRegion(islands, "texture", addon.battlefieldArtPath))
+        assert(warsong == first and arathi == upperRight and valley == lowerRight and islands == lowerLeft)
+        assert(#scrollFrames == scrollCount)
         assert(FindText(warsong, "26") and FindText(warsong, "15") and FindText(arathi, "-"))
         sideTabs[5].scripts.OnClick(sideTabs[5], "LeftButton", true)
         assert(sideTabs[5].checked and FindText(book, addon.L.battlegroundHistory))

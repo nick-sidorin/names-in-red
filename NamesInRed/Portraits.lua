@@ -38,6 +38,8 @@ local function MaskCircle(parent, icon)
     icon:AddMaskTexture(mask)
 end
 
+addon.MaskRoundIcon = MaskCircle
+
 local function SetClassIcon(icon, class)
     local coords = CLASS_ICON_TCOORDS and class and CLASS_ICON_TCOORDS[class]
     if not coords then return end

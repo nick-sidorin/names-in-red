@@ -5,14 +5,14 @@ local rewardFields = { honorKills = "honorableKills", honorPoints = "honorGained
 
 -- Forever unlock order is independent of the character's queue eligibility.
 local catalog = {
-    { map = 489, list = 2, art = "WarsongGulch", label = "battlegroundWarsong", Alliance = 890, Horde = 889,
-        tint = { 0.37, 0.74, 0.42 }, trim = "INV_Misc_Herb_03" },
-    { map = 529, list = 3, art = "ArathiBasin", label = "battlegroundArathi", Alliance = 509, Horde = 510,
-        tint = { 0.84, 0.55, 0.26 }, trim = "INV_BannerPVP_03" },
-    { map = 2997, list = 1157, label = "battlegroundDarkspear", Alliance = 2799, Horde = 2798,
-        tint = { 0.61, 0.68, 0.53 }, trim = "INV_BannerPVP_03" },
-    { map = 30, list = 1, art = "AlteracValley", label = "battlegroundAlterac", Alliance = 730, Horde = 729,
-        tint = { 0.60, 0.79, 0.92 }, trim = "INV_Misc_Gem_Crystal_02" },
+    { map = 489, list = 2, art = "Warsong", label = "battlegroundWarsong", Alliance = 890, Horde = 889,
+        tint = { 0.37, 0.74, 0.42 } },
+    { map = 529, list = 3, art = "Arathi", label = "battlegroundArathi", Alliance = 509, Horde = 510,
+        tint = { 0.84, 0.55, 0.26 } },
+    { map = 2997, list = 1157, art = "Darkspear", label = "battlegroundDarkspear", Alliance = 2799, Horde = 2798,
+        tint = { 0.61, 0.68, 0.53 } },
+    { map = 30, list = 1, art = "Alterac", label = "battlegroundAlterac", Alliance = 730, Horde = 729,
+        tint = { 0.60, 0.79, 0.92 } },
 }
 local maps, nativeNames = {}, {}
 for _, item in ipairs(catalog) do maps[item.map] = item end
@@ -211,28 +211,38 @@ local function Progress(snapshot)
     end
 end
 
-local function SummaryLabel(parent, font, width, x, y)
+-- The four underlays share one visible source rectangle within their TGAs.
+local artWidth, artHeight, textureSize = 500, 350, 512
+local artPath = "Interface\\AddOns\\NamesInRed\\Art\\Battleground"
+
+local function SummaryLabel(parent, font, width, height)
     local label = parent:CreateFontString(nil, "OVERLAY", font)
-    label:SetPoint("TOP", parent, "TOP", x, y)
-    label:SetWidth(width)
+    label:SetSize(width, height)
     label:SetJustifyH("CENTER")
     label:SetWordWrap(true)
     label:SetMaxLines(2)
+    label:SetShadowColor(0, 0, 0, 1)
+    label:SetShadowOffset(1, -1)
     return label
 end
 
-local function CoverageMetric(parent, title, field, known, width, height, x, y, icon, salient)
+local function CoverageMetric(parent, title, field, known, width, height, scale, icon)
     local cell = CreateFrame("Frame", nil, parent)
-    cell:SetPoint("TOP", parent, "TOP", x, y)
-    cell:SetSize(width, height)
+    cell:SetSize(width * scale, height * scale)
     cell:SetMouseMotionEnabled(true)
+    local labelTop = 0
     if icon then
-        local marker = addon.CreateMarker(cell, 47, icon, nil, nil, false)
+        local marker = addon.CreateMarker(cell, 46 * scale, icon, nil, nil, false)
         marker:SetPoint("TOP")
+        labelTop = 46
     end
-    SummaryLabel(cell, "GameFontNormalSmall", width, 0, icon and -47 or 0):SetText(title)
-    local value = cell:CreateFontString(nil, "OVERLAY", salient and "GameFontHighlightLarge" or "GameFontHighlight")
-    value:SetPoint("BOTTOM", 0, 0)
+    local label = SummaryLabel(cell, "GameFontNormalSmall", width * scale, (icon and 26 or 31) * scale)
+    label:SetPoint("TOP", 0, -labelTop * scale)
+    label:SetText(title)
+    local font = icon and "GameFontHighlightLarge" or "GameFontHighlight"
+    local value = SummaryLabel(cell, font, width * scale, (icon and 26 or 29) * scale)
+    value:SetPoint("TOP", label, "BOTTOM")
+    value:SetWordWrap(false)
     cell:SetScript("OnEnter", function(self)
         local tip = GetAppropriateTooltip and GetAppropriateTooltip() or GameTooltip
         local row = parent.entry.totals
@@ -245,37 +255,31 @@ local function CoverageMetric(parent, title, field, known, width, height, x, y, 
     end)
     cell:SetScript("OnLeave", addon.HideOwnedTooltip)
     cell:SetScript("OnHide", addon.HideOwnedTooltip)
-    return function(row)
+    return cell, function(row)
         local amount = row and row[field] or 0
         local available = known == "outcomes" or not known or not row or row[known] > 0
         local text = available and (BreakUpLargeNumbers or tostring)(amount) or "-"
+        value:SetFontObject(font)
         value:SetText(text)
+        if value:GetUnboundedStringWidth() > width * scale then value:SetFontObject("GameFontHighlightSmall") end
     end
 end
 
-local function ProgressTrack(card, width)
+local function ProgressTrack(card, Place, scale, tint, hasArt)
     local track = CreateFrame("Frame", nil, card)
-    track:SetPoint("TOP", 0, -166)
-    track:SetSize(width, 24)
+    Place(track, 250, 209, 296, 38)
     track:SetMouseMotionEnabled(true)
-    local rail = track:CreateTexture(nil, "BACKGROUND")
-    rail:SetPoint("TOPLEFT", 11, -5)
-    rail:SetPoint("BOTTOMRIGHT", -11, 5)
-    local inner = track:CreateTexture(nil, "BORDER")
-    inner:SetPoint("TOPLEFT", rail, "TOPLEFT", 1, -1)
-    inner:SetPoint("BOTTOMRIGHT", rail, "BOTTOMRIGHT", -1, 1)
-    inner:SetColorTexture(0.06, 0.055, 0.05, 0.94)
-    local fill = track:CreateTexture(nil, "ARTWORK")
-    fill:SetPoint("LEFT", inner)
-    fill:SetHeight(12)
-    fill:SetTexture("Interface\\TargetingFrame\\UI-StatusBar")
-    local left, right = track:CreateTexture(nil, "OVERLAY"), track:CreateTexture(nil, "OVERLAY")
-    left:SetPoint("LEFT")
-    right:SetPoint("RIGHT")
-    for _, cap in ipairs({ left, right }) do
-        cap:SetSize(22, 22)
-        cap:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    local openingX, openingY, openingWidth, openingHeight = 110, 220, 280, 16
+    if not hasArt then
+        local rail = track:CreateTexture(nil, "BACKGROUND")
+        Place(rail, openingX + openingWidth / 2, openingY, openingWidth, openingHeight)
+        rail:SetColorTexture(0.13, 0.13, 0.12, 1)
     end
+    local fill = track:CreateTexture(nil, "ARTWORK")
+    fill:SetPoint("TOPLEFT", card, "TOPLEFT", openingX * scale, -openingY * scale)
+    fill:SetHeight(openingHeight * scale)
+    fill:SetTexture("Interface\\TargetingFrame\\UI-StatusBar")
+    fill:SetVertexColor(unpack(tint))
     track:SetScript("OnEnter", function(self)
         local tip = GetAppropriateTooltip and GetAppropriateTooltip() or GameTooltip
         local snapshot = card.entry.reputation
@@ -294,64 +298,85 @@ local function ProgressTrack(card, width)
     end)
     track:SetScript("OnLeave", addon.HideOwnedTooltip)
     track:SetScript("OnHide", addon.HideOwnedTooltip)
-    return function(item, percent)
+    return function(percent)
         addon.HideOwnedTooltip(track)
-        local r, g, b = unpack(item.tint)
-        rail:SetColorTexture(r * 0.66, g * 0.66, b * 0.66, 0.95)
-        fill:SetVertexColor(r, g, b)
-        fill:SetShown(percent ~= nil and percent > 0)
-        if percent and percent > 0 then
-            fill:SetWidth((width - 24) * percent)
+        local visible = percent ~= nil and percent > 0
+        fill:SetShown(visible)
+        if visible then
+            -- Sample only the revealed interval of the full-width texture.
+            fill:SetWidth(openingWidth * scale * percent)
             fill:SetTexCoord(0, percent, 0, 1)
         end
-        for _, cap in ipairs({ left, right }) do cap:SetTexture("Interface\\Icons\\" .. item.trim) end
     end
 end
 
-addon.battlegroundSummaryCardHeight = 248
+local function CreateCard(parent, width, item)
+    local scale = width / artWidth
+    local card = CreateFrame("Frame", nil, parent)
+    card:SetSize(width, artHeight * scale)
+    local function Place(region, x, y, w, h)
+        region:SetSize(w * scale, h * scale)
+        region:SetPoint("TOP", card, "TOPLEFT", x * scale, -y * scale)
+    end
 
-function addon.CreateBattlegroundSummaryCard(parent, width)
-    local card = addon.CreateJournalCard(parent, width, addon.battlegroundSummaryCardHeight)
     local image = card:CreateTexture(nil, "BACKGROUND")
-    image:SetPoint("TOPLEFT", 3, -3)
-    image:SetPoint("BOTTOMRIGHT", -3, 3)
-    image:SetAlpha(0.34)
-    local shade = card:CreateTexture(nil, "ARTWORK", nil, -1)
-    shade:SetPoint("TOPLEFT", 3, -3)
-    shade:SetPoint("TOPRIGHT", -3, -3)
-    shade:SetHeight(62)
-    shade:SetColorTexture(0.04, 0.035, 0.027, 0.72)
-    local title = SummaryLabel(card, "GameFontNormalLarge", width - 24, 0, -10)
-    local layout = {
-        wins = CoverageMetric(card, L.wins, "wins", "outcomes", 77, 80, -width * 0.30, -66, addon.swordsIconPath, true),
-        losses = CoverageMetric(card, L.losses, "losses", "outcomes", 77, 80, width * 0.30, -66, addon.defeatShieldPath, true),
-        honor = CoverageMetric(card, L.honor, "honorPoints", "honorPointsKnown", width / 3 - 10, 39, -width / 3, -203),
-        battles = CoverageMetric(card, L.overviewTotal, "battles", nil, width / 3 - 10, 39, 0, -203),
-        honorKills = CoverageMetric(card, L.honorableKills, "honorKills", "honorKillsKnown", width / 3 - 10, 39, width / 3, -203),
-    }
-    local icon, ring = addon.CreateRoundIcon(card, 76)
-    ring:SetPoint("TOP", 0, -61)
-    local rank = SummaryLabel(card, "GameFontNormal", width * 0.58, 0, -139)
-    local setTrack = ProgressTrack(card, width * 0.62)
-    addon.CreateJournalDivider(card, -197)
+    image:SetAllPoints(card)
+    local hasArt = image:SetTexture(artPath .. item.art .. ".tga")
+    if hasArt then
+        image:SetTexCoord(0, artWidth / textureSize, 0, artHeight / textureSize)
+    else
+        image:SetColorTexture(0.08, 0.08, 0.075, 1)
+    end
+
+    local title = SummaryLabel(card, "GameFontNormalLarge", 404 * scale, 38 * scale)
+    Place(title, 250, 17, 404, 38)
+    local icon = card:CreateTexture(nil, "ARTWORK")
+    Place(icon, 250, 79, 74, 74)
+    addon.MaskRoundIcon(card, icon)
+    local rank = SummaryLabel(card, "GameFontNormal", 280 * scale, 34 * scale)
+    Place(rank, 250, 169, 280, 34)
+    local setTrack = ProgressTrack(card, Place, scale, item.tint, hasArt)
+
+    local updates = {}
+    local function Metric(label, field, known, x, y, w, h, marker)
+        local cell, update = CoverageMetric(card, label, field, known, w, h, scale, marker)
+        Place(cell, x, y, w, h)
+        updates[#updates + 1] = update
+    end
+    Metric(L.wins, "wins", "outcomes", 94, 75, 110, 100, addon.swordsIconPath)
+    Metric(L.losses, "losses", "outcomes", 406, 75, 110, 100, addon.defeatShieldPath)
+    Metric(L.honor, "honorPoints", "honorPointsKnown", 92, 264, 134, 60)
+    Metric(L.overviewTotal, "battles", nil, 250, 264, 134, 60)
+    Metric(L.honorableKills, "honorKills", "honorKillsKnown", 408, 264, 134, 60)
+
     function card:SetSummary(entry)
         self.entry = entry
-        self:SetShown(entry ~= nil)
-        if not entry then return end
-        local item, snapshot = maps[entry.map], entry.reputation
+        local snapshot = entry.reputation
         local standing = snapshot and snapshot.standing
         title:SetText(addon.BattlegroundSummaryName(entry))
-        if not item.art or image:SetTexture("Interface\\PVPFrame\\PvpBg-" .. item.art) == false then
-            image:SetTexture(addon.battlefieldArtPath)
-        end
-        image:SetTexCoord(0.02, 0.98, 0.09, 0.87)
         icon:SetShown(standing ~= nil)
         if standing then icon:SetTexture(("Interface\\Icons\\Achievement_Reputation_%02d"):format(standing)) end
-        ring:SetVertexColor(unpack(item.tint))
-        ring:SetAlpha(standing and 1 or 0.4)
         rank:SetText(StandingText(standing))
-        setTrack(item, Progress(snapshot))
-        for _, update in pairs(layout) do update(entry.totals) end
+        setTrack(Progress(snapshot))
+        for _, update in ipairs(updates) do update(entry.totals) end
     end
     return card
+end
+
+function addon.CreateBattlegroundSummaryGrid(page, headerHeight)
+    local inset, gap = 14, 12
+    local width, height = page:GetWidth(), page:GetHeight() - headerHeight
+    local cardWidth = math.min((width - inset * 2 - gap) / 2,
+        (height - inset * 2 - gap) * artWidth / (artHeight * 2))
+    local cardHeight = cardWidth * artHeight / artWidth
+    local left = (width - 2 * cardWidth - gap) / 2
+    local top = headerHeight + (height - 2 * cardHeight - gap) / 2
+    local cards = {}
+    for index, item in ipairs(catalog) do
+        local card = CreateCard(page, cardWidth, item)
+        local column, row = (index - 1) % 2, math.floor((index - 1) / 2)
+        card:SetPoint("TOPLEFT", page, "TOPLEFT", left + column * (cardWidth + gap), -top - row * (cardHeight + gap))
+        cards[index] = card
+    end
+    return cards
 end

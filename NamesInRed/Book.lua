@@ -534,25 +534,10 @@ local function CreateBattlegroundSummaryPage(leftInset, contentTop, contentWidth
     title:SetPoint("TOPLEFT", 20, -15)
     title:SetText(L.battlegroundJournal)
     function page:Refresh()
-        local gap = 12
-        local list = FullCardList(self, function(parent, width)
-            local row = CreateFrame("Frame", nil, parent)
-            row:SetSize(width, addon.battlegroundSummaryCardHeight)
-            local cardWidth = (width - gap) / 2
-            row.left = addon.CreateBattlegroundSummaryCard(row, cardWidth)
-            row.right = addon.CreateBattlegroundSummaryCard(row, cardWidth)
-            row.left:SetPoint("TOPLEFT")
-            row.right:SetPoint("TOPRIGHT")
-            return row
-        end, function(row, entry)
-            row:SetShown(entry ~= nil)
-            row.left:SetSummary(entry and entry[1])
-            row.right:SetSummary(entry and entry[2])
-        end, function() return addon.battlegroundSummaryCardHeight end)
+        local cards = addon.CreateBattlegroundSummaryGrid(self, 28)
         function self:Refresh()
-            local maps, rows = addon.BattlegroundSummaryRows(addon.db), {}
-            for index = 1, #maps, 2 do rows[#rows + 1] = { maps[index], maps[index + 1] } end
-            list:SetEntries(rows)
+            local maps = addon.BattlegroundSummaryRows(addon.db)
+            for index, card in ipairs(cards) do card:SetSummary(maps[index]) end
         end
         self:Refresh()
     end
