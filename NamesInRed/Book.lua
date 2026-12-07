@@ -11,8 +11,8 @@ local sideTabs = {}
 local bookLayout = { contentWidth = 800, contentHeight = 600, leftInset = 5, rightInset = 7, bottomInset = 5,
     headerTop = 21, headerHeight = 44 }
 local overviewPage, rivalsPage, recentPage, recentList, recentEmpty
-local battlePage, battleList, selectedSkirmishID, battlegroundPage
-local overviewView, rivalsView, recentView, battlegroundView, battleView = 1, 2, 3, 4, 5
+local battlePage, battleList, selectedSkirmishID, battlegroundPage, battlegroundSummaryPage
+local overviewView, rivalsView, recentView, battlegroundSummaryView, battlegroundView, battleView = 1, 2, 3, 4, 5, 6
 local activeView, firstRivalsVisit = overviewView, true
 local recentLimit = 100
 local infoTab, historyTab, battlesTab = 1, 2, 3
@@ -292,6 +292,7 @@ local function SetBookView(view)
     recentPage:SetShown(view == recentView)
     battlePage:SetShown(view == battleView)
     battlegroundPage:SetShown(view == battlegroundView)
+    battlegroundSummaryPage:SetShown(view == battlegroundSummaryView)
     if view ~= battleView then selectedSkirmishID = nil end
     local sideView = view == battleView and rivalsView or view
     for index, tab in ipairs(sideTabs) do tab:SetChecked(index == sideView) end
@@ -308,6 +309,10 @@ function addon.RefreshBook(resetSearch)
     end
     if activeView == overviewView then
         overviewPage:Refresh()
+        return
+    end
+    if activeView == battlegroundSummaryView then
+        battlegroundSummaryPage:Refresh()
         return
     end
     if activeView == battlegroundView then
@@ -521,11 +526,53 @@ local function CreateBattlegroundPage(leftInset, contentTop, contentWidth, conte
     end
 end
 
+local function CreateBattlegroundSummaryPage(leftInset, contentTop, contentWidth, contentHeight)
+    local page = Pane(window, leftInset, -contentTop, contentWidth, contentHeight)
+    battlegroundSummaryPage = page
+    BattlefieldBackground(page, true)
+    local title = page:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    title:SetPoint("TOPLEFT", 20, -15)
+    title:SetText(L.battlegroundJournal)
+    local empty = page:CreateFontString(nil, "OVERLAY", "GameFontDisable")
+    empty:SetPoint("CENTER")
+    empty:SetText(L.noBattlegroundMatches)
+    function page:Refresh()
+        local gap = 12
+        local list = FullCardList(self, function(parent, width)
+            local row = CreateFrame("Frame", nil, parent)
+            row:SetSize(width, addon.battlegroundSummaryCardHeight)
+            local cardWidth = (width - gap) / 2
+            row.left = addon.CreateBattlegroundSummaryCard(row, cardWidth, addon.OpenBattlegroundJournal)
+            row.right = addon.CreateBattlegroundSummaryCard(row, cardWidth, addon.OpenBattlegroundJournal)
+            row.left:SetPoint("TOPLEFT")
+            row.right:SetPoint("TOPRIGHT")
+            return row
+        end, function(row, entry)
+            row:SetShown(entry ~= nil)
+            row.left:SetSummary(entry and entry[1])
+            row.right:SetSummary(entry and entry[2])
+        end, function() return addon.battlegroundSummaryCardHeight end)
+        function self:Refresh()
+            local maps, rows = addon.SortedBattlegroundSummaries(addon.db), {}
+            for index = 1, #maps, 2 do rows[#rows + 1] = { maps[index], maps[index + 1] } end
+            empty:SetShown(#rows == 0)
+            list:SetEntries(rows)
+        end
+        self:Refresh()
+    end
+end
+
+function addon.RefreshBattlegroundSummary()
+    if battlegroundSummaryPage and battlegroundSummaryPage:IsVisible() then battlegroundSummaryPage:Refresh() end
+end
+
 local function CreateSideTabs(leftInset, contentTop, contentWidth, contentHeight)
     CreateBattlegroundPage(leftInset, contentTop, contentWidth, contentHeight)
-    local labels = { L.overviewView, L.rivalsView, L.historyTab, L.battlegroundJournal }
+    CreateBattlegroundSummaryPage(leftInset, contentTop, contentWidth, contentHeight)
+    local labels = { L.overviewView, L.rivalsView, L.recentView, L.battlegroundJournal, L.battlegroundHistoryHint }
     local icons = { unpack(addon.overviewTabIcons) }
     icons[4] = battlegroundIcon
+    icons[5] = "Interface\\Icons\\INV_Misc_Book_11"
     for view, icon in ipairs(icons) do
         local tab = CreateFrame("Frame", nil, window, "LargeSideTabButtonTemplate")
         tab:EnableMouse(true)
@@ -859,9 +906,10 @@ local function OpenBook()
     if activeView == overviewView then overviewPage:RefreshCharacter() else addon.RefreshBook() end
 end
 
-function addon.OpenBattlegroundJournal()
+function addon.OpenBattlegroundJournal(map)
     OpenBook()
     if not window then return end
+    addon.SetBattlegroundHistoryFilter(map)
     SetBookView(battlegroundView)
     addon.RefreshBook()
 end

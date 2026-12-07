@@ -3164,3 +3164,36 @@ original reward totals and the retained diagnostics survive repeated open.
 The fixture retains only anonymized evidence. Live event ordering, separate
 PvE death, repeat reads, a new life after resurrection and timeline display
 are exercised by Lua mocks.
+
+### Saved battleground map summaries
+
+The book adds a map summary before Battle history. Both use the existing
+icon-only `LargeSideTabButtonTemplate` in
+`Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml`. The open page
+displays the visible title. The history icon uses the longer hover label.
+The two-column grid uses the book scroll frame and card list's pooled rows.
+The existing history card and result window are reused after filtering by
+instance map ID. The filter can be cleared in the history header.
+
+The card backgrounds use the native `Interface\PVPFrame\PvpBg-*` art
+named in the pinned `Blizzard_UIPanels_Game/Cata/PVPFrame.lua` table. There is
+art mapping for Warsong Gulch, Arathi Basin, Alterac Valley, Eye of the Storm,
+Strand of the Ancients, Isle of Conquest, Twin Peaks and Battle for Gilneas.
+A common journal illustration covers unmapped or unavailable textures.
+Actual art availability and localized labels should be checked in Forever.
+
+The per-character `battlegroundSummary` stores a version, aggregates in
+`maps[instanceMapID]` and the last projected contribution per archive key in
+`matches`. Completed archive updates replace the prior contribution in
+place, including delayed or repeated scoreboard reads of the same battle.
+Results use the saved team outcome. HK and Honor sum only readable values
+from one confirmed local scoreboard row. Known counts distinguish a
+partial subtotal and an unavailable value from an observed zero. The
+figures have no lifetime API dependency.
+
+One-time archive import and the existing Recalculate action rebuild from
+the archive. A first read of a missing or outdated cache also rebuilds.
+A normal page refresh sorts only the cached map aggregates. A full reset
+clears the derived cache with the archive. Tests cover new capture, retries,
+partial reads, a corrected value, import, reset, rebuild, localized
+navigation, equal card dimensions and clearing the history filter.

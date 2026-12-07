@@ -41,6 +41,8 @@ C_PvP = {
 assert(loadfile("NamesInRed/Encounter.lua"))("NamesInRed", addon)
 assert(loadfile("NamesInRed/Ledger.lua"))("NamesInRed", addon)
 assert(loadfile("NamesInRed/BattlegroundAppearance.lua"))("NamesInRed", addon)
+assert(loadfile("NamesInRed/Locale.lua"))("NamesInRed", addon)
+assert(loadfile("NamesInRed/BattlegroundSummary.lua"))("NamesInRed", addon)
 local function Reload()
     assert(loadfile("NamesInRed/BattlegroundArchive.lua"))("NamesInRed", addon)
     local frame = frames[#frames]
@@ -61,6 +63,10 @@ assert(not db.battlegroundArchive)
 completed = true
 Fire("PVP_MATCH_COMPLETE", 1, 600)
 local match = addon.SortedBattlegroundMatches(db.battlegroundArchive)[1]
+local cache = addon.BattlegroundSummary(db)
+local warsong = cache.maps[489]
+assert(warsong.battles == 1 and warsong.wins == 1 and warsong.losses == 0)
+assert(warsong.honorKillsKnown == 0 and warsong.honorPointsKnown == 0)
 assert(match.name == "Warsong Gulch" and match.duration == 600 and match.expectedCount == 80)
 assert(addon.BattlegroundMatchOutcome(match) == "win")
 assert(#match.players == 1 and match.players[1].isSelf and match.players[1].deaths == 0)
@@ -72,12 +78,15 @@ scores = {
     { name = "Enemy-Realm", faction = 0, guid = "Player-enemy", killingBlows = 12, healingDone = 0, raceName = secret,
         stats = { { pvpStatID = 57, pvpStatValue = 2 } } },
     { name = "Local-Realm", faction = 1, guid = "Player-self", killingBlows = 7, deaths = secret, damageDone = 900,
+        honorableKills = 14, honorGained = 0,
         stats = { { pvpStatID = 56, pvpStatValue = 0 } } },
 }
 for index = 3, 80 do
     scores[index] = { name = ("Player%02d-Realm"):format(index), faction = index < 43 and 1 or 0 }
 end
 Flush()
+assert(addon.BattlegroundSummary(db) == cache and cache.maps[489] == warsong and warsong.battles == 1)
+assert(warsong.honorKills == 14 and warsong.honorPoints == 0 and warsong.honorPointsKnown == 1)
 assert(#match.players == 80 and match.players[1].guid == "Player-self")
 assert(match.players[1].raceFile == "goblin" and match.players[2].raceName == nil)
 assert(match.players[1].deaths == 0 and match.players[1].objectives[56] == 0)
@@ -109,6 +118,7 @@ Fire("PVP_MATCH_COMPLETE", 0, 600)
 Flush()
 local ordered = addon.SortedBattlegroundMatches(db.battlegroundArchive)
 assert(#ordered == 2 and ordered[2] == match and addon.BattlegroundMatchOutcome(ordered[1]) == "loss")
+assert(warsong.battles == 2 and warsong.wins == 1 and warsong.losses == 1 and warsong.honorKills == 28)
 assert(db.recordedHonor == 666 and db.skirmishes.saved and not next(db.rivals))
 
 -- The same completion exists in the rolling buffer and in the full research
@@ -148,7 +158,33 @@ assert(localRow.name == "Local-Realm" and localRow.deaths == 9 and localRow.hono
     and localRow.killingBlows == 21 and localRow.honorGained == 317 and localRow.objectives[56] == 0)
 assert(imported[1].players[1].deaths == 0 and not imported[1].hasScoreboard
     and addon.BattlegroundMatchOutcome(imported[1]) == "unknown")
+local maps = addon.SortedBattlegroundSummaries(prior)
+assert(#maps == 2 and maps[1].map == 529 and maps[2].map == 489)
+assert(maps[1].outcomes == 0 and maps[1].honorKillsKnown == 0)
+assert(maps[2].battles == 1 and maps[2].honorKills == 84 and maps[2].honorPoints == 317)
+assert(#addon.SortedBattlegroundMatches(prior.battlegroundArchive, 489) == 1)
+local restored = addon.BattlegroundSummary(prior)
+prior.battlegroundArchive["489:10"].players[1].honorGained = 0
+assert(addon.BattlegroundSummary(prior) == restored and restored.maps[489].honorPoints == 317)
+addon.Ledger.RecalculateOverview(prior)
+assert(prior.battlegroundSummary ~= restored and prior.battlegroundSummary.maps[489].honorPoints == 0)
+assert(prior.battlegroundSummary.maps[489].honorPointsKnown == 1)
+prior.battlegroundArchive["489:10"].players[1].honorGained = 22
+addon.UpdateBattlegroundSummary(prior, "489:10", prior.battlegroundArchive["489:10"])
+prior.battlegroundArchive["489:10"].players[1].honorGained = 19
+addon.UpdateBattlegroundSummary(prior, "489:10", prior.battlegroundArchive["489:10"])
+assert(prior.battlegroundSummary.maps[489].honorPoints == 19 and prior.battlegroundSummary.maps[489].honorPointsKnown == 1)
+local unknown = { map = 489, finishedAt = 30, winner = 2,
+    players = { { isSelf = true, honorableKills = 22 }, { isSelf = true, honorableKills = 7 } } }
+prior.battlegroundArchive["489:30"] = unknown
+addon.UpdateBattlegroundSummary(prior, "489:30", unknown)
+addon.UpdateBattlegroundSummary(prior, "489:30", unknown)
+maps = addon.SortedBattlegroundSummaries(prior)
+assert(maps[1].map == 489 and maps[1].battles == 2 and maps[1].outcomes == 2)
+assert(maps[1].wins == 1 and maps[1].losses == 0 and maps[1].honorKillsKnown == 1)
+prior.battlegroundSummary.version = 0
+assert(addon.BattlegroundSummary(prior).maps[489].battles == 2)
 addon.Ledger.Clear(db)
 Fire("PLAYER_ENTERING_WORLD", false, true)
-assert(not db.battlegroundArchive and not db.battlegroundLastComplete)
+assert(not db.battlegroundArchive and not db.battlegroundLastComplete and not db.battlegroundSummary)
 print("Battleground archive capture, reload, isolation, partial imports and sorting passed")

@@ -39,6 +39,7 @@ EncounterCards.lua
 RivalList.lua
 Overview.lua
 BattlegroundAppearance.lua
+BattlegroundSummary.lua
 BattlegroundJournal.lua
 Book.lua
 Nameplates.lua
