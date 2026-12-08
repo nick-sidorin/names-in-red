@@ -2172,25 +2172,27 @@ local function CheckBookLifecycle()
         local lowerRight = assert(FindText(book, addon.L.battlegroundAlterac)).parent.parent
         local cards = { first, upperRight, lowerLeft, lowerRight }
         local canvas = first.parent
+        local cardHeight = 400 * 1024 / 1536
+        local gridTop = (600 - 2 * cardHeight) / 2
         for index, name in ipairs({ "Warsong", "Arathi", "Darkspear", "Alterac" }) do
             local card = cards[index]
-            assert(card.parent == canvas and card.width == 400 and card.height == 280)
+            assert(card.parent == canvas and card.width == 400 and card.height == cardHeight)
             assert(card.anchor[1] == "TOPLEFT" and card.anchor[2] == canvas and not card.scripts.OnMouseUp)
             assert(card.anchor[4] == (index - 1) % 2 * 400)
-            assert(card.anchor[5] == -20 - math.floor((index - 1) / 2) * 280)
+            assert(card.anchor[5] == -gridTop - math.floor((index - 1) / 2) * cardHeight)
             local extension = index == 1 and ".blp" or ".tga"
             local art = assert(FindRegion(card, "texture", "Interface\\AddOns\\NamesInRed\\Art\\Battleground" .. name .. extension))
             local expectedWidth, expectedHeight, textureSize = 500, 350, 512
             if index == 1 then
-                expectedWidth, expectedHeight, textureSize = 1500, 1049, 2048
+                expectedWidth, expectedHeight, textureSize = 1536, 1024, 2048
                 assert(art.filter == "TRILINEAR" and art.snapToGrid == false and art.texelBias == 0)
             end
             assert(art.bounds == art.parent and art.parent.parent == card)
             assert(art.texcoords[2] == expectedWidth / textureSize and art.texcoords[4] == expectedHeight / textureSize)
-            assert(math.abs(art.parent:GetHeight() / art.parent:GetWidth() - expectedHeight / expectedWidth) < 0.00001)
+            assert(art.parent:GetWidth() == 400 and art.parent:GetHeight() == cardHeight)
         end
         assert(canvas:GetWidth() - lowerRight.anchor[4] - lowerRight.width == 0)
-        assert(canvas:GetHeight() + lowerRight.anchor[5] - lowerRight.height == 20)
+        assert(math.abs(canvas:GetHeight() + lowerRight.anchor[5] - lowerRight.height - gridTop) < 0.001)
         assert(FindText(first, "0"))
         local honor = assert(FindText(first, addon.L.honor)).parent
         local battles = assert(FindText(first, addon.L.overviewTotal)).parent
@@ -2200,21 +2202,23 @@ local function CheckBookLifecycle()
         assert(honor.anchor[5] == battles.anchor[5] and battles.anchor[5] == hk.anchor[5])
         assert(not first.scripts.OnMouseUp and sideTabs[4].checked)
         local standingLabel = assert(FindText(first, "Friendly fixture"))
-        assert(standingLabel.anchor[5] == -506 * (first.width / 1500))
+        assert(standingLabel.anchor[5] == -511 * (first.width / 1536))
         local wins = assert(FindText(first, addon.L.wins)).parent
         local losses = assert(FindText(first, addon.L.losses)).parent
-        assert(wins.anchor[4] == 473 * (first.width / 1500) and losses.anchor[4] == 1027 * (first.width / 1500))
-        assert(honor.anchor[5] == -788 * (first.width / 1500))
+        assert(wins.anchor[4] == 500 * (first.width / 1536) and losses.anchor[4] == 1036 * (first.width / 1536))
+        assert(honor.anchor[5] == -768 * (first.width / 1536))
         assert(not FindRegion(canvas, "atlas", "common-insideframe"))
         assert(not FindRegion(canvas, "texture", addon.battlefieldArtPath))
         assert(FindRegion(first, "texture", "Interface\\Icons\\Achievement_Reputation_05"))
         assert(FindRegion(first, "texture", addon.swordsIconPath))
         assert(FindRegion(first, "texture", addon.defeatShieldPath))
-        local fill = assert(FindRegion(first, "texture", "Interface\\TargetingFrame\\UI-StatusBar"))
-        local scale = first.width / 1500
-        local openingWidth = 743 * scale
+        local fill = assert(FindRegion(first, "texture", "Interface\\AddOns\\NamesInRed\\Art\\BattlegroundWarsongFill.tga"))
+        local scale = first.width / 1536
+        local openingWidth, openingHeight = 828 * scale, 40 * scale
+        local reveal = assert(fill.mask)
+        assert(reveal.texture == "Interface\\AddOns\\NamesInRed\\Art\\AllianceProgressMask.tga")
         local title = assert(FindText(first, addon.L.battlegroundWarsong))
-        assert(title.anchor[4] == 750 * scale and title.anchor[5] == -65 * scale
+        assert(title.anchor[4] == 768 * scale and title.anchor[5] == -61 * scale
             and title.maxLines == 1 and not title.wordWrap)
         local longTitle = string.rep("W", 33)
         local summaryName = addon.BattlegroundSummaryName
@@ -2222,26 +2226,31 @@ local function CheckBookLifecycle()
             return entry.map == 489 and longTitle or summaryName(entry)
         end
         addon.RefreshBattlegroundSummary()
-        assert(title:GetText() == longTitle and title.textStyle and title.textStyle[2] < 10)
+        assert(title:GetText() == longTitle and title.textStyle and title.textStyle[2] <= 9)
         addon.BattlegroundSummaryName = summaryName
         addon.RefreshBattlegroundSummary()
         assert(title:GetText() == addon.L.battlegroundWarsong and title.font == "GameFontNormalLarge")
-        assert(fill.shown and math.abs(fill:GetWidth() - openingWidth / 4) < 0.001)
         assert(fill.anchor[1] == "TOPLEFT" and fill.anchor[2] == title.parent
-            and fill.anchor[4] == 378 * scale and fill.anchor[5] == -661 * scale and fill.height == 38 * scale)
-        assert(fill.texcoords[2] == 0.25)
+            and fill.anchor[4] == 354 * scale and fill.anchor[5] == -648 * scale and fill.height == openingHeight)
+        assert(fill:GetWidth() == openingWidth)
+        for _, percent in ipairs({ 0, 25, 50, 75, 100 }) do
+            current = minimum + (maximum - minimum) * percent / 100
+            addon.RebuildBattlegroundSummary(addon.db)
+            addon.RefreshBattlegroundSummary()
+            assert(fill:GetWidth() == openingWidth and fill.shown == (percent > 0))
+            if percent > 0 then
+                local edge = openingWidth * percent / 100 + (percent == 100 and openingHeight or 0)
+                assert(reveal.anchor[2] == fill and math.abs(reveal.anchor[4] - edge) < 0.001)
+            end
+        end
         current, minimum, maximum = -5500, -6000, -4000
         addon.RebuildBattlegroundSummary(addon.db)
         addon.RefreshBattlegroundSummary()
-        assert(fill.shown and math.abs(fill:GetWidth() - openingWidth / 4) < 0.001)
-        current = minimum
-        addon.RebuildBattlegroundSummary(addon.db)
-        addon.RefreshBattlegroundSummary()
-        assert(not fill.shown)
+        assert(fill.shown and math.abs(reveal.anchor[4] - openingWidth / 4) < 0.001)
         standing, maximum = 8, nil
         addon.RebuildBattlegroundSummary(addon.db)
         addon.RefreshBattlegroundSummary()
-        assert(fill.shown and fill:GetWidth() == openingWidth and fill.texcoords[2] == 1)
+        assert(fill.shown and reveal.anchor[4] == openingWidth + openingHeight)
         standing = 5
         addon.RebuildBattlegroundSummary(addon.db)
         addon.RefreshBattlegroundSummary()

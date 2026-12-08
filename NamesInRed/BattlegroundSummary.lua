@@ -221,13 +221,13 @@ local draftArt = {
     honorPoints = { 92, 264, 134, 60 }, battles = { 250, 264, 134, 60 }, honorKills = { 408, 264, 134, 60 },
 }
 local warsongArt = {
-    width = 1500, height = 1049, canvas = 2048, filter = "TRILINEAR", singleLineTitle = true,
-    title = { 750, 65, 680, 55 }, emblem = { 750, 229, 190, 190 }, standing = { 750, 506, 680, 92 },
-    rail = { 750, 645, 797, 67 }, fill = { 378, 661, 743, 38 },
-    wins = { 473, 309, 320, 300 }, losses = { 1027, 309, 320, 300 },
-    honorPoints = { 278, 788, 394, 180 }, battles = { 750, 788, 394, 180 }, honorKills = { 1222, 788, 394, 180 },
+    width = 1536, height = 1024, canvas = 2048, filter = "TRILINEAR", singleLineTitle = true,
+    title = { 768, 61, 730, 77 }, emblem = { 768, 252, 200, 200 }, standing = { 768, 511, 680, 74 },
+    rail = { 768, 634, 828, 61 }, fill = { 354, 648, 828, 40 }, illustratedFill = true,
+    wins = { 500, 324, 320, 300 }, losses = { 1036, 324, 320, 300 },
+    honorPoints = { 279, 768, 394, 170 }, battles = { 768, 768, 394, 170 }, honorKills = { 1257, 768, 394, 170 },
 }
-local artPath = "Interface\\AddOns\\NamesInRed\\Art\\Battleground"
+local artPath = "Interface\\AddOns\\NamesInRed\\Art\\"
 
 local function SummaryLabel(parent, font, width, height)
     local label = parent:CreateFontString(nil, "OVERLAY", font)
@@ -278,7 +278,7 @@ local function CoverageMetric(parent, title, field, known, width, scale, icon)
     end
 end
 
-local function ProgressTrack(card, Place, scale, tint, hasArt, layout)
+local function ProgressTrack(card, Place, scaleX, scaleY, tint, hasArt, layout)
     local track = CreateFrame("Frame", nil, card)
     Place(track, layout.rail)
     track:SetMouseMotionEnabled(true)
@@ -289,10 +289,26 @@ local function ProgressTrack(card, Place, scale, tint, hasArt, layout)
         rail:SetColorTexture(0.13, 0.13, 0.12, 1)
     end
     local fill = track:CreateTexture(nil, "ARTWORK")
-    fill:SetPoint("TOPLEFT", card, "TOPLEFT", openingX * scale, -openingY * scale)
-    fill:SetHeight(openingHeight * scale)
-    fill:SetTexture("Interface\\TargetingFrame\\UI-StatusBar")
-    fill:SetVertexColor(unpack(tint))
+    local width, height = openingWidth * scaleX, openingHeight * scaleY
+    fill:SetPoint("TOPLEFT", card, "TOPLEFT", openingX * scaleX, -openingY * scaleY)
+    fill:SetHeight(height)
+    local mask
+    if layout.illustratedFill then
+        local reveal = track:CreateMaskTexture()
+        if reveal:SetTexture(artPath .. "AllianceProgressMask.tga", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+            and fill:SetTexture(artPath .. "BattlegroundWarsongFill.tga") then
+            mask = reveal
+            mask:SetSize(width + 2 * height, height)
+            fill:SetWidth(width)
+            fill:AddMaskTexture(mask)
+            fill:SetSnapToPixelGrid(false)
+            fill:SetTexelSnappingBias(0)
+        end
+    end
+    if not mask then
+        fill:SetTexture("Interface\\TargetingFrame\\UI-StatusBar")
+        fill:SetVertexColor(unpack(tint))
+    end
     track:SetScript("OnEnter", function(self)
         local tip = GetAppropriateTooltip and GetAppropriateTooltip() or GameTooltip
         local snapshot = card.entry.reputation
@@ -316,33 +332,35 @@ local function ProgressTrack(card, Place, scale, tint, hasArt, layout)
         local visible = percent ~= nil and percent > 0
         fill:SetShown(visible)
         if visible then
-            -- Sample only the revealed interval of the full-width texture.
-            fill:SetWidth(openingWidth * scale * percent)
-            fill:SetTexCoord(0, percent, 0, 1)
+            if mask then
+                -- Reveal the fixed artwork; at full progress the baked aperture supplies the end cap.
+                mask:SetPoint("TOPRIGHT", fill, "TOPLEFT", width * percent + (percent == 1 and height or 0), 0)
+            else
+                fill:SetWidth(width * percent)
+                fill:SetTexCoord(0, percent, 0, 1)
+            end
         end
     end
 end
 
 local function CreateCard(parent, width, height, item)
     local layout = item.art == "Warsong" and warsongArt or draftArt
-    local scale = math.min(width / layout.width, height / layout.height)
-    local artWidth, artHeight = layout.width * scale, layout.height * scale
-    local left, top = (width - artWidth) / 2, (height - artHeight) / 2
+    local scaleX, scaleY = width / layout.width, height / layout.height
     local card = CreateFrame("Frame", nil, parent)
     card:SetSize(width, height)
     local art = CreateFrame("Frame", nil, card)
-    art:SetSize(artWidth, artHeight)
-    art:SetPoint("TOPLEFT", card, "TOPLEFT", left, -top)
+    art:SetSize(width, height)
+    art:SetPoint("TOPLEFT", card, "TOPLEFT", 0, 0)
     local function Place(region, slot)
         local x, y, w, h = unpack(slot)
-        region:SetSize(w * scale, h * scale)
-        region:SetPoint("TOP", art, "TOPLEFT", x * scale, -y * scale)
+        region:SetSize(w * scaleX, h * scaleY)
+        region:SetPoint("TOP", art, "TOPLEFT", x * scaleX, -y * scaleY)
     end
 
     local image = art:CreateTexture(nil, "BACKGROUND")
     image:SetAllPoints(art)
     local extension = layout.filter and ".blp" or ".tga"
-    local path = artPath .. item.art .. extension
+    local path = artPath .. "Battleground" .. item.art .. extension
     local hasArt
     if layout.filter then
         hasArt = image:SetTexture(path, nil, nil, layout.filter) or image:SetTexture(path)
@@ -369,13 +387,13 @@ local function CreateCard(parent, width, height, item)
     addon.MaskRoundIcon(art, icon)
     local rank = SummaryLabel(art, "GameFontNormal", 0, 0)
     Place(rank, layout.standing)
-    local setTrack = ProgressTrack(art, Place, scale, item.tint, hasArt, layout)
+    local setTrack = ProgressTrack(art, Place, scaleX, scaleY, item.tint, hasArt, layout)
     local metricScale = width / draftArt.width
 
     local updates = {}
     local function Metric(label, field, known, marker)
         local slot = layout[field]
-        local cell, update = CoverageMetric(art, label, field, known, slot[3] * scale, metricScale, marker)
+        local cell, update = CoverageMetric(art, label, field, known, slot[3] * scaleX, metricScale, marker)
         Place(cell, slot)
         updates[#updates + 1] = update
     end
@@ -396,7 +414,7 @@ local function CreateCard(parent, width, height, item)
             if title:GetUnboundedStringWidth() > width then title:SetFontObject("GameFontNormal") end
             local font, size, flags = title:GetFont()
             local textWidth = math.max(1, title:GetUnboundedStringWidth())
-            local fittedSize = math.min(layout.title[4] * scale, size * width / textWidth)
+            local fittedSize = math.min(layout.title[4] * scaleY, size * width / textWidth)
             if fittedSize < size then title:SetFont(font, math.max(8, math.floor(fittedSize)), flags) end
         end
         icon:SetShown(standing ~= nil)
@@ -410,8 +428,8 @@ end
 
 function addon.CreateBattlegroundSummaryGrid(page)
     local width, height = page:GetWidth(), page:GetHeight()
-    local cardWidth = math.min(width / 2, height * draftArt.width / (2 * draftArt.height))
-    local cardHeight = cardWidth * draftArt.height / draftArt.width
+    local cardWidth = math.min(width / 2, height * warsongArt.width / (2 * warsongArt.height))
+    local cardHeight = cardWidth * warsongArt.height / warsongArt.width
     local left, top = (width - 2 * cardWidth) / 2, (height - 2 * cardHeight) / 2
     local cards = {}
     for index, item in ipairs(catalog) do

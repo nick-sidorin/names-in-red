@@ -3251,17 +3251,20 @@ import, reset, rebuild, fixed grid positions and footer layout.
 #### Battleground artwork and overlay contract
 
 As in illustrated PvP Rank, each overlay is anchored in source-image
-pixels. The 800 × 600 content pane places four 400 × 280 cards in a
-seamless 2×2 grid. There is no inner heading, background artwork or trim.
-The 20 UI units above and below preserve the complete artwork at its
-authored aspect ratio. The sidebar retains the localized page tooltip.
+pixels. The 800 × 600 content pane gives four 400 × 266⅔ 3:2 cards.
+There are no inter-card gaps, inner headings, background art or trim.
+The unused height is centered above and below the artwork because the
+window has a 4:3 content pane and the approved 3:2 artwork fills its width.
+The sidebar retains the localized page tooltip.
 
-The three draft maps still use the existing 500 × 350 art in 512 × 512
-TGAs. Each replacement underlay may declare its own native dimensions
-and slot coordinates. The artwork contains its own frame, empty metric
-seats, emblem surround and empty progress rail. Runtime layers supply
-localized text, the masked reputation badge, victory and defeat icons,
-numbers and hover targets.
+The three draft maps keep their 500 × 350 art in 512 × 512 TGAs. Their
+visible regions fill the temporary 3:2 cells on both axes to preserve
+edge-to-edge placement. The approved Warsong art uses a uniform scale
+and retains its original proportions. Each final underlay declares its
+native dimensions and slot coordinates. The artwork contains its own
+frame, empty metric seats, emblem surround and empty progress rail.
+Runtime layers supply localized text, the masked reputation badge,
+victory and defeat icons, numbers and hover targets.
 
 | Draft placement | Source pixel coordinates (top-left origin) |
 | --- | --- |
@@ -3287,43 +3290,37 @@ positions, and zero, partial, unavailable and maximum progress. Open the
 preview in Forever to evaluate actual glyph fit, texture loading and fill
 edges.
 
-##### Warsong Gulch artwork and minification
+##### Warsong Gulch Silverwing artwork and reputation bar
 
-The previous package contained all 1499 × 1049 PNG pixels inside a
-2048 × 2048 uncompressed TGA. The only scaling was at runtime, down
-to approximately 380 × 266 UI units. That image had no authored
-mip levels and used default texture filtering. The owner observed
-pixelation in Forever. The exact client sampler responsible for that
-observation remains unverified.
-
-The new image retains the wooden frame, title niche, medallion and
-forested layout, with the palisades and flags tightened toward the
-outer edges. The updated 1500 × 1049 image is copied unchanged to
-level zero of a 2048 × 2048 uncompressed BGRA BLP2. The remaining
-eleven levels are generated from the same level-zero image with
-Lanczos filtering. Edge extension outside the visible UV rectangle
-keeps padding from bleeding into the frame during minification.
-The renderer requests `TRILINEAR`, as used by
+The approved 1536 × 1024 PNG is copied pixel-for-pixel into the base
+level of the 2048 × 2048 uncompressed BGRA BLP2. The remaining eleven
+levels are generated from the same base with Lanczos filtering.
+Edge extension outside the visible UV rectangle keeps padding from
+bleeding into the frame during minification. The renderer requests
+`TRILINEAR`, as used by
 `Blizzard_MapCanvas/Blizzard_MapCanvasDetailLayer.lua`, and disables
-texel snapping for this underlay. The 400 × 280 card uses one uniform
-scale. The current visible source rectangle is almost the same aspect
-ratio as the card.
+texel snapping for the underlay.
 
 | Warsong placement | Source pixel coordinates (top-left origin) |
 | --- | --- |
-| Map title | x = 750 center, y = 65 top, 680 × 55 |
-| Wins and losses | x = 473 / 1027 centers, y = 309 top, 320 × 300 each |
-| Reputation badge | x = 750 center, y = 229 top, 190 × 190 |
-| Standing | x = 750 center, y = 506 top, 680 × 92 |
-| Fill opening | x = 378 left, y = 661 top, 743 × 38 |
-| Honor, battles played and HK | x = 278 / 750 / 1222 centers, y = 788 top, 394 × 180 each |
+| Map title | x = 768 center, y = 61 top, 730 × 77 |
+| Wins and losses | x = 500 / 1036 centers, y = 324 top, 320 × 300 each |
+| Reputation badge | x = 768 center, y = 252 top, 200 × 200 |
+| Standing | x = 768 center, y = 511 top, 680 × 74 |
+| Fill opening | x = 354 left, y = 648 top, 828 × 40 |
+| Honor, battles played and HK | x = 279 / 768 / 1257 centers, y = 768 top, 394 × 170 each |
 
-The title font scales down for the carved one-line niche. The existing
-green-tinted status texture reveals the appropriate fraction of the
-743-pixel opening. The edges of that rectangle stay inside the wooden
-rail at full progress. The surrounding frame, rail and metric background
-come from the artwork. Pixel comparison verifies the exported BLP base
-level and the package manifest checks all mip offsets and sizes. The
-UI tests cover the packed rectangle, filter request, grid and overlays.
-The result needs a live Forever check at the user's UI scale before the
-other three cards adopt this artwork arrangement.
+The title font scales down for the carved one-line niche. The reputation
+fill reuses the PvP Rank energy source before its faction-specific track
+cutout. The green channel takes the original blue intensity and the
+other channels take the same muted factors as the Horde recolor,
+preserving the energy detail and source transparency. The new
+`BattlegroundWarsongFill.tga` adds an alpha clip based on the exact
+Silverwing slot. A moving `AllianceProgressMask.tga` reveal keeps
+the texture at full width and rounds the moving edge. The fill is hidden
+at zero or when progress is unavailable. At maximum the mask clears
+the visible aperture so the artwork's fixed round end is visible.
+
+The mock tests and a 400-pixel composite cover 0%, 25%, 50%, 75% and 100%.
+The package manifest verifies the added fill and BLP mip chain. Actual
+Forever texture and text rendering remain live-client checks.
