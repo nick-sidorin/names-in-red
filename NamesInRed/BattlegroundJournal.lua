@@ -1,7 +1,7 @@
 local _, addon = ...
 local L = addon.L
 local page, showingDemo, resultsWindow, shownMatch, shownRival, journalWindow
-local dirty, filterMap = true, nil
+local dirty = true
 local namesWidth, headerHeight, rowHeight = 202, 48, 24
 local missing = "-"
 local metricHeight, cardHeaderBottom, objectivesPerRow, resultWidth = 25, 34, 6, 148
@@ -377,13 +377,6 @@ function addon.RefreshBattlegroundArchive()
     if page and page:IsVisible() then page:Refresh() end
 end
 
-function addon.SetBattlegroundHistoryFilter(map)
-    if map then showingDemo = false end
-    if filterMap == map then return end
-    filterMap = map
-    addon.RefreshBattlegroundArchive()
-end
-
 function addon.SetBattlegroundDemo(enabled)
     showingDemo = enabled
     if enabled and addon.OpenBattlegroundJournal then addon.OpenBattlegroundJournal() end
@@ -658,29 +651,19 @@ function addon.CreateBattlegroundJournal(parent, list, owner)
     local empty = parent:CreateFontString(nil, "OVERLAY", "GameFontDisable")
     empty:SetPoint("CENTER")
     empty:SetText(L.noBattlegroundMatches)
-    local clear = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-    clear:SetPoint("TOPRIGHT", -42, -10)
-    clear:SetSize(150, 24)
-    clear:SetText(L.battlegroundAllMaps)
-    clear:SetScript("OnClick", function() addon.SetBattlegroundHistoryFilter(nil) end)
-    local wasDemo, previousArchive, previousFilter, demoMatches
+    local wasDemo, previousArchive, demoMatches
     function parent:Refresh()
         local archive = addon.db.battlegroundArchive
         if not dirty and showingDemo == wasDemo and archive == previousArchive then return end
-        if wasDemo ~= showingDemo or previousFilter ~= filterMap then list:SetVerticalScroll(0) end
+        if wasDemo ~= showingDemo then list:SetVerticalScroll(0) end
         dirty, previousArchive = false, archive
         if showingDemo and not demoMatches then demoMatches = DemoMatches() end
-        local rows = showingDemo and demoMatches or addon.SortedBattlegroundMatches(archive, filterMap)
+        local rows = showingDemo and demoMatches or addon.SortedBattlegroundMatches(archive)
         local text = showingDemo and L.battlegroundDemo or L.battlegroundHistory
-        if filterMap and not showingDemo then
-            local map = addon.BattlegroundSummary(addon.db).maps[filterMap]
-            text = L.battlegroundHistoryFilter:format(addon.BattlegroundSummaryName(map))
-        end
         title:SetText(text)
-        title:SetWidth(parent:GetWidth() - 230)
+        title:SetWidth(parent:GetWidth() - 62)
         title:SetJustifyH("LEFT")
         title:SetWordWrap(false)
-        clear:SetShown(filterMap ~= nil and not showingDemo)
         empty:SetShown(#rows == 0)
         list:SetEntries(rows)
         if shownMatch and not shownRival then
@@ -688,6 +671,6 @@ function addon.CreateBattlegroundJournal(parent, list, owner)
             for _, match in ipairs(rows) do if match == shownMatch then found = match; break end end
             if found then resultsWindow:ShowMatch(found, true) else resultsWindow:Hide() end
         end
-        wasDemo, previousFilter = showingDemo, filterMap
+        wasDemo = showingDemo
     end
 end

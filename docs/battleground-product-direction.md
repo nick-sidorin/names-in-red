@@ -1,6 +1,6 @@
 # Names in Red — World PvP and Battlegrounds product direction
 
-**Decision checkpoint: 7 December 2026.** World skirmishes and battleground battles have distinct histories. The completed-battle archive is merged in #73. Separate rival profiles, battle history and historical personal-score projection are implemented in open #74, with final live acceptance pending. The next direction is independent battleground personal event capture, not full skirmish reconstruction. Read the [Character POV specification](skirmish-product-spec.md) for existing world PvP rules.
+**Decision checkpoint: 9 December 2026.** World skirmishes and battleground battles have distinct histories. The completed-battle archive is merged in #73. Separate rival profiles, battle history and historical personal-score projection are merged in #74; remaining live validation is distinct from merge status. The next direction is independent battleground personal event capture, not full skirmish reconstruction. Read the [Character POV specification](skirmish-product-spec.md) for existing world PvP rules.
 
 ## 1. Product intent
 
@@ -66,32 +66,31 @@ titles and matching hover labels: World skirmish history (ruRU: «История
 history («История сражений на полях боя»). The overview precedes Battle history.
 These are main journal views, not renames of the rival profile tabs.
 
-The owner wants a permanent two-column gallery of four equal-size illustrated
-map cards, all visible together without a scrollbar in the standard book window. Include every supported battleground, even with no saved
-battles. Use the actual Forever catalogue, not a legacy Retail/Cataclysm
-Battlemaster list. The four-map gallery is a 2 × 2 grid in fixed level-unlock
-order (PM proposed): Warsong Gulch (10v10, level 10), Arathi Basin (15v15,
-level 20), Darkspear Islands (15v15, level 30), Alterac Valley (40v40,
-level 51). Keep equal-size cards, including Alterac Valley. Fit the complete 2 × 2
-composition edge-to-edge in the available book content area, without a gallery
-heading, shared decorative backdrop, inner trim, margins or gutters. Preserve
-the outer book chrome and navigation. Use four adjacent equal tiles without
-stretching or cropping the artwork; resolve aspect-ratio conflicts explicitly
-before locking geometry. Keep the localized Battlegrounds tab tooltip. Do not include Eye of the Storm, Strand of
-the Ancients, Isle of Conquest, Twin Peaks or Battle for Gilneas. Never reorder
-by play count, reputation, activity, locale or other changing statistics.
+The owner rejected the illustrated 2 × 2 gallery after the live preview:
+four dense miniature cards made the text and artwork too small and visually
+noisy. Show one selected battleground at full content-pane size, like PvP Rank.
+Place four compact localized native-style tabs on the upper cloth/header
+strip, to the left of the issue-report controls, reusing the rival profile
+tab style. Display the full map name in the tooltip and artwork title.
+Keep the fixed order Warsong Gulch, Arathi Basin, Darkspear Islands,
+Alterac Valley, including maps with no recorded battles or unavailable queue
+eligibility. Preserve the existing outer book chrome and navigation.
+Do not add an interior page heading, shared backdrop, trim, scrollbars, or
+a separate overview grid in this iteration. Render one complete 4:3 underlay
+in the 800 × 600 content pane without cropping or stretching. Do not include
+Eye of the Storm, Strand of the Ancients, Isle of Conquest, Twin Peaks or
+Battle for Gilneas. Never reorder by play count, reputation or activity.
 Validate catalogue IDs against the actual Forever client; Darkspear Islands
 instance map 2997, BattlemasterList 1157, factions Horde 2798 and Alliance 2799
 are published client-data leads. Blizzard's [Darkspear Islands announcement](https://worldofwarcraft.blizzard.com/en-us/news/24307308/battle-for-the-darkspear-islands-in-world-of-warcraft-forever)
-confirms its 15v15 format and both reputation factions. Do not omit cards
-because level or queue eligibility hides an entry from the current queue UI.
+confirms its 15v15 format and both reputation factions. Do not omit tabs because level or queue eligibility hides an entry from the current queue UI.
 
 The central focus is current reputation with the map's corresponding faction
 for the character's side. Use a prominent standing emblem with a themed
 progress bar below it, following the illustrated PvP Rank asset approach.
 Create four separate equal-dimension painted UI underlays, not a single
 combined sheet and not an assembly of generic runtime decorative panels.
-All four share identical content anchor geometry and safe text areas, but
+All four share the same content hierarchy and safe text areas, with geometry fitted to the actual artwork; they
 have distinct map-specific artwork and decorative progress-bar containers.
 Bake the frame and empty bar channel into each underlay; draw the actual
 progress fill, current standing emblem, localized text and all numeric
@@ -104,7 +103,7 @@ for three metrics. Fit runtime anchors to the approved painted apertures;
 validate actual localized glyphs and fill endpoints in the client before
 freezing common geometry for the remaining three underlays. Preserve the
 original art rather than regenerating it during engineering integration.
-The owner selected the 1536 × 1024 text-free Warsong illustration with the
+The owner selected the 1536 × 1152 text-free, muted 4:3 Warsong illustration with the
 Silverwing Sentinels banner on the left and Horde banner on the right, no
 standing flourishes or added metric cups. Reuse the existing illustrated
 PvP Rank progress-fill artwork recolored green, preserving its depth and
@@ -137,20 +136,21 @@ via the existing settings action; reset/import/schema changes must reconcile
 the cache. No full-history scan on ordinary view refresh. A repeated scoreboard
 is not another battle. The archive is the source of truth for the five counters.
 
-PR #80's second preview (409e685) implements fixed cards, reputation, and
-five cached archive counters, but incorrectly uses eight legacy maps and
-omits Darkspear Islands. The owner observed this in Forever and rejected
-clicking a map card to switch into filtered history. Cards are informational:
-remove click-through, button/hover affordance and automatic filtering. A
-future explicit history action may be discussed separately; do not introduce
-one in this iteration. Correct the catalogue, headings and footer and
-prepare the shared no-scroll art-layer layout before final artwork polish. Live reputation API and themed art still need
-validation. No runtime acceptance or release yet.
+The card itself is informational, not a clickable history filter. The
+separate battle history remains independently accessible. PR #80's tabbed
+prototype reuses the approved subdued Warsong artwork, green masked fill
+and the tested uncompressed bottom-origin TGA convention. The other three
+underlays remain drafts. Verify native tab fit, localization, full-size
+readability, reputation rendering and fill endpoints in Forever before
+locking the template and commissioning the remaining art. No live acceptance
+or release of the progression page yet.
 
 ## 4. Rival profiles and personal BG score
 
-Rival cards and the Information summary use two blocks, **Skirmish
-statistics** and **Battleground statistics**. The Information card presents both as equal
+The rival Information summary uses two blocks, **Skirmish statistics** and
+**Battleground statistics**. Compact cards in the Skirmishes tab retain only
+the world statistics footer, with no BG row or reserved space. The Battles
+tab provides the separate battle history and personal score. Information presents both as equal
 sections using the same two-column reagent slots, icon size, row height and
 rhythm. Its three headings, including **Last skirmish**, use localized colons.
 The battleground grid contains Finishing Blows, Deaths, and Battles. Use the

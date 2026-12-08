@@ -3143,6 +3143,36 @@ the predecessor while its successor is active and through the existing
 post-close meter read grace. Missing focus, a settled ending, an incompatible
 scope or an unqualified new window cannot establish a continuation.
 
+A separate build 71309 capture demonstrated a 1.241-second gap with the
+opponent's combat flag still false on the second entry. The first window
+opened on a confirmed local harmful aura, 91 ms before the native combat
+start, and its meter read was superseded. Both participants were alive.
+The same hostile player still targeted the local character at exit, and
+both characters targeted each other at entry. Reservation now accepts that
+combination within the existing gap limit. It still needs independently
+confirmed local PvP in the new window. An unconfirmed window expires
+through the existing settlement flow.
+
+Historical joining matches the two consecutive owned combat sequences and
+the map from the native start rows. The confirmed pre-combat aura may
+lead its same-second native start by up to 250 ms. A superseded meter read
+is acceptable with matching diagnostic provenance and independent evidence
+of hostility. A readable lethal Death Recap can provide the new direct
+evidence in a window that lacks a completed directed meter sample. The
+group path requires readable mutual targeting at re-entry and rejects
+contradictory sides or a life boundary for the local character. The join
+retains both timelines and the union of participants, remaps recap proofs
+and offsets, and preserves rewards.
+
+The full capture replay produced one Defeat, two segments, one confirmed
+local death and an independently observed ally death with no finisher.
+Two enemies remained in the merged record, including the verified source
+of periodic damage. All other 85 skirmish records, journal rewards and
+recorded Honor matched the old code across two opens. Anonymized
+regressions exercise a delayed recap, loss of mutual target, no new
+hostility, a new life, independent engagement, changes in roster, and
+conflicting evidence. The earlier Tanaris replay remains a separate test.
+
 A creature's lethal 104 damage against 94 HP with 10 overkill was readable in
 the native recap. The immediately preceding hostile periodic hit took 93
 damage from 187 HP to that same 94 HP. The confirmed hostile damage exceeded
@@ -3164,36 +3194,200 @@ original reward totals and the retained diagnostics survive repeated open.
 The fixture retains only anonymized evidence. Live event ordering, separate
 PvE death, repeat reads, a new life after resurrection and timeline display
 are exercised by Lua mocks.
+### Late world intervention and outside-group finishing blows
+
+Forever's generated `UnitDocumentation.lua` lists
+`UnitTokenFromGUID(guid)` as optional and identity-restricted. Native
+`TooltipUtil.GetDisplayedUnit` uses that lookup for GUID-backed tooltips.
+For a living enemy already in the confirmed world fight, the addon reads
+one target hop from the visible observer token (including
+`targettarget` and nameplate targets). It uses the native GUID lookup
+only when the direct token is unusable. It checks both the observer and
+the observed GUID before and after the identity fields. Reads are driven
+by existing unit and aura events, rate-limited per target and capped at
+16 distinct investigated targets per window. They cannot follow a second
+hop, start new fights or bypass secret values.
+
+A later ally can qualify through reciprocal readable focus while both
+characters are alive, PvP-flagged where applicable, and in combat. The
+samples must be within two seconds, with no known disengagement,
+retarget or death between them. The enemy must have an independently
+proven direct local link. Prior early-join evidence and bounded corpse
+recovery remain in use. The owned historical diagnostic window may
+include a confirmed harmful aura up to 500 ms before the native start
+when its saved map, start and exact end provenance agree. This recovery
+changes the roster and preserves direct attribution. A bystander,
+an unverified GUID or a first observation after the enemy's death
+cannot establish the later link. Directed harmful auras and scoped
+Damage Meter links still qualify on their existing independent paths.
+
+Forever declares `PARTY_KILL` synchronous, with attacker and target
+GUIDs that may both become secret. The declaration does not promise
+delivery for a player outside the group. When an event is delivered
+with readable endpoints, an outside-group attacker can qualify through
+a stable, readable friendly unit identity or a recent verified identity
+from that same window. The victim must already be an opponent in the
+open or just-closed confirmed world fight. Duplicate notifications use
+the existing same-life deduplication. No historical finishing blow is
+inferred from target selection, an untimed Damage Meter total, a nearby
+player or an ally's participation. Death Recap describes the local
+character's death and does not identify a different player's victim.
+
+Full private build 71309 replay confirmed the Feralas 1×1 Victory
+(`world:93`) before and after the change, including one observed enemy
+death with unknown finisher, 1,332 outgoing damage, 1,761 incoming
+damage, 1 HK and 5 Honor. The early target's GUID never had a verifiable
+identity. A different friendly player first appeared 1.674 seconds
+after the first enemy corpse observation and supplied no directed
+action. The window had no qualifying `PARTY_KILL` and no Deaths meter
+rows. A different retained skirmish (`world:84`) did have reciprocal
+alive combat samples 0.567 seconds apart before the death, and gains
+one ally while keeping its original finishing blow and rewards.
+The other 86 records, including Feralas, retain their content and
+the results repeat after a copied SavedVariables reload. The input
+archive stays private. Live delivery of outside-group events and
+identity-token readability remain open client checks.
 
 ### Saved battleground map summaries
 
-The book adds a map summary before Battle history. Both use the existing
-icon-only `LargeSideTabButtonTemplate` in
-`Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml`. The open page
-displays the visible title. The history icon uses the longer hover label.
-The two-column grid uses the book scroll frame and card list's pooled rows.
-The existing history card and result window are reused after filtering by
-instance map ID. The filter can be cleared in the history header.
+The book places the map summary before Battleground battle history. These
+pages and Open-world skirmish history use icon-only
+`LargeSideTabButtonTemplate` buttons from
+`Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml`. Both history pages
+use matching localized headings and side-button tooltips. The map summary
+has a side-button tooltip and four short map tabs above the artwork.
+The tabs use the same `PanelTopTabButtonTemplate` and selected highlight
+as the rival profile. The template is defined in
+`Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml` and sized by
+`PanelTemplates_TabResize`. Tabs sit on the shared header strip, to the
+left of the measured issue-report controls. Hover shows the full map name.
+The first visit selects Warsong Gulch. The selection persists for the UI
+session. Only the selected card is shown. The history page opens separately
+and lists the complete archive.
 
-The card backgrounds use the native `Interface\PVPFrame\PvpBg-*` art
-named in the pinned `Blizzard_UIPanels_Game/Cata/PVPFrame.lua` table. There is
-art mapping for Warsong Gulch, Arathi Basin, Alterac Valley, Eye of the Storm,
-Strand of the Ancients, Isle of Conquest, Twin Peaks and Battle for Gilneas.
-A common journal illustration covers unmapped or unavailable textures.
-Actual art availability and localized labels should be checked in Forever.
+The fixed Forever order follows the four supported level unlocks. The
+Blizzard CDN `BattlemasterList.db2` and `BattlemasterListXMap.db2` data
+(file IDs 1360265 and 5916746, static build 70399) verified the list IDs,
+level requirements, team sizes and instance maps below. The native queue
+UI filters by eligibility, so it only supplies localized names for
+matching entries and does not determine card visibility. Rows outside
+the summary catalog are retained in the archive.
 
-The per-character `battlegroundSummary` stores a version, aggregates in
-`maps[instanceMapID]` and the last projected contribution per archive key in
-`matches`. Completed archive updates replace the prior contribution in
-place, including delayed or repeated scoreboard reads of the same battle.
-Results use the saved team outcome. HK and Honor sum only readable values
-from one confirmed local scoreboard row. Known counts distinguish a
-partial subtotal and an unavailable value from an observed zero. The
-figures have no lifetime API dependency.
+| Map | Unlock | Team size | Instance map | Battlemaster list | Alliance faction | Horde faction |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Warsong Gulch | 10 | 10 | 489 | 2 | 890 | 889 |
+| Arathi Basin | 20 | 15 | 529 | 3 | 509 | 510 |
+| Darkspear Islands | 30 | 15 | 2997 | 1157 | 2799 | 2798 |
+| Alterac Valley | 51 | 40 | 30 | 1 | 730 | 729 |
 
-One-time archive import and the existing Recalculate action rebuild from
-the archive. A first read of a missing or outdated cache also rebuilds.
-A normal page refresh sorts only the cached map aggregates. A full reset
-clears the derived cache with the archive. Tests cover new capture, retries,
-partial reads, a corrected value, import, reset, rebuild, localized
-navigation, equal card dimensions and clearing the history filter.
+The same CDN's `Faction.db2` (1361972) confirms Darkspear Raiders (2798)
+and Theramore Expeditionary Force (2799), also named in
+[Blizzard's announcement](https://worldofwarcraft.blizzard.com/en-us/news/24307308/battle-for-the-darkspear-islands-in-world-of-warcraft-forever).
+`C_Reputation.GetFactionDataByID` reads the corresponding faction for the
+local side. The bar uses signed standings and reaction thresholds as in
+`Blizzard_UIPanels_Game/Camelot/ReputationFrame.lua`. Exalted shows full
+progress and incomplete readings keep the unavailable state.
+
+The per-character version 2 cache records archive totals by instance map
+and the last projected contribution by archive key. Delayed or repeated
+scoreboard reads replace their previous contribution. Draws and unresolved
+results count toward battles. Only explicit wins and defeats increment
+those totals. HK and Honor sum readable values from the unique confirmed
+local scoreboard row. Known counts distinguish a partial subtotal,
+unavailable values and observed zero. The separate `reputation` table
+contains native snapshots, refreshed on `PLAYER_ENTERING_WORLD`,
+`UPDATE_FACTION`, rebuild and archive updates.
+
+One-time archive import and Recalculate rebuild from the archive. A first
+read of a missing or outdated cache also rebuilds. Normal page refreshes
+read the cache in catalog order. Full reset clears the cache with the
+archive. Tests cover both factions and Darkspear IDs, unavailable
+reputation, signed thresholds, draw and unresolved outcomes, retries,
+import, reset, rebuild, tab order and selection, full-name tooltips, card visibility and footer layout.
+
+#### Battleground artwork and overlay contract
+
+As in illustrated PvP Rank, each overlay is anchored in source-image
+pixels. The 812 × 670 book has a 65-unit header, 5-unit bottom inset
+and 5 / 7-unit left / right insets. The 800 × 600 content pane is the
+full-size card viewport. The card shares this pane's bounds. Its internal
+400 × 300 art and overlays use a uniform frame scale of 2. Physical pixel
+size depends on UI scale.
+The sidebar retains the localized page tooltip.
+
+The three draft maps keep their 500 × 350 art in 512 × 512 TGAs.
+The approved Warsong artwork is 1536 × 1152, so the complete 4:3 image
+fills the 800 × 600 content pane at a uniform scale. The full authored rectangle
+sits at the top-left of a 2048 × 2048 texture, with UV extent
+0.75 × 0.5625. Padding is outside the visible UVs.
+
+| Draft placement | Source pixel coordinates (top-left origin) |
+| --- | --- |
+| Map title | x = 250 center, y = 17 top, 404 × 38 |
+| Wins and losses | x = 94 / 406 centers, y = 75 top, 110 × 100 each |
+| Reputation badge | x = 250 center, y = 79 top, 74 × 74 |
+| Standing | x = 250 center, y = 169 top, 280 × 34 |
+| Fill opening | x = 110 left, y = 220 top, 280 × 16 |
+| Honor, battles played and HK | x = 92 / 250 / 408 centers, y = 264 top, 134 × 60 each |
+
+The upper-left anchor of each fill stays fixed. For the draft cards, at fraction `p` it spans
+`280 × p` source pixels and samples U coordinates `0..p`. This reveals a
+fixed horizontal texture interval at each fraction. The baked rail stays
+visible at zero and the fill disappears if progress is unavailable.
+The preview uses a shared native status-bar texture tinted per map.
+A custom fill texture can be supplied separately if the final art needs
+one. Its visible content must fit the 280 × 16 opening and its alpha can
+define the desired highlights and edges.
+
+The three other packaged underlays are geometric drafts. Tests check four
+separate textures and their UVs, no gallery scroll frame, card bounds, overlay
+positions, and zero, partial, unavailable and maximum progress. Open the
+preview in Forever to evaluate actual glyph fit, texture loading and fill
+edges.
+
+##### Warsong Gulch Silverwing artwork and reputation bar
+
+Forever showed visual noise on preview `aa9735a`. The shipped
+`BattlegroundWarsong.blp` matched the source commit's bytes. Independent
+BGRA decoding reproduced the approved 1536 × 1024 PNG exactly at level
+zero. Its full 2048 × 2048 uncompressed direct-BGRA (encoding 3) canvas,
+8-bit alpha depth, alpha tag 0, and all 12 mip offsets, byte counts and
+pixel payloads were verified. The working gallery drafts use
+uncompressed 32-bit TGA. The PvP Rank texture establishes the same
+2048 × 2048 canvas size in that working TGA path. The damaged rendering
+was on the manually packed BLP2 path with explicit trilinear filtering.
+The precise interpretation of that encoding or filter by Forever
+cannot be established from offline decoding.
+
+The approved muted 4:3 PNG uses the tested uncompressed 32-bit BGRA
+TGA export with bottom-origin scanlines, descriptor 0x08, and the same
+2048 × 2048 canvas size as PvP Rank. The full visible 1536 × 1152
+rectangle decodes pixel-for-pixel against the supplied PNG.
+
+| Warsong placement | Source pixel coordinates (top-left origin) |
+| --- | --- |
+| Map title | x = 768 center, y = 70 top, 760 × 81 |
+| Wins and losses | x = 477 / 1059 centers, y = 335 top, 330 × 300 each |
+| Reputation badge | x = 768 center, y = 301 top, 210 × 210 |
+| Standing | x = 768 center, y = 584 top, 670 × 76 |
+| Fill opening | x = 354 left, y = 723 top, 828 × 48 |
+| Honor, battles played and HK | x = 283 / 768 / 1253 centers, y = 887 top, 394 × 185 each |
+
+The title font scales down for the carved one-line niche. The reputation
+fill reuses the PvP Rank energy source before its faction-specific track
+cutout. The green channel takes the original blue intensity and the
+other channels take the same muted factors as the Horde recolor,
+preserving the energy detail and source transparency. The new
+`BattlegroundWarsongFill.tga` adds an alpha clip based on the exact
+muted 4:3 artwork channel. A moving `AllianceProgressMask.tga` reveal keeps
+the texture at full width and rounds the moving edge. The fill is hidden
+at zero or when progress is unavailable. At maximum the mask clears
+the visible aperture so the artwork's fixed round end is visible.
+
+The artwork composites use the native Roman and Cyrillic Friz
+fonts and the native reputation badge. They verify the Russian and
+longer French title placements, footer alignment and separation from
+the art. Mocks and the composite check the fixed fill at 0%, 25%, 50%,
+75% and 100%. The package manifest verifies the two TGA assets. The
+composite is an offline reference, and native client rendering remains
+a live check.

@@ -1,7 +1,70 @@
 local _, addon = ...
-local L = addon.L
-local version = 1
+local L, Read = addon.L, addon.SafeRead
+local version = 2
 local rewardFields = { honorKills = "honorableKills", honorPoints = "honorGained" }
+
+-- Forever unlock order is independent of the character's queue eligibility.
+local catalog = {
+    { map = 489, list = 2, art = "Warsong", label = "battlegroundWarsong", tab = "battlegroundWarsongTab", Alliance = 890, Horde = 889,
+        tint = { 0.37, 0.74, 0.42 } },
+    { map = 529, list = 3, art = "Arathi", label = "battlegroundArathi", tab = "battlegroundArathiTab", Alliance = 509, Horde = 510,
+        tint = { 0.84, 0.55, 0.26 } },
+    { map = 2997, list = 1157, art = "Darkspear", label = "battlegroundDarkspear", tab = "battlegroundDarkspearTab", Alliance = 2799, Horde = 2798,
+        tint = { 0.61, 0.68, 0.53 } },
+    { map = 30, list = 1, art = "Alterac", label = "battlegroundAlterac", tab = "battlegroundAlteracTab", Alliance = 730, Horde = 729,
+        tint = { 0.60, 0.79, 0.92 } },
+}
+local maps, nativeNames = {}, {}
+for _, item in ipairs(catalog) do maps[item.map] = item end
+
+local function Accessible(value)
+    return type(value) == "table" and (not canaccesstable or canaccesstable(value))
+end
+
+local function ReadMapNames()
+    local count = Read(GetNumBattlegroundTypes)
+    if type(count) ~= "number" or count < 0 or count > 1000 then return end
+    for index = 1, count do
+        local info = Read(C_PvP and C_PvP.GetBattlegroundInfo, index)
+        if Accessible(info) then
+            local map = maps[addon.Readable(info.mapID)]
+            if map and addon.Readable(info.battlegroundID) == map.list and addon.Readable(info.isRandom) ~= true then
+                local name = addon.Readable(info.name)
+                if type(name) == "string" and name ~= "" then nativeNames[map.map] = name end
+            end
+        end
+    end
+end
+
+local function Number(value)
+    value = addon.Readable(value)
+    if type(value) == "number" and value > -math.huge and value < math.huge then return value end
+end
+
+local function ReadReputation(item, side)
+    local id = item[side]
+    if not id then return end
+    local snapshot = { factionID = id }
+    local info = Read(C_Reputation and C_Reputation.GetFactionDataByID, id)
+    if not Accessible(info) or addon.Readable(info.factionID) ~= id then return snapshot end
+    local name, standing = addon.Readable(info.name), Number(info.reaction)
+    if type(name) == "string" then snapshot.name = name end
+    if not standing or standing < 1 or standing > 8 or standing ~= math.floor(standing) then return snapshot end
+    snapshot.standing = standing
+    snapshot.current = Number(info.currentStanding)
+    snapshot.minimum = Number(info.currentReactionThreshold)
+    snapshot.maximum = Number(info.nextReactionThreshold)
+    return snapshot
+end
+
+local function SampleReputation(cache)
+    local side = addon.PlayerFaction()
+    local reputation = {}
+    if side == "Alliance" or side == "Horde" then
+        for _, item in ipairs(catalog) do reputation[item.map] = ReadReputation(item, side) end
+    end
+    cache.reputation = reputation
+end
 
 local function Count(value)
     if type(value) == "number" and value >= 0 and value < math.huge then return value end
@@ -86,6 +149,7 @@ end
 function addon.RebuildBattlegroundSummary(db)
     local cache = { version = version, maps = {}, matches = {} }
     for key, match in pairs(db.battlegroundArchive or {}) do Update(cache, key, match) end
+    SampleReputation(cache)
     db.battlegroundSummary = cache
     return cache
 end
@@ -98,110 +162,268 @@ end
 
 function addon.UpdateBattlegroundSummary(db, key, match)
     local cache = db.battlegroundSummary
-    if cache and cache.version == version then Update(cache, key, match)
-    else addon.RebuildBattlegroundSummary(db) end
+    if cache and cache.version == version then
+        Update(cache, key, match)
+        SampleReputation(cache)
+    else
+        addon.RebuildBattlegroundSummary(db)
+    end
 end
 
--- Map IDs are instance-map IDs. The textures are the native PvPFrame backgrounds.
-local mapArt = {
-    [30] = "AlteracValley", [489] = "WarsongGulch", [529] = "ArathiBasin",
-    [566] = "EyeOfTheStorm", [607] = "StrandOfTheAncients", [628] = "IsleOfConquest",
-    [726] = "TwinPeaks", [761] = "Gilneas",
-}
-
 function addon.BattlegroundSummaryName(row)
+    local item = row and maps[row.map]
+    if item then return nativeNames[item.map] or L[item.label] end
     return row and row.name or L.battlegroundJournal
 end
 
-function addon.SortedBattlegroundSummaries(db)
-    local rows = {}
-    for _, row in pairs(addon.BattlegroundSummary(db).maps) do rows[#rows + 1] = row end
-    table.sort(rows, function(a, b)
-        if a.battles ~= b.battles then return a.battles > b.battles end
-        local left, right = addon.BattlegroundSummaryName(a), addon.BattlegroundSummaryName(b)
-        local comparison = strcmputf8i and strcmputf8i(left, right)
-        if comparison and comparison ~= 0 then return comparison < 0 end
-        if not comparison and left:lower() ~= right:lower() then return left:lower() < right:lower() end
-        return a.map < b.map
-    end)
+function addon.BattlegroundSummaryRows(db)
+    local rows, cache = {}, addon.BattlegroundSummary(db)
+    for index, item in ipairs(catalog) do
+        rows[index] = { map = item.map, tab = L[item.tab], totals = cache.maps[item.map],
+            reputation = cache.reputation[item.map] }
+    end
     return rows
 end
 
-addon.battlegroundSummaryCardHeight = 186
+local frame = CreateFrame("Frame")
+frame:RegisterEvent("PLAYER_ENTERING_WORLD")
+frame:RegisterEvent("UPDATE_FACTION")
+frame:SetScript("OnEvent", function(_, event)
+    if event == "PLAYER_ENTERING_WORLD" then ReadMapNames() end
+    if not addon.db then return end
+    SampleReputation(addon.BattlegroundSummary(addon.db))
+    if addon.RefreshBattlegroundSummary then addon.RefreshBattlegroundSummary() end
+end)
 
-function addon.CreateBattlegroundSummaryCard(parent, width, openHistory)
-    local card = addon.CreateJournalCard(parent, width, addon.battlegroundSummaryCardHeight)
-    local image = card:CreateTexture(nil, "BACKGROUND")
-    image:SetPoint("TOPLEFT", 3, -3)
-    image:SetPoint("TOPRIGHT", -3, -3)
-    image:SetHeight(99)
-    image:SetVertexColor(0.82, 0.79, 0.73)
-    local shade = card:CreateTexture(nil, "ARTWORK")
-    shade:SetPoint("BOTTOMLEFT", image, "BOTTOMLEFT")
-    shade:SetPoint("BOTTOMRIGHT", image, "BOTTOMRIGHT")
-    shade:SetHeight(37)
-    shade:SetColorTexture(0.04, 0.035, 0.027, 0.88)
-    local title = card:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    title:SetPoint("CENTER", shade)
-    title:SetWidth(width - 26)
-    title:SetJustifyH("CENTER")
-    title:SetWordWrap(true)
-    title:SetMaxLines(2)
-    addon.CreateJournalDivider(card, -103)
-    card:EnableMouse(true)
-    card:SetScript("OnMouseUp", function(self, button)
-        if button == "LeftButton" and self.entry then openHistory(self.entry.map) end
-    end)
+local function StandingText(standing)
+    if not standing then return L.overviewUnavailable end
+    local key = "FACTION_STANDING_LABEL" .. standing
+    return Read(GetText, key, Read(UnitSex, "player")) or _G[key] or tostring(standing)
+end
 
-    local values = {}
-    local defs = {
-        { "battles", L.rivalBattlesTab }, { "wins", L.wins, "outcomes" }, { "losses", L.losses, "outcomes" },
-        { "honorKills", L.honorableKills, "honorKillsKnown" }, { "honorPoints", L.honor, "honorPointsKnown" },
-    }
-    for index, def in ipairs(defs) do
-        local upper = index <= 3
-        local columns = upper and 3 or 2
-        local cell = CreateFrame("Frame", nil, card)
-        cell:SetSize((width - 18) / columns, 38)
-        cell:SetPoint("TOPLEFT", 9 + (upper and index - 1 or index - 4) * cell:GetWidth(), upper and -106 or -144)
-        cell:SetMouseMotionEnabled(true)
-        local label = cell:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        label:SetPoint("TOP")
-        label:SetWidth(cell:GetWidth() - 6)
-        label:SetJustifyH("CENTER")
-        label:SetWordWrap(true)
-        label:SetMaxLines(2)
-        label:SetText(def[2])
-        local value = cell:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        value:SetPoint("BOTTOM", 0, 0)
-        values[index] = value
-        cell:SetScript("OnEnter", function(self)
-            local tip = GetAppropriateTooltip and GetAppropriateTooltip() or GameTooltip
-            local row = card.entry
-            tip:SetOwner(self, "ANCHOR_TOP")
-            tip:SetText(def[2])
-            tip:AddLine(L.battlegroundSummaryCoverage:format(def[3] and row[def[3]] or row.battles, row.battles),
-                1, 1, 1, true)
-            tip:Show()
-        end)
-        cell:SetScript("OnLeave", addon.HideOwnedTooltip)
-        cell:SetScript("OnHide", addon.HideOwnedTooltip)
+local function Progress(snapshot)
+    if not snapshot or not snapshot.standing then return end
+    if snapshot.standing == 8 then return 1 end
+    local current, low, high = snapshot.current, snapshot.minimum, snapshot.maximum
+    if current and low and high and high > low then
+        local span = high - low
+        local amount = math.max(0, math.min(span, current - low))
+        return amount / span, amount, span
     end
+end
+
+-- Slots use visible artwork pixels. Positions give horizontal center and
+-- vertical top, except the fill opening, which gives its top-left corner.
+local draftArt = {
+    width = 500, height = 350, canvas = 512,
+    title = { 250, 17, 404, 38 }, emblem = { 250, 79, 74, 74 }, standing = { 250, 169, 280, 34 },
+    rail = { 250, 209, 296, 38 }, fill = { 110, 220, 280, 16 },
+    wins = { 94, 75, 110, 100 }, losses = { 406, 75, 110, 100 },
+    honorPoints = { 92, 264, 134, 60 }, battles = { 250, 264, 134, 60 }, honorKills = { 408, 264, 134, 60 },
+}
+local warsongArt = {
+    width = 1536, height = 1152, canvas = 2048, preserveAspect = true, singleLineTitle = true,
+    title = { 768, 70, 760, 81 }, emblem = { 768, 301, 210, 210 }, standing = { 768, 584, 670, 76 },
+    rail = { 768, 710, 828, 72 }, fill = { 354, 723, 828, 48 }, illustratedFill = true,
+    wins = { 477, 335, 330, 300 }, losses = { 1059, 335, 330, 300 },
+    honorPoints = { 283, 887, 394, 185 }, battles = { 768, 887, 394, 185 }, honorKills = { 1253, 887, 394, 185 },
+}
+local artPath = "Interface\\AddOns\\NamesInRed\\Art\\"
+
+local function SummaryLabel(parent, font, width, height)
+    local label = parent:CreateFontString(nil, "OVERLAY", font)
+    label:SetSize(width, height)
+    label:SetJustifyH("CENTER")
+    label:SetWordWrap(true)
+    label:SetMaxLines(2)
+    label:SetShadowColor(0, 0, 0, 1)
+    label:SetShadowOffset(1, -1)
+    return label
+end
+
+local function CoverageMetric(parent, title, field, known, width, scale, icon)
+    local cell = CreateFrame("Frame", nil, parent)
+    cell:SetMouseMotionEnabled(true)
+    local labelTop = 0
+    if icon then
+        local marker = addon.CreateMarker(cell, 46 * scale, icon, nil, nil, false)
+        marker:SetPoint("TOP")
+        labelTop = 46
+    end
+    local label = SummaryLabel(cell, "GameFontNormalSmall", width, (icon and 26 or 31) * scale)
+    label:SetPoint("TOP", 0, -labelTop * scale)
+    label:SetText(title)
+    local font = icon and "GameFontHighlightLarge" or "GameFontHighlight"
+    local value = SummaryLabel(cell, font, width, (icon and 26 or 29) * scale)
+    value:SetPoint("TOP", label, "BOTTOM")
+    value:SetWordWrap(false)
+    cell:SetScript("OnEnter", function(self)
+        local tip = GetAppropriateTooltip and GetAppropriateTooltip() or GameTooltip
+        local row = parent.entry.totals
+        local count = row and row.battles or 0
+        tip:SetOwner(self, "ANCHOR_TOP")
+        tip:SetText(title)
+        tip:AddLine(L.battlegroundSummaryCoverage:format(row and (known and row[known] or row.battles) or 0, count),
+            1, 1, 1, true)
+        tip:Show()
+    end)
+    cell:SetScript("OnLeave", addon.HideOwnedTooltip)
+    cell:SetScript("OnHide", addon.HideOwnedTooltip)
+    return cell, function(row)
+        local amount = row and row[field] or 0
+        local available = known == "outcomes" or not known or not row or row[known] > 0
+        local text = available and (BreakUpLargeNumbers or tostring)(amount) or "-"
+        value:SetFontObject(font)
+        value:SetText(text)
+        if value:GetUnboundedStringWidth() > width then value:SetFontObject("GameFontHighlightSmall") end
+    end
+end
+
+local function ProgressTrack(card, Place, scaleX, scaleY, tint, hasArt, layout)
+    local track = CreateFrame("Frame", nil, card)
+    Place(track, layout.rail)
+    track:SetMouseMotionEnabled(true)
+    local openingX, openingY, openingWidth, openingHeight = unpack(layout.fill)
+    if not hasArt then
+        local rail = track:CreateTexture(nil, "BACKGROUND")
+        Place(rail, { openingX + openingWidth / 2, openingY, openingWidth, openingHeight })
+        rail:SetColorTexture(0.13, 0.13, 0.12, 1)
+    end
+    local fill = track:CreateTexture(nil, "ARTWORK")
+    local width, height = openingWidth * scaleX, openingHeight * scaleY
+    fill:SetPoint("TOPLEFT", card, "TOPLEFT", openingX * scaleX, -openingY * scaleY)
+    fill:SetHeight(height)
+    local mask
+    if layout.illustratedFill then
+        local reveal = track:CreateMaskTexture()
+        if reveal:SetTexture(artPath .. "AllianceProgressMask.tga", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+            and fill:SetTexture(artPath .. "BattlegroundWarsongFill.tga") then
+            mask = reveal
+            mask:SetSize(width + 2 * height, height)
+            fill:SetWidth(width)
+            fill:AddMaskTexture(mask)
+            fill:SetSnapToPixelGrid(false)
+            fill:SetTexelSnappingBias(0)
+        end
+    end
+    if not mask then
+        fill:SetTexture("Interface\\TargetingFrame\\UI-StatusBar")
+        fill:SetVertexColor(unpack(tint))
+    end
+    track:SetScript("OnEnter", function(self)
+        local tip = GetAppropriateTooltip and GetAppropriateTooltip() or GameTooltip
+        local snapshot = card.entry.reputation
+        local standing = snapshot and snapshot.standing
+        local _, amount, span = Progress(snapshot)
+        tip:SetOwner(self, "ANCHOR_TOP")
+        tip:SetText(snapshot and snapshot.name or L.battlegroundReputation)
+        if standing then tip:AddLine(StandingText(standing), 1, 1, 1, true) end
+        if span then
+            local format = BreakUpLargeNumbers or tostring
+            tip:AddLine(("%s / %s"):format(format(amount), format(span)), 1, 1, 1, true)
+        elseif standing ~= 8 then
+            tip:AddLine(L.overviewUnavailable, 1, 1, 1, true)
+        end
+        tip:Show()
+    end)
+    track:SetScript("OnLeave", addon.HideOwnedTooltip)
+    track:SetScript("OnHide", addon.HideOwnedTooltip)
+    return function(percent)
+        addon.HideOwnedTooltip(track)
+        local visible = percent ~= nil and percent > 0
+        fill:SetShown(visible)
+        if visible then
+            if mask then
+                -- Reveal the fixed artwork; at full progress the baked aperture supplies the end cap.
+                mask:SetPoint("TOPRIGHT", fill, "TOPLEFT", width * percent + (percent == 1 and height or 0), 0)
+            else
+                fill:SetWidth(width * percent)
+                fill:SetTexCoord(0, percent, 0, 1)
+            end
+        end
+    end
+end
+
+function addon.CreateBattlegroundSummaryCard(parent, map)
+    local item = maps[map]
+    -- Keep source anchors and text at the same relative size as the art.
+    local pageScale = parent:GetWidth() / 400
+    local width, height = parent:GetWidth() / pageScale, parent:GetHeight() / pageScale
+    local layout = item.art == "Warsong" and warsongArt or draftArt
+    local scaleX, scaleY = width / layout.width, height / layout.height
+    if layout.preserveAspect then
+        local scale = math.min(scaleX, scaleY)
+        scaleX, scaleY = scale, scale
+    end
+    local artWidth, artHeight = layout.width * scaleX, layout.height * scaleY
+    local card = CreateFrame("Frame", nil, parent)
+    card:SetAllPoints(parent)
+    local art = CreateFrame("Frame", nil, card)
+    art:SetSize(artWidth, artHeight)
+    art:SetScale(pageScale)
+    art:SetPoint("CENTER", card, "CENTER")
+    local function Place(region, slot)
+        local x, y, w, h = unpack(slot)
+        region:SetSize(w * scaleX, h * scaleY)
+        region:SetPoint("TOP", art, "TOPLEFT", x * scaleX, -y * scaleY)
+    end
+
+    local image = art:CreateTexture(nil, "BACKGROUND")
+    image:SetAllPoints(art)
+    local hasArt = image:SetTexture(artPath .. "Battleground" .. item.art .. ".tga")
+    if hasArt then
+        image:SetTexCoord(0, layout.width / layout.canvas, 0, layout.height / layout.canvas)
+    else
+        image:SetColorTexture(0.08, 0.08, 0.075, 1)
+    end
+
+    local titleFont = "GameFontNormalLarge"
+    local title = SummaryLabel(art, titleFont, 0, 0)
+    Place(title, layout.title)
+    if layout.singleLineTitle then
+        title:SetWordWrap(false)
+        title:SetMaxLines(1)
+    end
+    local icon = art:CreateTexture(nil, "ARTWORK")
+    Place(icon, layout.emblem)
+    addon.MaskRoundIcon(art, icon)
+    local rank = SummaryLabel(art, "GameFontNormal", 0, 0)
+    Place(rank, layout.standing)
+    local setTrack = ProgressTrack(art, Place, scaleX, scaleY, item.tint, hasArt, layout)
+    local metricScale = width / draftArt.width
+
+    local updates = {}
+    local function Metric(label, field, known, marker)
+        local slot = layout[field]
+        local cell, update = CoverageMetric(art, label, field, known, slot[3] * scaleX, metricScale, marker)
+        Place(cell, slot)
+        updates[#updates + 1] = update
+    end
+    Metric(L.wins, "wins", "outcomes", addon.swordsIconPath)
+    Metric(L.losses, "losses", "outcomes", addon.defeatShieldPath)
+    Metric(L.honor, "honorPoints", "honorPointsKnown")
+    Metric(L.overviewTotal, "battles")
+    Metric(L.honorableKills, "honorKills", "honorKillsKnown")
+
     function card:SetSummary(entry)
-        self.entry = entry
-        self:SetShown(entry ~= nil)
-        if not entry then return end
+        art.entry = entry
+        local snapshot = entry.reputation
+        local standing = snapshot and snapshot.standing
+        if layout.singleLineTitle then title:SetFontObject(titleFont) end
         title:SetText(addon.BattlegroundSummaryName(entry))
-        local art = mapArt[entry.map]
-        if not art or image:SetTexture("Interface\\PVPFrame\\PvpBg-" .. art) == false then
-            image:SetTexture(addon.battlefieldArtPath)
+        if layout.singleLineTitle then
+            local width = title:GetWidth()
+            if title:GetUnboundedStringWidth() > width then title:SetFontObject("GameFontNormal") end
+            local font, size, flags = title:GetFont()
+            local textWidth = math.max(1, title:GetUnboundedStringWidth())
+            local fittedSize = math.min(layout.title[4] * scaleY, size * width / textWidth)
+            if fittedSize < size then title:SetFont(font, math.max(8, math.floor(fittedSize)), flags) end
         end
-        image:SetTexCoord(0.02, 0.98, 0.19, 0.75)
-        local format = BreakUpLargeNumbers or tostring
-        for index, def in ipairs(defs) do
-            local available = not def[3] or entry[def[3]] > 0
-            values[index]:SetText(available and format(entry[def[1]]) or "-")
-        end
+        icon:SetShown(standing ~= nil)
+        if standing then icon:SetTexture(("Interface\\Icons\\Achievement_Reputation_%02d"):format(standing)) end
+        rank:SetText(StandingText(standing))
+        setTrack(Progress(snapshot))
+        for _, update in ipairs(updates) do update(entry.totals) end
     end
     return card
 end

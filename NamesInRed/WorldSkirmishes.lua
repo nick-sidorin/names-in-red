@@ -544,9 +544,16 @@ local function ReserveContinuation(window)
     end
     if not next(possible) then return end
     local candidates = {}
+    local target = addon.SafeRead(UnitGUID, "target")
+    local hostileTarget = possible[target] and addon.SafeRead(UnitIsPlayer, "target") == true
+        and addon.SafeRead(UnitCanAttack, "player", "target") == true
+        and addon.SafeRead(UnitGUID, "target") == target
     for id, unit in pairs(addon.ReadWorldOutcomeUnits(possible, nil, true, true)) do
         local pursuit = previous.endingContact[id].combat == false
-        if unit.dead == false and unit.targetID == me and (not pursuit or unit.combat == true) then
+        -- A readable mutual target permits reserving the window while the
+        -- opponent is still out of combat. Confirm still needs new local PvP.
+        local mutualTarget = hostileTarget and target == id and unit.combat == false
+        if unit.dead == false and unit.targetID == me and (not pursuit or unit.combat == true or mutualTarget) then
             candidates[id] = pursuit and "pursuit" or "combat"
             if pursuit then window.pursuitContinuation = true end
         end
@@ -749,6 +756,18 @@ local function LateWindow(place)
     end
 end
 
+-- Unit-token reads and outside-group finishes can only extend an already
+-- confirmed world confrontation in this window and scope.
+function addon.WorldInterventionWindow(enemy, place, started)
+    if not Origin() then return end
+    local window = open or LateWindow(place)
+    if not Valid(window) or window.area ~= area or not Pending(window.record)
+        or window.segment.observationStopped or not SameScope(window.place, place)
+        or (started and (not window.localStart or math.abs(window.localStart - started) > 0.05))
+        or not Present(window.record.battle.enemies, enemy) then return end
+    return window
+end
+
 function addon.HonorWorldWindow()
     local place = addon.EncounterContext()
     if Valid(open) and SameScope(open.place, place) then return open end
@@ -949,6 +968,9 @@ function addon.RecordWorldEncounter(guid, name, direction, context)
     if not origin then return end
     context.origin = context.origin or origin
     if context.origin ~= origin then return end
+    if context.outsideGroup and (not bound or addon.WorldInterventionWindow(guid, context) ~= bound) then
+        return nil, nil, "unlinked"
+    end
     local candidate = open
     if candidate and candidate.record and not Pending(candidate.record) then candidate = nil end
     local linked = not bound and LinkedWindow(guid, context.actorID, context)
@@ -1217,6 +1239,7 @@ local function ObserveHarmfulAura(targetUnit, aura)
         or (to ~= "Alliance" and to ~= "Horde") or from == to then return end
     local friendly, hostile, ally, enemy = target, actor, affected, source
     if from == faction then friendly, hostile, ally, enemy = actor, target, source, affected end
+    if friendly ~= self and (Readable(UnitGUID(ally)) ~= friendly or Readable(UnitGUID(enemy)) ~= hostile) then return end
     local window = open
     if Valid(window) and window.record and not Pending(window.record) then window = nil end
     local record = Valid(window) and window.record

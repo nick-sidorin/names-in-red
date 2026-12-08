@@ -34,33 +34,58 @@ local function Index(diagnostics, battles)
     return sessions
 end
 
+local function Roster(battle)
+    local sides, enemies, me = {}, {}, nil
+    for _, side in ipairs({ "allies", "enemies" }) do
+        if type(battle[side]) ~= "table" then return end
+        for _, unit in ipairs(battle[side]) do
+            local id = type(unit) == "table" and unit.id
+            if type(id) ~= "string" or not id:match("^Player%-.+") or sides[id] then return end
+            sides[id] = side
+            if side == "enemies" and unit.rivalID == id then enemies[id] = true end
+            if unit.isSelf then
+                if me or side ~= "allies" then return end
+                me = id
+            end
+        end
+    end
+    return me, enemies, sides
+end
+
 local function MatchRecord(id, battle, window)
     if type(id) ~= "string" or not id:match("^world:%d+$") or not window or window.owner ~= id
         or type(battle) ~= "table" or battle.manual or battle.outcome or not Number(battle.time)
-        or battle.origin ~= "world" or type(battle.captureRevision) ~= "string" or type(battle.events) ~= "table"
-        or type(battle.allies) ~= "table" or #battle.allies ~= 1 or type(battle.enemies) ~= "table" or #battle.enemies ~= 1 then return end
+        or battle.origin ~= "world" or type(battle.captureRevision) ~= "string" or type(battle.events) ~= "table" then return end
     local observation = battle.observation
     if type(observation) ~= "table" or type(observation.segments) ~= "table" or #observation.segments ~= 1
         or type(observation.assessment) ~= "table" or type(observation.participation) ~= "table"
         or observation.participation.state ~= "finalized" then return end
     local segment = observation.segments[1]
-    local me, enemy = battle.allies[1], battle.enemies[1]
-    if type(me) ~= "table" or type(enemy) ~= "table" or me.isSelf ~= true or enemy.rivalID ~= enemy.id
-        or type(me.id) ~= "string" or type(enemy.id) ~= "string"
-        or not me.id:match("^Player%-.+") or not enemy.id:match("^Player%-.+") or me.id == enemy.id
-        or type(segment) ~= "table" or segment.startReason ~= "local-combat" or segment.offset ~= 0
+    local me, enemies, sides = Roster(battle)
+    if not me or not next(enemies) or type(segment) ~= "table" or segment.offset ~= 0
         or segment.endReason ~= "local-combat-ended" then return end
     local start, finish, report = window.COMBAT_START, window.COMBAT_END, segment.reportMeter
     if not start or not finish or not report or not Number(start.uptime) or not Number(finish.uptime)
-        or not Number(segment.duration) or math.abs(segment.duration - (finish.uptime - start.uptime)) > 0.05
-        or not start.player or start.player.guid ~= me.id or not finish.player or finish.player.guid ~= me.id
+        or not Number(segment.duration) or start.uptime >= finish.uptime
+        or not start.player or start.player.guid ~= me or not finish.player or finish.player.guid ~= me
         or start.instanceType ~= "none" or finish.instanceType ~= "none" or start.zone ~= battle.zone or finish.zone ~= battle.zone
+        or (start.mapID and start.mapID ~= battle.mapID) or (finish.mapID and finish.mapID ~= battle.mapID)
         or start.time ~= battle.startedAt or start.time ~= segment.startedAt or finish.time ~= segment.endedAt
-        or report.time ~= finish.time or report.uptime ~= finish.uptime or report.status ~= "sampled"
-        or finish.areaChanged or finish.meterReset or not finish.status or finish.status.meter ~= "sampled"
+        or report.time ~= finish.time or report.uptime ~= finish.uptime
+        or finish.areaChanged or finish.meterReset or report.areaChanged or report.meterReset or not finish.status
         or report.meterSelection ~= finish.meterSelection or report.meterSessionID ~= finish.meterSessionID
         or type(finish.contacts) ~= "table" then return end
-    return { id = id, battle = battle, segment = segment, start = start, finish = finish, me = me.id, enemy = enemy.id }
+
+    local preRoll = segment.duration - (finish.uptime - start.uptime)
+    if segment.startReason == "local-combat" and math.abs(preRoll) <= 0.05 then
+        preRoll = 0
+    elseif segment.startReason ~= "harmful-aura" or segment.confirmedBy ~= "harmful-aura"
+        or segment.localCombatAt ~= start.time or preRoll < 0 or preRoll > 0.25 then return end
+    local sampled = report.status == "sampled" and finish.status.meter == "sampled"
+    if not sampled and (report.status ~= "interrupted" or finish.status.meter ~= "interrupted"
+        or finish.status.meterInterruption ~= "superseded") then return end
+    return { id = id, battle = battle, segment = segment, start = start, finish = finish,
+        me = me, enemies = enemies, sides = sides, preRoll = preRoll, sampled = sampled }
 end
 
 local function Contact(row, id, field, at, reason)
@@ -70,64 +95,109 @@ local function Contact(row, id, field, at, reason)
         and unit.status and unit.status.dead == "readable" and unit.status.guid == "readable" then return unit end
 end
 
-local function MatchedRecap(window, record, event)
-    local stamp = record.start.uptime + event.offset
+local function MatchedRecap(window, record, event, enemy)
+    local stamp = record.start.uptime - record.preRoll + event.offset
     for _, row in ipairs(window.recaps) do
         if row.status and row.status.events == "readable" and row.instanceType == "none" and row.zone == record.battle.zone
             and Number(row.uptime) and row.uptime >= stamp - 0.05 and row.uptime - stamp <= addon.SkirmishDeathEvidence.lateWindowGrace then
             local hit = row.events and row.events[1]
             if hit and hit.status and hit.status.row == "readable" and hit.status.sourceGUID == "readable"
-                and hit.status.timestamp == "readable" and hit.status.overkill == "readable" and hit.sourceGUID == record.enemy
+                and hit.status.timestamp == "readable" and hit.status.overkill == "readable" and hit.sourceGUID == enemy
                 and hit.timestamp == event.recapTimestamp and Number(hit.overkill) and hit.overkill >= 0
                 and Ledger.IsDeathRecapDamage(hit.event) then return true end
         end
     end
 end
 
+local function CanShift(timeline, events)
+    local previous = -math.huge
+    for _, item in ipairs(timeline or {}) do
+        if type(item) ~= "table" or not Number(item.offset) or item.offset < previous
+            or events and item.segmentIndex ~= 1 then return end
+        previous = item.offset
+    end
+    return true
+end
+
+local function ContactTargets(unit, id)
+    return unit and unit.targetGUID == id and unit.status.targetGUID == "readable"
+end
+
+local function GapContact(first, second, enemy, self, localEntry, event, gap, priorShape)
+    local me = first.me
+    local exit = Contact(first.finish, enemy, "latest", first.finish.uptime, "combat-end")
+    local entry = Contact(second.finish, enemy, "initial", second.start.uptime, "combat-start")
+    if not ContactTargets(exit, me) or exit.opponent ~= true or exit.status.inCombat ~= "readable"
+        or not ContactTargets(entry, me) or entry.opponent ~= true or entry.dead ~= false then return end
+    local pursuing = exit.inCombat == false
+    local wasActive = entry.inCombat == true and entry.status.inCombat == "readable"
+    local mutual = ContactTargets(localEntry, enemy) and localEntry.dead == false and localEntry.inCombat == true
+        and localEntry.status.inCombat == "readable" and type(entry.inCombat) == "boolean"
+        and entry.status.inCombat == "readable"
+    local legacyContact = priorShape and (not pursuing or wasActive)
+    local canUseMutual = mutual and Number(first.battle.mapID)
+        and first.start.mapID == first.battle.mapID and second.start.mapID == first.battle.mapID
+    if not legacyContact and not canUseMutual then return end
+    if pursuing and (not localEntry or localEntry.dead ~= false) then return end
+    if not pursuing and (first.battle.personalOutcome.outcome ~= "unknown"
+        or not addon.FitsWorldCombatGap(gap, event.offset)) then return end
+
+    local closing = { [me] = { dead = self.dead, combat = self.inCombat },
+        [enemy] = { dead = exit.dead, combat = exit.inCombat, targetID = exit.targetGUID } }
+    return addon.OpenWorldGapPair(first.battle, closing, me, enemy, pursuing), canUseMutual and not legacyContact
+end
+
 local function ProvenGap(first, second, laterWindow)
     local a, b = first.battle, second.battle
     local gap = second.start.uptime - first.finish.uptime
-    local boundary = a.observation.participation
-    local event = b.events[1]
-    local outcome = a.personalOutcome
-    if first.me ~= second.me or first.enemy ~= second.enemy or a.captureRevision ~= b.captureRevision or a.zone ~= b.zone
+    local boundary, outcome = a.observation.participation, a.personalOutcome
+    if first.me ~= second.me or a.captureRevision ~= b.captureRevision or a.zone ~= b.zone
         or a.mapID ~= b.mapID or not Number(a.sequence) or b.sequence ~= a.sequence + 1
         or first.segment.observationStopped or not outcome
         or (outcome.outcome ~= "unknown" and not (outcome.outcome == "draw" and outcome.reason == "observed-disengagement"))
         or boundary.boundary ~= "quiet-timeout" or not Number(boundary.closedAt)
-        or boundary.closedAt <= b.startedAt or #a.events ~= 0 or #(a.observation.life or {}) ~= 0
-        or #b.events ~= 1 or event.targetID ~= first.me or event.segmentIndex ~= 1 or not Number(event.offset)
-        or first.segment.localNpcPressure or first.segment.localNpcDamage
-        or not addon.SegmentLocalHostility(first.segment, first.me, first.enemy)
-        or not addon.SegmentLocalHostility(second.segment, first.me, first.enemy) then return end
-    local self = Contact(first.finish, first.me, "latest", first.finish.uptime, "combat-end")
-    local enemy = Contact(first.finish, first.enemy, "latest", first.finish.uptime, "combat-end")
-    local entry = Contact(second.finish, second.enemy, "initial", second.start.uptime, "combat-start")
-    if not self or self.inCombat ~= false or not enemy or enemy.opponent ~= true or enemy.targetGUID ~= first.me
-        or enemy.status.inCombat ~= "readable" or enemy.status.targetGUID ~= "readable"
-        or not entry or entry.opponent ~= true or entry.dead ~= false or entry.targetGUID ~= first.me
-        or entry.status.targetGUID ~= "readable" then return end
-    local pursued = enemy.inCombat == false
-    if pursued then
-        local localEntry = Contact(second.finish, second.me, "initial", second.start.uptime, "combat-start")
-        if not localEntry or localEntry.dead ~= false or entry.inCombat ~= true or entry.status.inCombat ~= "readable" then return end
-        if not addon.FitsWorldCombatGap(gap) then return end
-    elseif outcome.outcome ~= "unknown" or not addon.FitsWorldCombatGap(gap, event.offset) then
-        return
+        or boundary.closedAt <= b.startedAt or first.segment.localNpcPressure or first.segment.localNpcDamage
+        or not addon.FitsWorldCombatGap(gap) or gap < second.preRoll
+        or not CanShift(a.events, true) or not CanShift(b.events, true)
+        or not CanShift(a.observation.life) or not CanShift(b.observation.life) then return end
+    for id, side in pairs(first.sides) do
+        if second.sides[id] and second.sides[id] ~= side then return end
     end
-    local closing = { [first.me] = { dead = self.dead, combat = self.inCombat },
-        [first.enemy] = { dead = enemy.dead, combat = enemy.inCombat, targetID = enemy.targetGUID } }
-    if not addon.OpenWorldGapPair(a, closing, first.me, first.enemy, pursued) then return end
-    local recap = addon.SkirmishDeathEvidence.EventRecap(b, event, 1)
-    if not recap or not Number(recap.recapTimestamp) or recap.recapTimestamp <= boundary.closedAt then return end
-    if recap.nonPvPFinisher then
-        for _, episode in ipairs(addon.AnalyzeSkirmishLives(b).episodes) do
-            if episode.event == event and episode.nonPvPContributor == first.enemy then return gap end
+    -- The local character must still be in the same life across the gap.
+    local nextStart = second.start.uptime - first.start.uptime + first.preRoll - second.preRoll
+    for _, life in ipairs(a.observation.life or {}) do
+        if life.state ~= "alive" or life.offset > nextStart then return end
+    end
+
+    local me = first.me
+    local self = Contact(first.finish, me, "latest", first.finish.uptime, "combat-end")
+    local localEntry = Contact(second.finish, me, "initial", second.start.uptime, "combat-start")
+    if not self or self.dead ~= false or self.inCombat ~= false or self.status.inCombat ~= "readable" then return end
+
+    local priorShape = #a.allies == 1 and #a.enemies == 1 and #b.allies == 1 and #b.enemies == 1
+        and #a.events == 0 and #(a.observation.life or {}) == 0 and #b.events == 1
+        and first.preRoll == 0 and second.preRoll == 0 and first.sampled and second.sampled
+    for index, event in ipairs(b.events) do
+        local enemy = event.actorID
+        local inWindow = event.offset >= 0 and event.offset <= second.segment.duration + addon.SkirmishDeathEvidence.lateWindowGrace
+        local recap = inWindow and event.targetID == me and addon.SkirmishDeathEvidence.EventRecap(b, event, index)
+        if recap and Number(recap.recapTimestamp) and recap.recapTimestamp > boundary.closedAt then
+            if recap.nonPvPFinisher then
+                for _, episode in ipairs(addon.AnalyzeSkirmishLives(b).episodes) do
+                    if episode.event == event then enemy = episode.nonPvPContributor end
+                end
+            end
+            if first.enemies[enemy] and second.enemies[enemy] and addon.SegmentLocalHostility(first.segment, me, enemy) then
+                local continued, mutual = GapContact(first, second, enemy, self, localEntry, event, gap, priorShape)
+                if continued then
+                    local secondHostility = addon.SegmentLocalHostility(second.segment, me, enemy)
+                    if recap.nonPvPFinisher and secondHostility then return gap end
+                    if (mutual or secondHostility) and event.kind == "kill" and event.source == "death-recap"
+                        and not second.segment.localNpcPressure and not second.segment.localNpcDamage
+                        and MatchedRecap(laterWindow, second, event, enemy) then return gap end
+                end
+            end
         end
-    elseif event.kind == "kill" and event.actorID == first.enemy and event.source == "death-recap"
-        and not second.segment.localNpcPressure and not second.segment.localNpcDamage
-        and MatchedRecap(laterWindow, second, event) then
-        return gap
     end
 end
 
@@ -163,29 +233,66 @@ local function ShiftEnding(state, shift)
     end
 end
 
+local function MergeRoster(before, after)
+    local known = {}
+    for _, unit in ipairs(before) do known[unit.id] = unit end
+    for _, unit in ipairs(after) do
+        local original = known[unit.id]
+        if original then
+            for key, value in pairs(unit) do
+                if original[key] == nil then original[key] = value end
+            end
+        else
+            before[#before + 1] = unit
+        end
+    end
+end
+
+local function MergeEvents(a, b, shift)
+    local events, recaps = {}, {}
+    local firstIndex, secondIndex = 1, 1
+    while firstIndex <= #a.events or secondIndex <= #b.events do
+        local before, after = a.events[firstIndex], b.events[secondIndex]
+        local event, proof
+        if before and (not after or before.offset <= after.offset + shift) then
+            event = before
+            proof = a.recoveredDeathRecaps and a.recoveredDeathRecaps[firstIndex]
+            firstIndex = firstIndex + 1
+        else
+            event = after
+            proof = b.recoveredDeathRecaps and b.recoveredDeathRecaps[secondIndex]
+            event.offset, event.segmentIndex = event.offset + shift, 2
+            if proof then proof.offset = proof.offset + shift end
+            secondIndex = secondIndex + 1
+        end
+        events[#events + 1] = event
+        recaps[#events] = proof
+    end
+    a.events, a.recoveredDeathRecaps = events, next(recaps) and recaps or nil
+end
+
 local function Merge(battles, first, second, gap)
     local a, b = first.battle, second.battle
     local previous, observation = a.observation, b.observation
-    local shift = second.start.uptime - first.start.uptime
+    local shift = second.start.uptime - first.start.uptime + first.preRoll - second.preRoll
     a.recoveredContinuation = { id = second.id, gap = gap, assessment = previous.assessment, participation = previous.participation,
         coverage = previous.coverage, playerState = previous.playerState, visibilityGap = previous.visibilityGap }
     second.segment.offset = shift
     second.segment.continuation = "recovered-combat-gap"
     for id, offset in pairs(second.segment.localDeathWitnesses or {}) do second.segment.localDeathWitnesses[id] = offset + shift end
     table.insert(observation.segments, 1, first.segment)
+    local life = previous.life or {}
     for _, state in ipairs(observation.life or {}) do state.offset = state.offset + shift end
+    Append(life, observation.life)
+    observation.life = life
+    observation.visibilityGap = previous.visibilityGap or observation.visibilityGap
     ShiftEnding(observation.assessment, shift)
     ShiftEnding(observation.participation, shift)
-    local event = b.events[1]
-    event.offset, event.segmentIndex = event.offset + shift, 2
-    a.events, a.observation, a.recoveredDeathRecaps = b.events, observation, b.recoveredDeathRecaps
-    for _, recap in pairs(a.recoveredDeathRecaps or {}) do recap.offset = recap.offset + shift end
+    MergeEvents(a, b, shift)
+    a.observation, a.resolution = observation, b.resolution
     a.time, a.personalOutcome = math.max(a.time, b.time), nil
-    for _, side in ipairs({ "allies", "enemies" }) do
-        for key, value in pairs(b[side][1]) do
-            if a[side][1][key] == nil then a[side][1][key] = value end
-        end
-    end
+    MergeRoster(a.allies, b.allies)
+    MergeRoster(a.enemies, b.enemies)
     if b.rewards then
         a.rewards = a.rewards or {}
         for id, reward in pairs(b.rewards) do Ledger.AddRewards(a.rewards, id, reward.honorableKills or 0, reward.honor or 0) end

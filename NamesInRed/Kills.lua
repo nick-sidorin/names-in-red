@@ -43,6 +43,34 @@ local function Record(victim, name, context, retry)
     end
 end
 
+local function OutsideAlly(attacker, faction, victimUnit, window)
+    local Read = addon.SafeRead
+    local preferred = victimUnit and victimUnit .. "target"
+    if Read(UnitGUID, "target") == attacker then preferred = "target" end
+    if Read(UnitGUID, "mouseover") == attacker then preferred = "mouseover" end
+    local unit = addon.WorldPlayerToken(attacker, preferred)
+    if unit and Read(UnitFactionGroup, unit) == faction and Read(UnitCanAttack, "player", unit) == false then
+        local name, appearance = addon.UnitPlayerName(unit), addon.UnitAppearance(unit)
+        if addon.HasFullName(name) and Read(UnitGUID, unit) == attacker then return name, appearance end
+    end
+    -- A currently readable contradiction must not fall back to a cache.
+    if unit then return end
+    local contact, started
+    if addon.ReadCombatContact then contact, started = addon.ReadCombatContact(attacker) end
+    local status = contact and contact.status
+    if status and status.guid == "readable" and status.isPlayer == "readable" and status.faction == "readable"
+        and status.opponent == "readable" and contact.isPlayer == true and contact.guid == attacker
+        and contact.faction == faction and contact.opponent == false and contact.uptime
+        and window.localStart and started and math.abs(window.localStart - started) <= 0.05
+        and GetTime() - contact.uptime >= 0 and GetTime() - contact.uptime <= 2 then
+        local name = addon.CombatContactName(contact)
+        if name then
+            return name, { level = contact.level, race = contact.race and contact.race:lower(),
+                raceLabel = contact.raceName, sex = contact.sex, class = contact.class, classLabel = contact.className }
+        end
+    end
+end
+
 local frame = CreateFrame("Frame")
 frame:SetScript("OnEvent", function(_, _, attacker, victim)
     if not addon.db then
@@ -61,7 +89,8 @@ frame:SetScript("OnEvent", function(_, _, attacker, victim)
     if not victim:match("^Player%-.+") or attacker == victim then return end
     local actorUnit = addon.WorldAllyUnit(attacker)
     local faction = Readable(UnitFactionGroup("player"))
-    if not actorUnit or (faction ~= "Alliance" and faction ~= "Horde") then
+    if type(attacker) ~= "string" or not attacker:match("^Player%-.+")
+        or (faction ~= "Alliance" and faction ~= "Horde") then
         addon.ObserveHonorKill()
         return
     end
@@ -80,6 +109,24 @@ frame:SetScript("OnEvent", function(_, _, attacker, victim)
         end)
     end
     local context = addon.EncounterContext(unit)
+    if not actorUnit then
+        local window = addon.WorldInterventionWindow and addon.WorldInterventionWindow(victim, context)
+        if window then
+            local actorName, appearance = OutsideAlly(attacker, faction, unit, window)
+            local opponent = addon.ObservedWorldOpponent(victim, context, attacker)
+            if actorName and opponent then
+                context.outsideGroup, context.worldWindow = true, window
+                context.actorID, context.actorName, context.actorAppearance = attacker, actorName, appearance
+                context.actorLevel, context.rivalLevel = appearance.level, opponent.level
+                if unit and addon.SafeRead(UnitGUID, unit) == victim then context.victimUnit = unit end
+                context.killUptime = GetTime()
+                Record(victim, opponent.name, context, false)
+                return
+            end
+        end
+        addon.ObserveHonorKill()
+        return
+    end
     local opponent = not unit and addon.ObservedWorldOpponent(victim, context, attacker)
     local cached, started
     if not unit and not opponent and addon.ReadCombatContact then
