@@ -230,6 +230,20 @@ local function ActiveFocus(sample)
         and status.inCombat == "readable" and status.targetGUID == "readable" and sample.targetGUID
 end
 
+-- Later samples can disprove a near-simultaneous pair if either actor
+-- visibly moved on before the second observation was collected.
+local function FocusHeld(samples, from, through, guid)
+    for _, sample in ipairs(samples) do
+        if type(sample.uptime) == "number" and sample.uptime > from and sample.uptime <= through then
+            local status = sample.status or {}
+            if (status.targetGUID == "readable" and sample.targetGUID ~= guid)
+                or (status.inCombat == "readable" and sample.inCombat == false)
+                or (status.dead == "readable" and sample.dead == true) then return end
+        end
+    end
+    return true
+end
+
 -- Roster evidence is scoped to an already proven local encounter. In
 -- particular, these observations never create attack or contribution links.
 function addon.RecordInterventionRoster(battle, segment, index, contacts, early, start, finish, joinOffset)
@@ -267,24 +281,42 @@ function addon.RecordInterventionRoster(battle, segment, index, contacts, early,
             samplesByID[sample.guid] = samples
         end
     end
-    local focus, roster = {}, {}
+    local focus, roster, firstDeath = {}, {}, {}
+    local function BoundDeath(id, at)
+        if not firstDeath[id] or at < firstDeath[id] then firstDeath[id] = at end
+    end
+    for _, event in ipairs(battle.events) do
+        if addon.Ledger.IndicatesDeath(event) and event.targetID and type(event.offset) == "number"
+            and event.offset >= base and event.offset <= base + finish - start then
+            BoundDeath(event.targetID, start + event.offset - base)
+        end
+    end
     for _, ally in ipairs(battle.allies) do roster[ally.id] = true end
     for _, enemy in ipairs(battle.enemies) do
         roster[enemy.id] = true
         local samples = samplesByID[enemy.id] or {}
         local anchored
         for _, sample in ipairs(samples) do
-            if directlyLinked[enemy.id] and VerifiedContact(sample, enemy.id, faction, true) and sample.uptime >= start
-                and sample.uptime <= math.min(finish, start + interventionOpening)
-                and sample.inCombat == true and sample.status.inCombat == "readable" then anchored = true end
+            if VerifiedContact(sample, enemy.id, faction, true) and sample.uptime >= start and sample.uptime <= finish then
+                if directlyLinked[enemy.id] and sample.uptime <= start + interventionOpening
+                    and sample.inCombat == true and sample.status.inCombat == "readable" then anchored = true end
+                if sample.dead == true and sample.feign == false
+                    and sample.status.dead == "readable" and sample.status.feign == "readable" then
+                    BoundDeath(enemy.id, sample.uptime)
+                end
+            end
         end
-        if anchored then
+        if directlyLinked[enemy.id] then
             for _, sample in ipairs(samples) do
-                if VerifiedContact(sample, enemy.id, faction, true) and ActiveFocus(sample)
-                    and sample.uptime >= start - interventionLead and sample.uptime <= finish then
+                local readable = VerifiedContact(sample, enemy.id, faction, true)
+                local earlyFocus = readable and anchored and sample.uptime >= start - interventionLead
+                    and sample.uptime <= start + interventionOpening
+                local liveFocus = readable and sample.uptime > start + interventionOpening
+                if (earlyFocus or liveFocus) and ActiveFocus(sample)
+                    and sample.uptime <= finish and (not firstDeath[enemy.id] or sample.uptime < firstDeath[enemy.id]) then
                     local id = sample.targetGUID
                     local list = focus[id] or {}
-                    list[#list + 1] = { id = enemy.id, uptime = sample.uptime }
+                    list[#list + 1] = { id = enemy.id, uptime = sample.uptime, opening = earlyFocus }
                     focus[id] = list
                 end
             end
@@ -293,9 +325,11 @@ function addon.RecordInterventionRoster(battle, segment, index, contacts, early,
     local accepted, rejected = {}, {}
     for id, observations in pairs(focus) do
         if type(id) == "string" and id:match("^Player%-.+") and not roster[id] then
-            local identity, corpse, active, reciprocal, first, repeated, two, conflict
+            local identity, corpse, active, reciprocal, pairedIdentity, first, repeated, two, conflict
             for _, ally in ipairs(samplesByID[id] or {}) do
-                if ally.status and ally.status.guid == "readable" and ally.guid ~= id then conflict = true end
+                local status = ally.status or {}
+                if (status.guid == "readable" and ally.guid ~= id)
+                    or (status.faction == "readable" and ally.faction ~= faction) then conflict = true end
                 if VerifiedContact(ally, id, faction, false) and ally.pvp == true and ally.status.pvp == "readable"
                     and ally.uptime >= start - interventionLead and ally.uptime <= finish then
                     local name = addon.CombatContactName(ally)
@@ -304,9 +338,15 @@ function addon.RecordInterventionRoster(battle, segment, index, contacts, early,
                         and ally.status.feign == "readable" and ally.uptime <= start + 20
                         and (not corpse or ally.uptime < corpse) then corpse = ally.uptime end
                     for _, observation in ipairs(observations) do
-                        if observation.uptime <= start + interventionOpening and ActiveFocus(ally) == observation.id
-                            and math.abs(ally.uptime - observation.uptime) <= 2 then
-                            if not reciprocal or observation.uptime < reciprocal.uptime then reciprocal = observation end
+                        local beforeDeath = not firstDeath[observation.id] or ally.uptime < firstDeath[observation.id]
+                        if name and beforeDeath and ActiveFocus(ally) == observation.id
+                            and math.abs(ally.uptime - observation.uptime) <= 2
+                            and (observation.opening or (FocusHeld(samplesByID[observation.id], observation.uptime, ally.uptime, id)
+                                and FocusHeld(samplesByID[id], ally.uptime, observation.uptime, observation.id))) then
+                            if not reciprocal or observation.uptime < reciprocal.uptime
+                                or (observation.uptime == reciprocal.uptime and observation.id < reciprocal.id) then
+                                reciprocal, pairedIdentity = observation, ally
+                            end
                         end
                     end
                     if ally.uptime <= start + interventionOpening and ally.inCombat == true
@@ -315,7 +355,7 @@ function addon.RecordInterventionRoster(battle, segment, index, contacts, early,
                 end
             end
             for _, observation in ipairs(observations) do
-                if observation.uptime >= start and observation.uptime <= start + interventionOpening
+                if observation.opening and observation.uptime >= start
                     and (not first or observation.uptime < first.uptime
                         or (observation.uptime == first.uptime and observation.id < first.id)) then first = observation end
             end
@@ -328,6 +368,7 @@ function addon.RecordInterventionRoster(battle, segment, index, contacts, early,
                 end
             end
             local witness = reciprocal or (first and two and repeated and (active or corpse) and first)
+            if pairedIdentity then identity = pairedIdentity end
             if identity and witness and not conflict then
                 if corpse and corpse < witness.uptime then corpse = nil end
                 accepted[#accepted + 1] = { guid = id, name = addon.CombatContactName(identity), player = identity,

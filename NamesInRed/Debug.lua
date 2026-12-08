@@ -946,15 +946,16 @@ local function ObserveEarly(unit)
     earlyContacts[#earlyContacts + 1] = sample
 end
 
-local function Observe(unit, reason)
+local function Observe(unit, reason, expectedGUID, observer, observerGUID)
     if type(unit) ~= "string" then return end
-    ResearchUnit(unit, reason)
+    if not expectedGUID then ResearchUnit(unit, reason) end
     if not combat then
         if reason ~= "nameplate-removed" and reason ~= "pet" then ObserveEarly(unit) end
         return
     end
     local isPlayer = ReadIdentity(UnitIsPlayer, unit)
     local guid, status = ReadIdentity(UnitGUID, unit)
+    if expectedGUID and (guid ~= expectedGUID or isPlayer ~= true) then return end
     local oldPlayer, oldPet = combat.playerTokens[unit], combat.petTokens[unit]
     combat.playerTokens[unit], combat.petTokens[unit] = nil, nil
     if isPlayer == false then
@@ -1014,7 +1015,12 @@ local function Observe(unit, reason)
     Call(unitState, "inCombat", UnitAffectingCombat, unit)
     Call(unitState, "dead", UnitIsDeadOrGhost, unit)
     Call(unitState, "feign", UnitIsFeignDeath, unit)
-    if Value(UnitGUID(unit)) ~= guid then return end
+    Call(unitState, "pvp", UnitIsPVP, unit)
+    Capture(unitState, "race", Call(unitState, "raceName", UnitRace, unit))
+    Call(unitState, "sex", UnitSex, unit)
+
+    if Value(UnitGUID(unit)) ~= guid or (observer and (ReadIdentity(UnitGUID, observer) ~= observerGUID
+        or ReadIdentity(UnitGUID, observer .. "target") ~= guid)) then return end
     if type(unitState.dead) == "boolean" and (not unitState.dead or unitState.feign == false) then
         local life = contact.life or {}
         if not life[#life] or life[#life].dead ~= unitState.dead then
@@ -1022,10 +1028,6 @@ local function Observe(unit, reason)
             contact.life = life
         end
     end
-    Call(unitState, "pvp", UnitIsPVP, unit)
-    Capture(unitState, "race", Call(unitState, "raceName", UnitRace, unit))
-    Call(unitState, "sex", UnitSex, unit)
-
     local previous = contact.latest
     contact.initial = contact.initial or unitState
     contact.latest = unitState
@@ -1043,6 +1045,26 @@ local function Observe(unit, reason)
             contact.changes[#contact.changes + 1] = previous
         else
             contact.changeOverflow = (contact.changeOverflow or 0) + 1
+        end
+    end
+    local target = unitState.targetGUID
+    if not expectedGUID and combat.startInstanceType == "none" and not combat.areaChanged
+        and reason ~= "nameplate-removed" and unitState.opponent == true and unitState.dead == false
+        and unitState.inCombat == true and type(target) == "string" and target:match("^Player%-.+")
+        and target ~= combat.startRow.player.guid and target ~= guid then
+        local known = combat.contacts[target]
+        if known and known.latest and now - known.latest.uptime < 0.25 then return end
+        local attempts = combat.focusReads
+        if attempts[target] and now - attempts[target] < 0.25 then return end
+        if not addon.WorldInterventionWindow or not addon.WorldInterventionWindow(guid, addon.EncounterContext(), combat.startedUptime) then return end
+        if not attempts[target] then
+            if combat.focusReadCount == 16 then return end
+            combat.focusReadCount = combat.focusReadCount + 1
+        end
+        attempts[target] = now
+        local token = addon.WorldPlayerToken(target, unit .. "target")
+        if token and ReadIdentity(UnitGUID, unit) == guid and ReadIdentity(UnitGUID, unit .. "target") == target then
+            Observe(token, "opponent-target", target, unit, guid)
         end
     end
 end
@@ -1086,7 +1108,8 @@ function handlers.PLAYER_REGEN_DISABLED()
         earlyContacts = earlyContacts,
         auraUpdates = {}, auraSignals = {}, currentUpdates = {},
         petOwners = {}, petSamples = {}, petCount = 0, petChecks = 0, petSignals = {},
-        playerTokens = {}, petTokens = {}, contactCount = 0, meterUpdates = {}, meterUpdateCount = 0,
+        playerTokens = {}, petTokens = {}, contactCount = 0, focusReads = {}, focusReadCount = 0,
+        meterUpdates = {}, meterUpdateCount = 0,
         groupChanges = {}, groupChangeCount = 0, restrictedKills = 0,
         startRow = row, superseded = previous,
     }
@@ -1492,6 +1515,7 @@ function handlers.UNIT_AURA(unit, update)
         stats["added:" .. reason] = (stats["added:" .. reason] or 0) + 1
         return
     end
+    local observedTarget
     local rows = combat.auraUpdates
     local count = math.min(#auras, 20 - #rows)
     stats.omitted = (stats.omitted or 0) + (#auras - count)
@@ -1500,7 +1524,14 @@ function handlers.UNIT_AURA(unit, update)
         aura.uptime = Value(GetTime())
         aura.token = unit
         Call(aura, "targetGUID", UnitGUID, unit)
+        if aura.isHarmful == true and not observedTarget then
+            observedTarget = true
+            Observe(unit, "aura-target")
+        end
         if type(aura.sourceUnit) == "string" then
+            if aura.isHarmful == true and IsTracked(aura.sourceUnit) and aura.sourceUnit ~= unit then
+                Observe(aura.sourceUnit, "harmful-aura")
+            end
             Call(aura, "sourceGUID", UnitGUID, aura.sourceUnit)
             if type(aura.sourceGUID) == "string" and aura.sourceGUID:match("^Pet%-.+") then Observe(aura.sourceUnit, "aura-source") end
         end
