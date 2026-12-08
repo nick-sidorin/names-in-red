@@ -3200,8 +3200,9 @@ are exercised by Lua mocks.
 The book places the map summary before Battleground battle history. These
 pages and Open-world skirmish history use icon-only
 `LargeSideTabButtonTemplate` buttons from
-`Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml`. Each global page
-uses the same localized label for its heading and side-button tooltip.
+`Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml`. Both history pages
+use matching localized headings and side-button tooltips. The gallery
+keeps its side-button tooltip and omits the inner heading.
 The gallery places four passive cards directly in the page frame. The
 body creates no scroll frame or scrollbar. Cards share one layout with
 metric tooltips. The history page opens separately
