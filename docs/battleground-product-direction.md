@@ -73,8 +73,11 @@ Battlemaster list. The four-map gallery is a 2 × 2 grid in fixed level-unlock
 order (PM proposed): Warsong Gulch (10v10, level 10), Arathi Basin (15v15,
 level 20), Darkspear Islands (15v15, level 30), Alterac Valley (40v40,
 level 51). Keep equal-size cards, including Alterac Valley. Fit the complete 2 × 2
-composition to the standard book's available interior with consistent margins
-and gutters; do not make a scrollable list at the standard size. Do not include Eye of the Storm, Strand of
+composition edge-to-edge in the available book content area, without a gallery
+heading, shared decorative backdrop, inner trim, margins or gutters. Preserve
+the outer book chrome and navigation. Use four adjacent equal tiles without
+stretching or cropping the artwork; resolve aspect-ratio conflicts explicitly
+before locking geometry. Keep the localized Battlegrounds tab tooltip. Do not include Eye of the Storm, Strand of
 the Ancients, Isle of Conquest, Twin Peaks or Battle for Gilneas. Never reorder
 by play count, reputation, activity, locale or other changing statistics.
 Validate catalogue IDs against the actual Forever client; Darkspear Islands
@@ -101,6 +104,13 @@ for three metrics. Fit runtime anchors to the approved painted apertures;
 validate actual localized glyphs and fill endpoints in the client before
 freezing common geometry for the remaining three underlays. Preserve the
 original art rather than regenerating it during engineering integration.
+The owner selected the 1536 × 1024 text-free Warsong illustration with the
+Silverwing Sentinels banner on the left and Horde banner on the right, no
+standing flourishes or added metric cups. Reuse the existing illustrated
+PvP Rank progress-fill artwork recolored green, preserving its depth and
+progressive reveal within the painted rail. Keep the title niche, move
+outcome anchors inward, center standing between emblem and rail, and lift
+footer values away from the border. Final client fit remains to be reviewed.
 The card also includes recorded Battles, Victories, Defeats, Honorable Kills
 and earned Honor. The owner explicitly retained victories and defeats after
 the initial reputation-focused discussion; they should be more prominent
