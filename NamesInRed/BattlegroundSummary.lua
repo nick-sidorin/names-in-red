@@ -5,13 +5,13 @@ local rewardFields = { honorKills = "honorableKills", honorPoints = "honorGained
 
 -- Forever unlock order is independent of the character's queue eligibility.
 local catalog = {
-    { map = 489, list = 2, art = "Warsong", label = "battlegroundWarsong", Alliance = 890, Horde = 889,
+    { map = 489, list = 2, art = "Warsong", label = "battlegroundWarsong", tab = "battlegroundWarsongTab", Alliance = 890, Horde = 889,
         tint = { 0.37, 0.74, 0.42 } },
-    { map = 529, list = 3, art = "Arathi", label = "battlegroundArathi", Alliance = 509, Horde = 510,
+    { map = 529, list = 3, art = "Arathi", label = "battlegroundArathi", tab = "battlegroundArathiTab", Alliance = 509, Horde = 510,
         tint = { 0.84, 0.55, 0.26 } },
-    { map = 2997, list = 1157, art = "Darkspear", label = "battlegroundDarkspear", Alliance = 2799, Horde = 2798,
+    { map = 2997, list = 1157, art = "Darkspear", label = "battlegroundDarkspear", tab = "battlegroundDarkspearTab", Alliance = 2799, Horde = 2798,
         tint = { 0.61, 0.68, 0.53 } },
-    { map = 30, list = 1, art = "Alterac", label = "battlegroundAlterac", Alliance = 730, Horde = 729,
+    { map = 30, list = 1, art = "Alterac", label = "battlegroundAlterac", tab = "battlegroundAlteracTab", Alliance = 730, Horde = 729,
         tint = { 0.60, 0.79, 0.92 } },
 }
 local maps, nativeNames = {}, {}
@@ -179,7 +179,8 @@ end
 function addon.BattlegroundSummaryRows(db)
     local rows, cache = {}, addon.BattlegroundSummary(db)
     for index, item in ipairs(catalog) do
-        rows[index] = { map = item.map, totals = cache.maps[item.map], reputation = cache.reputation[item.map] }
+        rows[index] = { map = item.map, tab = L[item.tab], totals = cache.maps[item.map],
+            reputation = cache.reputation[item.map] }
     end
     return rows
 end
@@ -343,7 +344,11 @@ local function ProgressTrack(card, Place, scaleX, scaleY, tint, hasArt, layout)
     end
 end
 
-local function CreateCard(parent, width, height, item)
+function addon.CreateBattlegroundSummaryCard(parent, map)
+    local item = maps[map]
+    -- Keep source anchors and text at the same relative size as the art.
+    local pageScale = parent:GetWidth() / 400
+    local width, height = parent:GetWidth() / pageScale, parent:GetHeight() / pageScale
     local layout = item.art == "Warsong" and warsongArt or draftArt
     local scaleX, scaleY = width / layout.width, height / layout.height
     if layout.preserveAspect then
@@ -352,9 +357,10 @@ local function CreateCard(parent, width, height, item)
     end
     local artWidth, artHeight = layout.width * scaleX, layout.height * scaleY
     local card = CreateFrame("Frame", nil, parent)
-    card:SetSize(width, height)
+    card:SetAllPoints(parent)
     local art = CreateFrame("Frame", nil, card)
     art:SetSize(artWidth, artHeight)
+    art:SetScale(pageScale)
     art:SetPoint("CENTER", card, "CENTER")
     local function Place(region, slot)
         local x, y, w, h = unpack(slot)
@@ -420,17 +426,4 @@ local function CreateCard(parent, width, height, item)
         for _, update in ipairs(updates) do update(entry.totals) end
     end
     return card
-end
-
-function addon.CreateBattlegroundSummaryGrid(page)
-    -- The pane determines the production art aspect, independent of temporary assets.
-    local cardWidth, cardHeight = page:GetWidth() / 2, page:GetHeight() / 2
-    local cards = {}
-    for index, item in ipairs(catalog) do
-        local card = CreateCard(page, cardWidth, cardHeight, item)
-        local column, row = (index - 1) % 2, math.floor((index - 1) / 2)
-        card:SetPoint("TOPLEFT", page, "TOPLEFT", column * cardWidth, -row * cardHeight)
-        cards[index] = card
-    end
-    return cards
 end

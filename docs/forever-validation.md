@@ -3201,11 +3201,15 @@ The book places the map summary before Battleground battle history. These
 pages and Open-world skirmish history use icon-only
 `LargeSideTabButtonTemplate` buttons from
 `Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml`. Both history pages
-use matching localized headings and side-button tooltips. The gallery
-keeps its side-button tooltip and omits the inner heading.
-The gallery places four passive cards directly in the page frame. The
-body creates no scroll frame or scrollbar. Cards share one layout with
-metric tooltips. The history page opens separately
+use matching localized headings and side-button tooltips. The map summary
+has a side-button tooltip and four short map tabs above the artwork.
+The tabs use the same `PanelTopTabButtonTemplate` and selected highlight
+as the rival profile. The template is defined in
+`Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml` and sized by
+`PanelTemplates_TabResize`. Tabs sit on the shared header strip, to the
+left of the measured issue-report controls. Hover shows the full map name.
+The first visit selects Warsong Gulch. The selection persists for the UI
+session. Only the selected card is shown. The history page opens separately
 and lists the complete archive.
 
 The fixed Forever order follows the four supported level unlocks. The
@@ -3214,7 +3218,7 @@ Blizzard CDN `BattlemasterList.db2` and `BattlemasterListXMap.db2` data
 level requirements, team sizes and instance maps below. The native queue
 UI filters by eligibility, so it only supplies localized names for
 matching entries and does not determine card visibility. Rows outside
-this gallery's catalog are retained in the archive.
+the summary catalog are retained in the archive.
 
 | Map | Unlock | Team size | Instance map | Battlemaster list | Alliance faction | Horde faction |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -3246,20 +3250,21 @@ read of a missing or outdated cache also rebuilds. Normal page refreshes
 read the cache in catalog order. Full reset clears the cache with the
 archive. Tests cover both factions and Darkspear IDs, unavailable
 reputation, signed thresholds, draw and unresolved outcomes, retries,
-import, reset, rebuild, fixed grid positions and footer layout.
+import, reset, rebuild, tab order and selection, full-name tooltips, card visibility and footer layout.
 
 #### Battleground artwork and overlay contract
 
 As in illustrated PvP Rank, each overlay is anchored in source-image
 pixels. The 812 × 670 book has a 65-unit header, 5-unit bottom inset
 and 5 / 7-unit left / right insets. The 800 × 600 content pane is the
-full-bleed grid viewport. Its four slots are 400 × 300 UI units (4:3)
-with no grid gaps or inset. Physical pixel size depends on UI scale.
+full-size card viewport. The card shares this pane's bounds. Its internal
+400 × 300 art and overlays use a uniform frame scale of 2. Physical pixel
+size depends on UI scale.
 The sidebar retains the localized page tooltip.
 
 The three draft maps keep their 500 × 350 art in 512 × 512 TGAs.
 The approved Warsong artwork is 1536 × 1152, so the complete 4:3 image
-fills its 400 × 300 slot at a uniform scale. The full authored rectangle
+fills the 800 × 600 content pane at a uniform scale. The full authored rectangle
 sits at the top-left of a 2048 × 2048 texture, with UV extent
 0.75 × 0.5625. Padding is outside the visible UVs.
 
@@ -3326,7 +3331,7 @@ the texture at full width and rounds the moving edge. The fill is hidden
 at zero or when progress is unavailable. At maximum the mask clears
 the visible aperture so the artwork's fixed round end is visible.
 
-The 400 × 300 composites use the native Roman and Cyrillic Friz
+The artwork composites use the native Roman and Cyrillic Friz
 fonts and the native reputation badge. They verify the Russian and
 longer French title placements, footer alignment and separation from
 the art. Mocks and the composite check the fixed fill at 0%, 25%, 50%,
