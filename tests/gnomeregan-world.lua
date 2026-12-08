@@ -2589,3 +2589,95 @@ if not arg[1] or arg[1] == "mutual-pursuit-history" then
     end
     print("Historical group pursuit preserves both timelines, changing rosters, attribution and rewards")
 end
+
+if not arg[1] or arg[1] == "outside-intervention" then
+    for _, scenario in ipairs({ "early", "late", "nameplate", "native-token", "outside-kill", "direct-aura",
+        "npc", "after-death", "secret", "secret-lookup", "token-reused", "no-window", "unrelated-victim" }) do
+        Reset()
+        units.party1, units.target, units.targettarget, units.targettargettarget = nil, first, nil, nil
+        local secret = {}
+        local guid, name, isPlayer = UnitGUID, UnitName, UnitIsPlayer
+        issecretvalue = function(value) return value == secret end
+        if scenario == "secret" then
+            function UnitGUID(unit) if unit == "targettarget" then return secret end return guid(unit) end
+        elseif scenario == "token-reused" then
+            function UnitName(unit)
+                if unit == "targettarget" then
+                    units[unit] = second
+                    return friend.name
+                end
+                return name(unit)
+            end
+        end
+        Begin()
+        if scenario ~= "no-window" then Aura("player", "target") end
+        Advance(scenario == "early" and 1 or 12)
+        units.targettarget = friend
+        units.targettargettarget = scenario == "npc" and { id = "Creature-unrelated", faction = "Horde" } or first
+        if scenario == "nameplate" then
+            units.target, units.targettarget = nil, nil
+            units.nameplate1, units.nameplate1target, units.nameplate1targettarget = first, friend, first
+            Fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+        elseif scenario == "native-token" or scenario == "secret-lookup" then
+            units.focus, units.focustarget = friend, first
+            function UnitIsPlayer(unit)
+                if unit == "targettarget" then return false end
+                local id = UnitGUID(unit)
+                return type(id) == "string" and id:match("^Player%-") ~= nil
+            end
+            UnitTokenFromGUID = function(id)
+                if id == ally then return scenario == "secret-lookup" and secret or "focus" end
+            end
+            Fire("UNIT_TARGET", "target")
+        elseif scenario == "outside-kill" or scenario == "no-window" or scenario == "unrelated-victim" then
+            units.mouseover = friend
+            if scenario == "unrelated-victim" then
+                units.nameplate1 = second
+                Fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+                Kill(ally, second)
+            else
+                Kill(ally, first)
+                Kill(ally, first) -- same opponent life and same readable actor
+            end
+        elseif scenario == "direct-aura" then
+            Aura("targettarget", "target")
+        elseif scenario == "after-death" then
+            first.dead = true
+            Fire("UNIT_FLAGS", "target")
+            Advance(0.3)
+            units.mouseover, units.mouseovertarget = friend, first
+            Fire("UPDATE_MOUSEOVER_UNIT")
+        else
+            Fire("UNIT_TARGET", "target")
+        end
+        Advance(0.35)
+        if scenario ~= "no-window" and scenario ~= "unrelated-victim" and not first.dead then
+            first.dead = true
+            Fire("UNIT_FLAGS", "target")
+            if scenario == "nameplate" then Fire("UNIT_FLAGS", "nameplate1") end
+        end
+        End()
+        Advance(16)
+        local fight = addon.db.skirmishes and addon.db.skirmishes["world:1"]
+        if scenario == "no-window" then
+            assert(not fight)
+        else
+            assert(fight and not addon.db.skirmishes["world:2"], scenario)
+            local admitted = scenario == "early" or scenario == "late" or scenario == "nameplate"
+                or scenario == "native-token" or scenario == "outside-kill" or scenario == "direct-aura"
+            assert(#fight.allies == (admitted and 2 or 1), scenario .. " roster")
+            if admitted then assert(fight.allies[2].id == ally, scenario) end
+            local attributed = 0
+            for _, event in ipairs(fight.events) do
+                if event.kind == "kill" and event.actorID == ally then attributed = attributed + 1 end
+            end
+            assert(attributed == (scenario == "outside-kill" and 1 or 0), scenario .. " attribution")
+            assert(addon.Ledger.PersonalCombatScore(addon.db, first.id) == 0, scenario .. " local score")
+        end
+        UnitGUID, UnitName, UnitIsPlayer, UnitTokenFromGUID, issecretvalue = guid, name, isPlayer, nil, nil
+        units.targettarget, units.targettargettarget, units.mouseovertarget = nil, nil, nil
+        units.focus, units.focustarget, units.nameplate1target, units.nameplate1targettarget = nil, nil, nil, nil
+        Fire("NAME_PLATE_UNIT_REMOVED", "nameplate1")
+    end
+    print("Confirmed outside-group contacts and finishing blows remain scoped to their world fight")
+end

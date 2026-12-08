@@ -756,6 +756,18 @@ local function LateWindow(place)
     end
 end
 
+-- Unit-token reads and outside-group finishes can only extend an already
+-- confirmed world confrontation in this window and scope.
+function addon.WorldInterventionWindow(enemy, place, started)
+    if not Origin() then return end
+    local window = open or LateWindow(place)
+    if not Valid(window) or window.area ~= area or not Pending(window.record)
+        or window.segment.observationStopped or not SameScope(window.place, place)
+        or (started and (not window.localStart or math.abs(window.localStart - started) > 0.05))
+        or not Present(window.record.battle.enemies, enemy) then return end
+    return window
+end
+
 function addon.HonorWorldWindow()
     local place = addon.EncounterContext()
     if Valid(open) and SameScope(open.place, place) then return open end
@@ -956,6 +968,9 @@ function addon.RecordWorldEncounter(guid, name, direction, context)
     if not origin then return end
     context.origin = context.origin or origin
     if context.origin ~= origin then return end
+    if context.outsideGroup and (not bound or addon.WorldInterventionWindow(guid, context) ~= bound) then
+        return nil, nil, "unlinked"
+    end
     local candidate = open
     if candidate and candidate.record and not Pending(candidate.record) then candidate = nil end
     local linked = not bound and LinkedWindow(guid, context.actorID, context)
@@ -1224,6 +1239,7 @@ local function ObserveHarmfulAura(targetUnit, aura)
         or (to ~= "Alliance" and to ~= "Horde") or from == to then return end
     local friendly, hostile, ally, enemy = target, actor, affected, source
     if from == faction then friendly, hostile, ally, enemy = actor, target, source, affected end
+    if friendly ~= self and (Readable(UnitGUID(ally)) ~= friendly or Readable(UnitGUID(enemy)) ~= hostile) then return end
     local window = open
     if Valid(window) and window.record and not Pending(window.record) then window = nil end
     local record = Valid(window) and window.record

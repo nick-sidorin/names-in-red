@@ -3194,6 +3194,59 @@ original reward totals and the retained diagnostics survive repeated open.
 The fixture retains only anonymized evidence. Live event ordering, separate
 PvE death, repeat reads, a new life after resurrection and timeline display
 are exercised by Lua mocks.
+### Late world intervention and outside-group finishing blows
+
+Forever's generated `UnitDocumentation.lua` lists
+`UnitTokenFromGUID(guid)` as optional and identity-restricted. Native
+`TooltipUtil.GetDisplayedUnit` uses that lookup for GUID-backed tooltips.
+For a living enemy already in the confirmed world fight, the addon reads
+one target hop from the visible observer token (including
+`targettarget` and nameplate targets). It uses the native GUID lookup
+only when the direct token is unusable. It checks both the observer and
+the observed GUID before and after the identity fields. Reads are driven
+by existing unit and aura events, rate-limited per target and capped at
+16 distinct investigated targets per window. They cannot follow a second
+hop, start new fights or bypass secret values.
+
+A later ally can qualify through reciprocal readable focus while both
+characters are alive, PvP-flagged where applicable, and in combat. The
+samples must be within two seconds, with no known disengagement,
+retarget or death between them. The enemy must have an independently
+proven direct local link. Prior early-join evidence and bounded corpse
+recovery remain in use. The owned historical diagnostic window may
+include a confirmed harmful aura up to 500 ms before the native start
+when its saved map, start and exact end provenance agree. This recovery
+changes the roster and preserves direct attribution. A bystander,
+an unverified GUID or a first observation after the enemy's death
+cannot establish the later link. Directed harmful auras and scoped
+Damage Meter links still qualify on their existing independent paths.
+
+Forever declares `PARTY_KILL` synchronous, with attacker and target
+GUIDs that may both become secret. The declaration does not promise
+delivery for a player outside the group. When an event is delivered
+with readable endpoints, an outside-group attacker can qualify through
+a stable, readable friendly unit identity or a recent verified identity
+from that same window. The victim must already be an opponent in the
+open or just-closed confirmed world fight. Duplicate notifications use
+the existing same-life deduplication. No historical finishing blow is
+inferred from target selection, an untimed Damage Meter total, a nearby
+player or an ally's participation. Death Recap describes the local
+character's death and does not identify a different player's victim.
+
+Full private build 71309 replay confirmed the Feralas 1×1 Victory
+(`world:93`) before and after the change, including one observed enemy
+death with unknown finisher, 1,332 outgoing damage, 1,761 incoming
+damage, 1 HK and 5 Honor. The early target's GUID never had a verifiable
+identity. A different friendly player first appeared 1.674 seconds
+after the first enemy corpse observation and supplied no directed
+action. The window had no qualifying `PARTY_KILL` and no Deaths meter
+rows. A different retained skirmish (`world:84`) did have reciprocal
+alive combat samples 0.567 seconds apart before the death, and gains
+one ally while keeping its original finishing blow and rewards.
+The other 86 records, including Feralas, retain their content and
+the results repeat after a copied SavedVariables reload. The input
+archive stays private. Live delivery of outside-group events and
+identity-token readability remain open client checks.
 
 ### Saved battleground map summaries
 
