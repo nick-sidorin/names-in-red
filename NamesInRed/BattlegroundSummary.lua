@@ -221,11 +221,11 @@ local draftArt = {
     honorPoints = { 92, 264, 134, 60 }, battles = { 250, 264, 134, 60 }, honorKills = { 408, 264, 134, 60 },
 }
 local warsongArt = {
-    width = 1536, height = 1024, canvas = 2048, preserveAspect = true, singleLineTitle = true,
-    title = { 768, 61, 730, 77 }, emblem = { 768, 252, 200, 200 }, standing = { 768, 511, 680, 74 },
-    rail = { 768, 634, 828, 61 }, fill = { 354, 648, 828, 40 }, illustratedFill = true,
-    wins = { 500, 324, 320, 300 }, losses = { 1036, 324, 320, 300 },
-    honorPoints = { 279, 768, 394, 170 }, battles = { 768, 768, 394, 170 }, honorKills = { 1257, 768, 394, 170 },
+    width = 1536, height = 1152, canvas = 2048, preserveAspect = true, singleLineTitle = true,
+    title = { 768, 70, 760, 81 }, emblem = { 768, 301, 210, 210 }, standing = { 768, 584, 670, 76 },
+    rail = { 768, 710, 828, 72 }, fill = { 354, 723, 828, 48 }, illustratedFill = true,
+    wins = { 477, 335, 330, 300 }, losses = { 1059, 335, 330, 300 },
+    honorPoints = { 283, 887, 394, 185 }, battles = { 768, 887, 394, 185 }, honorKills = { 1253, 887, 394, 185 },
 }
 local artPath = "Interface\\AddOns\\NamesInRed\\Art\\"
 

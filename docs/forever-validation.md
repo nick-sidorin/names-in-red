@@ -3258,15 +3258,10 @@ with no grid gaps or inset. Physical pixel size depends on UI scale.
 The sidebar retains the localized page tooltip.
 
 The three draft maps keep their 500 × 350 art in 512 × 512 TGAs.
-The current 3:2 Warsong artwork is temporarily fit inside its slot at
-400 × 266⅔, leaving 16⅔ UI units of uncovered pane on either side of
-its vertical center. This fit adds no backing texture or baked bars.
-Full bleed requires a matching 4:3 underlay. Draw Warsong at exactly
-1536 × 1152 to retain the current horizontal source resolution and
-add 128 painted rows. Export the entire authored rectangle into the
-top-left of a 2048 × 2048 texture, with UV extent 0.75 × 0.5625.
-Decorative elements and empty metric targets belong inside the
-authored rectangle. Padding is outside the visible UVs.
+The approved Warsong artwork is 1536 × 1152, so the complete 4:3 image
+fills its 400 × 300 slot at a uniform scale. The full authored rectangle
+sits at the top-left of a 2048 × 2048 texture, with UV extent
+0.75 × 0.5625. Padding is outside the visible UVs.
 
 | Draft placement | Source pixel coordinates (top-left origin) |
 | --- | --- |
@@ -3306,22 +3301,19 @@ was on the manually packed BLP2 path with explicit trilinear filtering.
 The precise interpretation of that encoding or filter by Forever
 cannot be established from offline decoding.
 
-The preview uses the tested TGA export convention: uncompressed
-32-bit BGRA, bottom-origin scanlines, descriptor 0x08 and the same
-full 2048 × 2048 canvas size as PvP Rank. It loads through the usual
-`SetTexture(path)` path. The 1536 × 1024 visible rectangle decodes
-pixel-for-pixel against the approved PNG. The TGA has no embedded
-mip levels. This isolates the client-specific path without changing
-the composition or the source-coordinate overlay.
+The approved muted 4:3 PNG uses the tested uncompressed 32-bit BGRA
+TGA export with bottom-origin scanlines, descriptor 0x08, and the same
+2048 × 2048 canvas size as PvP Rank. The full visible 1536 × 1152
+rectangle decodes pixel-for-pixel against the supplied PNG.
 
 | Warsong placement | Source pixel coordinates (top-left origin) |
 | --- | --- |
-| Map title | x = 768 center, y = 61 top, 730 × 77 |
-| Wins and losses | x = 500 / 1036 centers, y = 324 top, 320 × 300 each |
-| Reputation badge | x = 768 center, y = 252 top, 200 × 200 |
-| Standing | x = 768 center, y = 511 top, 680 × 74 |
-| Fill opening | x = 354 left, y = 648 top, 828 × 40 |
-| Honor, battles played and HK | x = 279 / 768 / 1257 centers, y = 768 top, 394 × 170 each |
+| Map title | x = 768 center, y = 70 top, 760 × 81 |
+| Wins and losses | x = 477 / 1059 centers, y = 335 top, 330 × 300 each |
+| Reputation badge | x = 768 center, y = 301 top, 210 × 210 |
+| Standing | x = 768 center, y = 584 top, 670 × 76 |
+| Fill opening | x = 354 left, y = 723 top, 828 × 48 |
+| Honor, battles played and HK | x = 283 / 768 / 1253 centers, y = 887 top, 394 × 185 each |
 
 The title font scales down for the carved one-line niche. The reputation
 fill reuses the PvP Rank energy source before its faction-specific track
@@ -3329,11 +3321,15 @@ cutout. The green channel takes the original blue intensity and the
 other channels take the same muted factors as the Horde recolor,
 preserving the energy detail and source transparency. The new
 `BattlegroundWarsongFill.tga` adds an alpha clip based on the exact
-Silverwing slot. A moving `AllianceProgressMask.tga` reveal keeps
+muted 4:3 artwork channel. A moving `AllianceProgressMask.tga` reveal keeps
 the texture at full width and rounds the moving edge. The fill is hidden
 at zero or when progress is unavailable. At maximum the mask clears
 the visible aperture so the artwork's fixed round end is visible.
 
-The mock tests and a 400-pixel composite cover 0%, 25%, 50%, 75% and 100%.
-The package manifest verifies the added fill and BLP mip chain. Actual
-Forever texture and text rendering remain live-client checks.
+The 400 × 300 composites use the native Roman and Cyrillic Friz
+fonts and the native reputation badge. They verify the Russian and
+longer French title placements, footer alignment and separation from
+the art. Mocks and the composite check the fixed fill at 0%, 25%, 50%,
+75% and 100%. The package manifest verifies the two TGA assets. The
+composite is an offline reference, and native client rendering remains
+a live check.

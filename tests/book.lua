@@ -2182,15 +2182,13 @@ local function CheckBookLifecycle()
             assert(card.anchor[5] == -math.floor((index - 1) / 2) * 300)
             local art = assert(FindRegion(card, "texture", "Interface\\AddOns\\NamesInRed\\Art\\Battleground" .. name .. ".tga"))
             local expectedWidth, expectedHeight, textureSize = 500, 350, 512
-            local displayHeight = card.height
             if index == 1 then
-                expectedWidth, expectedHeight, textureSize = 1536, 1024, 2048
-                displayHeight = card.width * expectedHeight / expectedWidth
+                expectedWidth, expectedHeight, textureSize = 1536, 1152, 2048
                 assert(not art.filter and art.parent.anchor[1] == "CENTER")
             end
             assert(art.bounds == art.parent and art.parent.parent == card)
             assert(art.texcoords[2] == expectedWidth / textureSize and art.texcoords[4] == expectedHeight / textureSize)
-            assert(art.parent:GetWidth() == 400 and math.abs(art.parent:GetHeight() - displayHeight) < 0.001)
+            assert(art.parent:GetWidth() == 400 and art.parent:GetHeight() == 300)
         end
         assert(canvas:GetWidth() - lowerRight.anchor[4] - lowerRight.width == 0)
         assert(canvas:GetHeight() + lowerRight.anchor[5] - lowerRight.height == 0)
@@ -2203,23 +2201,24 @@ local function CheckBookLifecycle()
         assert(honor.anchor[5] == battles.anchor[5] and battles.anchor[5] == hk.anchor[5])
         assert(not first.scripts.OnMouseUp and sideTabs[4].checked)
         local standingLabel = assert(FindText(first, "Friendly fixture"))
-        assert(standingLabel.anchor[5] == -511 * (first.width / 1536))
+        assert(standingLabel.anchor[5] == -584 * (first.width / 1536))
         local wins = assert(FindText(first, addon.L.wins)).parent
         local losses = assert(FindText(first, addon.L.losses)).parent
-        assert(wins.anchor[4] == 500 * (first.width / 1536) and losses.anchor[4] == 1036 * (first.width / 1536))
-        assert(honor.anchor[5] == -768 * (first.width / 1536))
+        assert(wins.anchor[4] == 477 * (first.width / 1536) and losses.anchor[4] == 1059 * (first.width / 1536))
+        assert(honor.anchor[5] == -887 * (first.width / 1536))
         assert(not FindRegion(canvas, "atlas", "common-insideframe"))
         assert(not FindRegion(canvas, "texture", addon.battlefieldArtPath))
-        assert(FindRegion(first, "texture", "Interface\\Icons\\Achievement_Reputation_05"))
+        local emblem = assert(FindRegion(first, "texture", "Interface\\Icons\\Achievement_Reputation_05"))
+        assert(emblem.anchor[4] == 768 * (first.width / 1536) and emblem.anchor[5] == -301 * (first.width / 1536))
         assert(FindRegion(first, "texture", addon.swordsIconPath))
         assert(FindRegion(first, "texture", addon.defeatShieldPath))
         local fill = assert(FindRegion(first, "texture", "Interface\\AddOns\\NamesInRed\\Art\\BattlegroundWarsongFill.tga"))
         local scale = first.width / 1536
-        local openingWidth, openingHeight = 828 * scale, 40 * scale
+        local openingWidth, openingHeight = 828 * scale, 48 * scale
         local reveal = assert(fill.mask)
         assert(reveal.texture == "Interface\\AddOns\\NamesInRed\\Art\\AllianceProgressMask.tga")
         local title = assert(FindText(first, addon.L.battlegroundWarsong))
-        assert(title.anchor[4] == 768 * scale and title.anchor[5] == -61 * scale
+        assert(title.anchor[4] == 768 * scale and title.anchor[5] == -70 * scale
             and title.maxLines == 1 and not title.wordWrap)
         local longTitle = string.rep("W", 33)
         local summaryName = addon.BattlegroundSummaryName
@@ -2232,7 +2231,7 @@ local function CheckBookLifecycle()
         addon.RefreshBattlegroundSummary()
         assert(title:GetText() == addon.L.battlegroundWarsong and title.font == "GameFontNormalLarge")
         assert(fill.anchor[1] == "TOPLEFT" and fill.anchor[2] == title.parent
-            and fill.anchor[4] == 354 * scale and fill.anchor[5] == -648 * scale and fill.height == openingHeight)
+            and fill.anchor[4] == 354 * scale and fill.anchor[5] == -723 * scale and fill.height == openingHeight)
         assert(fill:GetWidth() == openingWidth)
         for _, percent in ipairs({ 0, 25, 50, 75, 100 }) do
             current = minimum + (maximum - minimum) * percent / 100
