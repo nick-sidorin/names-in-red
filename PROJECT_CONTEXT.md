@@ -60,8 +60,17 @@ textures. PM inspected the packaged underlays and runtime anchor code; the
 art contract is ready for first-pass illustration (500 × 350 visible source
 pixels in 512 × 512 TGA, 380 × 266 UI units per standard card). See the
 [technical overlay contract](docs/forever-validation.md#battleground-artwork-and-overlay-contract).
-Native font fit, reputation rendering and final art still await in-client
-review. No runtime acceptance or release.
+The owner reviewed the initial live Warsong card and requested the rank-style
+edge-to-edge gallery without heading, shared backdrop, inner trim or gutters,
+plus higher texture fidelity and refined anchors. #80 head `40b38d3` reports
+adjacent 400 × 280 cards in an 800 × 560 art region, 20-unit top/bottom bands,
+and full-resolution BGRA BLP2 with mipmaps and trilinear filtering; actual
+client rendering still requires validation. The owner selected the new
+1536 × 1024 blank Warsong art with opposing Silverwing and Horde banners.
+Preserve it unchanged; reuse the illustrated rank fill recolored green.
+Reconcile full-bleed geometry with the new aspect ratio and check real
+localized text, progress edges and metric placement. No runtime acceptance
+or release.
 See the progression overview contract in battleground-product-direction.md.
 
 ### Open-world continuity and mixed lethal source — 7 December 2026
