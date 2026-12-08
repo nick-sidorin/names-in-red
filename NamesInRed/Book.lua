@@ -560,10 +560,10 @@ local function CreateBattlegroundSummaryPage(leftInset, contentTop, contentWidth
     function page:Refresh()
         local rows = addon.BattlegroundSummaryRows(addon.db)
         local bar = CreateFrame("Frame", nil, self)
-        bar:SetPoint("BOTTOMLEFT", self, "TOPLEFT", 19, 5)
-        bar:SetSize(window:GetWidth() - 24 - reportWidth - 20, 32)
-        -- Native tabs extend beyond their anchors. Leave room for that art and the report block.
-        bar.maxTabWidth = math.floor((bar:GetWidth() - (#rows - 1) * 3 - 10) / #rows)
+        -- The native 62-unit portrait starts 5 units outside the left frame edge.
+        local headerLeft, reportGap = 76, 20
+        bar:SetPoint("BOTTOMLEFT", self, "TOPLEFT", headerLeft - leftInset, 5)
+        bar:SetSize(window:GetWidth() - headerLeft - reportWidth - reportGap, 32)
         local cards, current = {}
         local function Select(id)
             if current then cards[current]:Hide() end
@@ -584,8 +584,18 @@ local function CreateBattlegroundSummaryPage(leftInset, contentTop, contentWidth
             tab:HookScript("OnHide", HideTooltip)
         end
         PanelTemplates_SetNumTabs(bar, #rows)
+        -- Use natural widths when the locale fits. Include the native gaps and art overhang.
+        local available = bar:GetWidth() - (#rows - 1) * 3 - 10
+        local used = 0
         for _, tab in ipairs(bar.Tabs) do
-            PanelTemplates_TabResize(tab, nil, nil, nil, bar.maxTabWidth)
+            PanelTemplates_TabResize(tab)
+            used = used + tab:GetWidth()
+        end
+        if used > available then
+            bar.maxTabWidth = math.floor(available / #rows)
+            for _, tab in ipairs(bar.Tabs) do
+                PanelTemplates_TabResize(tab, nil, nil, nil, bar.maxTabWidth)
+            end
         end
 
         function self:Refresh()

@@ -442,7 +442,11 @@ function CreateFrame(_, _, parent, template)
         region:SetScript("OnMouseDown", function(self) self.Icon:SetPoint("CENTER", self, "CENTER", -2, -1) end)
         region:SetScript("OnMouseUp", function(self) self.Icon:SetPoint("CENTER", self, "CENTER", -1, 0) end)
     elseif template == "SharedButtonSmallTemplate" then
-        function region:SetTextToFit(value) self:SetText(value) end
+        function region:SetTextToFit(value)
+            self:SetText(value)
+            local label = value:gsub("|T.-|t", "")
+            self:SetWidth(math.max(138, #label * 6 + 44))
+        end
     end
     return region
 end
@@ -1198,7 +1202,9 @@ local function CheckBookLifecycle()
     end
     function PanelTemplates_SetTab(parent, id) parent.selectedTab = id end
     function PanelTemplates_GetSelectedTab(parent) return parent.selectedTab end
-    function PanelTemplates_TabResize() end
+    function PanelTemplates_TabResize(tab, _, _, _, maximum)
+        tab:SetWidth(math.min(tab:GetStringWidth() + 20, maximum or math.huge))
+    end
     function StaticPopup_Hide() end
     function addon.OpenSettings() settingsOpened = settingsOpened + 1 end
     function addon.CreateRivalList(parent, selectRival)
@@ -2172,8 +2178,13 @@ local function CheckBookLifecycle()
         assert(canvas:GetWidth() == 800 and canvas:GetHeight() == 600 and first.bounds == canvas)
         assert(canvas.anchor[2] == 5 and canvas.anchor[3] == -65)
         local bgTabs = assert(FindText(book, addon.L.battlegroundWarsongTab)).parent
-        assert(bgTabs.parent == canvas and bgTabs.anchor[1] == "BOTTOMLEFT" and bgTabs.anchor[5] == 5)
+        assert(bgTabs.parent == canvas and bgTabs.anchor[1] == "BOTTOMLEFT" and bgTabs.anchor[4] + canvas.anchor[2] == 76
+            and bgTabs.anchor[5] == 5)
         assert(#bgTabs.Tabs == 4 and bgTabs.selectedTab == 1 and bgTabs.Tabs[1].SelectedHighlight.shown)
+        local report = assert(FindRegion(book, "template", "SharedButtonSmallTemplate"))
+        local hint = assert(FindText(book, addon.L.issuePrompt))
+        assert(76 + bgTabs:GetWidth() + 20 + 24 + report:GetWidth() + 8 + hint:GetStringWidth() == 812)
+        assert(bgTabs.maxTabWidth == nil)
         local labels = { addon.L.battlegroundWarsongTab, addon.L.battlegroundArathiTab,
             addon.L.battlegroundDarkspearTab, addon.L.battlegroundAlteracTab }
         local fullNames = { addon.L.battlegroundWarsong, addon.L.battlegroundArathi,
@@ -2185,50 +2196,53 @@ local function CheckBookLifecycle()
             tab.scripts.OnLeave(tab)
         end
         local texture = assert(FindRegion(first, "texture", "Interface\\AddOns\\NamesInRed\\Art\\BattlegroundWarsong.tga"))
-        assert(texture.bounds == texture.parent and texture.parent.scale == 2)
-        assert(texture.parent:GetWidth() == 400 and texture.parent:GetHeight() == 300)
-        assert(texture.texcoords[2] == 0.75 and texture.texcoords[4] == 0.5625)
+        assert(texture.bounds == texture.parent and texture.parent.scale == 1)
+        assert(texture.parent:GetWidth() == 800 and texture.parent:GetHeight() == 600)
+        assert(texture.texcoords[2] == 1448 / 2048 and texture.texcoords[4] == 1086 / 2048)
         for index = 2, #fullNames do assert(not FindText(book, fullNames[index])) end
         assert(FindText(first, "0"))
         local honor = assert(FindText(first, addon.L.honor)).parent
         local battles = assert(FindText(first, addon.L.overviewTotal)).parent
         local hk = assert(FindText(first, addon.L.honorableKills)).parent
         assert(honor.width == battles.width and battles.width == hk.width)
+        assert(FindText(first, addon.L.honor).font == "GameFontNormal")
+        assert(FindText(honor, "0").font == "GameFontHighlightHuge")
+        assert(FindText(assert(FindText(first, addon.L.wins)).parent, "0").font == "GameFontHighlightHuge2")
         assert(math.abs(2 * battles.anchor[4] - honor.anchor[4] - hk.anchor[4]) < 0.001)
         assert(honor.anchor[5] == battles.anchor[5] and battles.anchor[5] == hk.anchor[5])
         assert(not first.scripts.OnMouseUp and sideTabs[4].checked)
         local standingLabel = assert(FindText(first, "Friendly fixture"))
-        assert(standingLabel.anchor[5] == -584 * (400 / 1536))
+        assert(standingLabel.anchor[5] == -538 * (800 / 1448))
         local wins = assert(FindText(first, addon.L.wins)).parent
         local losses = assert(FindText(first, addon.L.losses)).parent
-        assert(wins.anchor[4] == 477 * (400 / 1536) and losses.anchor[4] == 1059 * (400 / 1536))
-        assert(honor.anchor[5] == -887 * (400 / 1536))
+        assert(wins.anchor[4] == 410 * (800 / 1448) and losses.anchor[4] == 1038 * (800 / 1448))
+        assert(honor.anchor[5] == -855 * (800 / 1448))
         assert(not FindRegion(canvas, "atlas", "common-insideframe"))
         assert(not FindRegion(canvas, "texture", addon.battlefieldArtPath))
         local emblem = assert(FindRegion(first, "texture", "Interface\\Icons\\Achievement_Reputation_05"))
-        assert(emblem.anchor[4] == 768 * (400 / 1536) and emblem.anchor[5] == -301 * (400 / 1536))
+        assert(emblem.anchor[4] == 724 * (800 / 1448) and emblem.anchor[5] == -251 * (800 / 1448))
         assert(FindRegion(first, "texture", addon.swordsIconPath))
         assert(FindRegion(first, "texture", addon.defeatShieldPath))
         local fill = assert(FindRegion(first, "texture", "Interface\\AddOns\\NamesInRed\\Art\\BattlegroundWarsongFill.tga"))
-        local scale = 400 / 1536
-        local openingWidth, openingHeight = 828 * scale, 48 * scale
+        local scale = 800 / 1448
+        local openingWidth, openingHeight = 754 * scale, 46 * scale
         local reveal = assert(fill.mask)
         assert(reveal.texture == "Interface\\AddOns\\NamesInRed\\Art\\AllianceProgressMask.tga")
         local title = assert(FindText(first, addon.L.battlegroundWarsong))
-        assert(title.anchor[4] == 768 * scale and title.anchor[5] == -70 * scale
+        assert(title.anchor[4] == 724 * scale and title.anchor[5] == -79 * scale
             and title.maxLines == 1 and not title.wordWrap)
-        local longTitle = string.rep("W", 33)
+        local longTitle = string.rep("W", 66)
         local summaryName = addon.BattlegroundSummaryName
         addon.BattlegroundSummaryName = function(entry)
             return entry.map == 489 and longTitle or summaryName(entry)
         end
         addon.RefreshBattlegroundSummary()
-        assert(title:GetText() == longTitle and title.textStyle and title.textStyle[2] <= 9)
+        assert(title:GetText() == longTitle and title.textStyle and title.textStyle[2] < 10)
         addon.BattlegroundSummaryName = summaryName
         addon.RefreshBattlegroundSummary()
-        assert(title:GetText() == addon.L.battlegroundWarsong and title.font == "GameFontNormalLarge")
+        assert(title:GetText() == addon.L.battlegroundWarsong and title.font == "GameFontNormal")
         assert(fill.anchor[1] == "TOPLEFT" and fill.anchor[2] == title.parent
-            and fill.anchor[4] == 354 * scale and fill.anchor[5] == -723 * scale and fill.height == openingHeight)
+            and fill.anchor[4] == 346 * scale and fill.anchor[5] == -647 * scale and fill.height == openingHeight)
         assert(fill:GetWidth() == openingWidth)
         for _, percent in ipairs({ 0, 25, 50, 75, 100 }) do
             current = minimum + (maximum - minimum) * percent / 100
@@ -2275,7 +2289,7 @@ local function CheckBookLifecycle()
             for other, name in ipairs(fullNames) do assert((FindText(book, name) ~= nil) == (other == index)) end
             local card = assert(FindText(book, fullNames[index])).parent.parent
             local bg = assert(FindRegion(card, "texture", "Interface\\AddOns\\NamesInRed\\Art\\Battleground" .. key .. ".tga"))
-            assert(card.bounds == canvas and bg.parent.scale == 2 and not card.scripts.OnMouseUp)
+            assert(card.bounds == canvas and bg.parent.scale == (index == 1 and 1 or 2) and not card.scripts.OnMouseUp)
             if index == 2 then assert(FindText(card, "13") and FindText(card, "-")) end
         end
         assert(#scrollFrames == scrollCount)

@@ -222,11 +222,20 @@ local draftArt = {
     honorPoints = { 92, 264, 134, 60 }, battles = { 250, 264, 134, 60 }, honorKills = { 408, 264, 134, 60 },
 }
 local warsongArt = {
-    width = 1536, height = 1152, canvas = 2048, preserveAspect = true, singleLineTitle = true,
-    title = { 768, 70, 760, 81 }, emblem = { 768, 301, 210, 210 }, standing = { 768, 584, 670, 76 },
-    rail = { 768, 710, 828, 72 }, fill = { 354, 723, 828, 48 }, illustratedFill = true,
-    wins = { 477, 335, 330, 300 }, losses = { 1059, 335, 330, 300 },
-    honorPoints = { 283, 887, 394, 185 }, battles = { 768, 887, 394, 185 }, honorKills = { 1253, 887, 394, 185 },
+    width = 1448, height = 1086, canvas = 2048, preserveAspect = true, singleLineTitle = true,
+    titleFont = "GameFontNormal", standingFont = "GameFontNormalLarge",
+    title = { 724, 79, 644, 50 }, emblem = { 724, 251, 204, 204 }, standing = { 724, 538, 600, 46 },
+    rail = { 723, 630, 754, 80 }, fill = { 346, 647, 754, 46 }, illustratedFill = true,
+    wins = { 410, 278, 316, 200 }, losses = { 1038, 278, 316, 200 },
+    honorPoints = { 282, 855, 372, 112 }, battles = { 718, 855, 372, 112 }, honorKills = { 1154, 855, 372, 112 },
+    metric = {
+        labelFont = "GameFontNormal", valueFont = "GameFontHighlightHuge", outcomeFont = "GameFontHighlightHuge2",
+        iconSize = 52, labelHeight = 24, iconLabelHeight = 24, valueHeight = 30, iconValueHeight = 32,
+    },
+}
+local draftMetric = {
+    labelFont = "GameFontNormalSmall", valueFont = "GameFontHighlight", outcomeFont = "GameFontHighlightLarge",
+    iconSize = 46, labelHeight = 31, iconLabelHeight = 26, valueHeight = 29, iconValueHeight = 26,
 }
 local artPath = "Interface\\AddOns\\NamesInRed\\Art\\"
 
@@ -241,20 +250,20 @@ local function SummaryLabel(parent, font, width, height)
     return label
 end
 
-local function CoverageMetric(parent, title, field, known, width, scale, icon)
+local function CoverageMetric(parent, title, field, known, width, scale, style, icon)
     local cell = CreateFrame("Frame", nil, parent)
     cell:SetMouseMotionEnabled(true)
     local labelTop = 0
     if icon then
-        local marker = addon.CreateMarker(cell, 46 * scale, icon, nil, nil, false)
+        local marker = addon.CreateMarker(cell, style.iconSize * scale, icon, nil, nil, false)
         marker:SetPoint("TOP")
-        labelTop = 46
+        labelTop = style.iconSize
     end
-    local label = SummaryLabel(cell, "GameFontNormalSmall", width, (icon and 26 or 31) * scale)
+    local label = SummaryLabel(cell, style.labelFont, width, (icon and style.iconLabelHeight or style.labelHeight) * scale)
     label:SetPoint("TOP", 0, -labelTop * scale)
     label:SetText(title)
-    local font = icon and "GameFontHighlightLarge" or "GameFontHighlight"
-    local value = SummaryLabel(cell, font, width, (icon and 26 or 29) * scale)
+    local font = icon and style.outcomeFont or style.valueFont
+    local value = SummaryLabel(cell, font, width, (icon and style.iconValueHeight or style.valueHeight) * scale)
     value:SetPoint("TOP", label, "BOTTOM")
     value:SetWordWrap(false)
     cell:SetScript("OnEnter", function(self)
@@ -346,10 +355,10 @@ end
 
 function addon.CreateBattlegroundSummaryCard(parent, map)
     local item = maps[map]
-    -- Keep source anchors and text at the same relative size as the art.
-    local pageScale = parent:GetWidth() / 400
-    local width, height = parent:GetWidth() / pageScale, parent:GetHeight() / pageScale
     local layout = item.art == "Warsong" and warsongArt or draftArt
+    -- Use native font sizes on the illustrated card and retain the draft proportions.
+    local pageScale = parent:GetWidth() / (layout.metric and 800 or 400)
+    local width, height = parent:GetWidth() / pageScale, parent:GetHeight() / pageScale
     local scaleX, scaleY = width / layout.width, height / layout.height
     if layout.preserveAspect then
         local scale = math.min(scaleX, scaleY)
@@ -377,7 +386,7 @@ function addon.CreateBattlegroundSummaryCard(parent, map)
         image:SetColorTexture(0.08, 0.08, 0.075, 1)
     end
 
-    local titleFont = "GameFontNormalLarge"
+    local titleFont = layout.titleFont or "GameFontNormalLarge"
     local title = SummaryLabel(art, titleFont, 0, 0)
     Place(title, layout.title)
     if layout.singleLineTitle then
@@ -387,15 +396,15 @@ function addon.CreateBattlegroundSummaryCard(parent, map)
     local icon = art:CreateTexture(nil, "ARTWORK")
     Place(icon, layout.emblem)
     addon.MaskRoundIcon(art, icon)
-    local rank = SummaryLabel(art, "GameFontNormal", 0, 0)
+    local rank = SummaryLabel(art, layout.standingFont or "GameFontNormal", 0, 0)
     Place(rank, layout.standing)
     local setTrack = ProgressTrack(art, Place, scaleX, scaleY, item.tint, hasArt, layout)
-    local metricScale = width / draftArt.width
+    local metricScale = layout.metric and 1 or width / draftArt.width
 
     local updates = {}
     local function Metric(label, field, known, marker)
         local slot = layout[field]
-        local cell, update = CoverageMetric(art, label, field, known, slot[3] * scaleX, metricScale, marker)
+        local cell, update = CoverageMetric(art, label, field, known, slot[3] * scaleX, metricScale, layout.metric or draftMetric, marker)
         Place(cell, slot)
         updates[#updates + 1] = update
     end
@@ -413,7 +422,6 @@ function addon.CreateBattlegroundSummaryCard(parent, map)
         title:SetText(addon.BattlegroundSummaryName(entry))
         if layout.singleLineTitle then
             local width = title:GetWidth()
-            if title:GetUnboundedStringWidth() > width then title:SetFontObject("GameFontNormal") end
             local font, size, flags = title:GetFont()
             local textWidth = math.max(1, title:GetUnboundedStringWidth())
             local fittedSize = math.min(layout.title[4] * scaleY, size * width / textWidth)

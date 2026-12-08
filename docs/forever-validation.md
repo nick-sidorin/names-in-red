@@ -3259,8 +3259,11 @@ has a side-button tooltip and four short map tabs above the artwork.
 The tabs use the same `PanelTopTabButtonTemplate` and selected highlight
 as the rival profile. The template is defined in
 `Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml` and sized by
-`PanelTemplates_TabResize`. Tabs sit on the shared header strip, to the
-left of the measured issue-report controls. Hover shows the full map name.
+`PanelTemplates_TabResize`. The first tab starts 76 UI units from the
+book's left edge. The native `PortraitFrameBaseTemplate` portrait is
+62 units wide and starts 5 units outside that edge. Tabs use their
+natural localized widths when they fit before the measured issue-report
+controls. Hover shows the full map name.
 The first visit selects Warsong Gulch. The selection persists for the UI
 session. Only the selected card is shown. The history page opens separately
 and lists the complete archive.
@@ -3310,16 +3313,17 @@ import, reset, rebuild, tab order and selection, full-name tooltips, card visibi
 As in illustrated PvP Rank, each overlay is anchored in source-image
 pixels. The 812 × 670 book has a 65-unit header, 5-unit bottom inset
 and 5 / 7-unit left / right insets. The 800 × 600 content pane is the
-full-size card viewport. The card shares this pane's bounds. Its internal
-400 × 300 art and overlays use a uniform frame scale of 2. Physical pixel
-size depends on UI scale.
+full-size card viewport. The card shares this pane's bounds. Warsong
+places overlays at native font sizes and scales its source-image anchors
+to the pane. Draft cards retain their 400 × 300 reference frame at scale
+2. Physical pixel size depends on UI scale.
 The sidebar retains the localized page tooltip.
 
 The three draft maps keep their 500 × 350 art in 512 × 512 TGAs.
-The approved Warsong artwork is 1536 × 1152, so the complete 4:3 image
-fills the 800 × 600 content pane at a uniform scale. The full authored rectangle
-sits at the top-left of a 2048 × 2048 texture, with UV extent
-0.75 × 0.5625. Padding is outside the visible UVs.
+The Warsong artwork is 1448 × 1086, so the complete 4:3 image fills the
+800 × 600 content pane at a uniform scale. The native-size rectangle
+sits at the top-left of a 2048 × 2048 texture. The visible UV extent is
+`1448 / 2048` by `1086 / 2048`.
 
 | Draft placement | Source pixel coordinates (top-left origin) |
 | --- | --- |
@@ -3340,7 +3344,7 @@ one. Its visible content must fit the 280 × 16 opening and its alpha can
 define the desired highlights and edges.
 
 The three other packaged underlays are geometric drafts. Tests check four
-separate textures and their UVs, no gallery scroll frame, card bounds, overlay
+separate textures and their UVs, absence of a scroll frame, card bounds, overlay
 positions, and zero, partial, unavailable and maximum progress. Open the
 preview in Forever to evaluate actual glyph fit, texture loading and fill
 edges.
@@ -3359,35 +3363,33 @@ was on the manually packed BLP2 path with explicit trilinear filtering.
 The precise interpretation of that encoding or filter by Forever
 cannot be established from offline decoding.
 
-The approved muted 4:3 PNG uses the tested uncompressed 32-bit BGRA
+The approved quiet 4:3 PNG uses the tested uncompressed 32-bit BGRA
 TGA export with bottom-origin scanlines, descriptor 0x08, and the same
-2048 × 2048 canvas size as PvP Rank. The full visible 1536 × 1152
+2048 × 2048 canvas size as PvP Rank. The full visible 1448 × 1086
 rectangle decodes pixel-for-pixel against the supplied PNG.
 
 | Warsong placement | Source pixel coordinates (top-left origin) |
 | --- | --- |
-| Map title | x = 768 center, y = 70 top, 760 × 81 |
-| Wins and losses | x = 477 / 1059 centers, y = 335 top, 330 × 300 each |
-| Reputation badge | x = 768 center, y = 301 top, 210 × 210 |
-| Standing | x = 768 center, y = 584 top, 670 × 76 |
-| Fill opening | x = 354 left, y = 723 top, 828 × 48 |
-| Honor, battles played and HK | x = 283 / 768 / 1253 centers, y = 887 top, 394 × 185 each |
+| Map title | x = 724 center, y = 79 top, 644 × 50 |
+| Wins and losses | x = 410 / 1038 centers, y = 278 top, 316 × 200 each |
+| Reputation badge | x = 724 center, y = 251 top, 204 × 204 |
+| Standing | x = 724 center, y = 538 top, 600 × 46 |
+| Fill opening | x = 346 left, y = 647 top, 754 × 46 |
+| Honor, battles played and HK | x = 282 / 718 / 1154 centers, y = 855 top, 372 × 112 each |
 
-The title font scales down for the carved one-line niche. The reputation
-fill reuses the PvP Rank energy source before its faction-specific track
-cutout. The green channel takes the original blue intensity and the
-other channels take the same muted factors as the Horde recolor,
-preserving the energy detail and source transparency. The new
-`BattlegroundWarsongFill.tga` adds an alpha clip based on the exact
-muted 4:3 artwork channel. A moving `AllianceProgressMask.tga` reveal keeps
-the texture at full width and rounds the moving edge. The fill is hidden
-at zero or when progress is unavailable. At maximum the mask clears
-the visible aperture so the artwork's fixed round end is visible.
+The map title and metric labels use `GameFontNormal`. The numerals use
+the same `GameFontHighlightHuge` and `GameFontHighlightHuge2` styles
+as PvP Rank. The title scales down to fit its one-line niche.
+`BattlegroundWarsongFill.tga` combines the existing green recolor of the
+PvP Rank energy source with an alpha cutout fitted to the rounded
+channel and center ornaments. `AllianceProgressMask.tga` reveals the
+fixed-width texture from left to right. At zero or unavailable progress
+the fill is hidden. At maximum the reveal clears the aperture so that
+the fixed round end is visible.
 
-The artwork composites use the native Roman and Cyrillic Friz
-fonts and the native reputation badge. They verify the Russian and
-longer French title placements, footer alignment and separation from
-the art. Mocks and the composite check the fixed fill at 0%, 25%, 50%,
-75% and 100%. The package manifest verifies the two TGA assets. The
-composite is an offline reference, and native client rendering remains
-a live check.
+An 800 × 600 offline composite with the Forever Roman and Cyrillic Friz
+fonts and the native reputation badge was compared with the PvP Rank
+layout. It checked the Russian and French card text and fill at 0%,
+25%, 50%, 75% and 100%. The header was measured across all ten
+localizations, using substitute fonts for CJK. Native client rendering
+remains a live check.
