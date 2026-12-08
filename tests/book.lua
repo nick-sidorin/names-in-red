@@ -2172,27 +2172,28 @@ local function CheckBookLifecycle()
         local lowerRight = assert(FindText(book, addon.L.battlegroundAlterac)).parent.parent
         local cards = { first, upperRight, lowerLeft, lowerRight }
         local canvas = first.parent
-        local cardHeight = 400 * 1024 / 1536
-        local gridTop = (600 - 2 * cardHeight) / 2
+        assert(canvas:GetWidth() == 800 and canvas:GetHeight() == 600)
+        assert(canvas.anchor[2] == 5 and canvas.anchor[3] == -65)
         for index, name in ipairs({ "Warsong", "Arathi", "Darkspear", "Alterac" }) do
             local card = cards[index]
-            assert(card.parent == canvas and card.width == 400 and card.height == cardHeight)
+            assert(card.parent == canvas and card.width == 400 and card.height == 300)
             assert(card.anchor[1] == "TOPLEFT" and card.anchor[2] == canvas and not card.scripts.OnMouseUp)
             assert(card.anchor[4] == (index - 1) % 2 * 400)
-            assert(card.anchor[5] == -gridTop - math.floor((index - 1) / 2) * cardHeight)
-            local extension = index == 1 and ".blp" or ".tga"
-            local art = assert(FindRegion(card, "texture", "Interface\\AddOns\\NamesInRed\\Art\\Battleground" .. name .. extension))
+            assert(card.anchor[5] == -math.floor((index - 1) / 2) * 300)
+            local art = assert(FindRegion(card, "texture", "Interface\\AddOns\\NamesInRed\\Art\\Battleground" .. name .. ".tga"))
             local expectedWidth, expectedHeight, textureSize = 500, 350, 512
+            local displayHeight = card.height
             if index == 1 then
                 expectedWidth, expectedHeight, textureSize = 1536, 1024, 2048
-                assert(art.filter == "TRILINEAR" and art.snapToGrid == false and art.texelBias == 0)
+                displayHeight = card.width * expectedHeight / expectedWidth
+                assert(not art.filter and art.parent.anchor[1] == "CENTER")
             end
             assert(art.bounds == art.parent and art.parent.parent == card)
             assert(art.texcoords[2] == expectedWidth / textureSize and art.texcoords[4] == expectedHeight / textureSize)
-            assert(art.parent:GetWidth() == 400 and art.parent:GetHeight() == cardHeight)
+            assert(art.parent:GetWidth() == 400 and math.abs(art.parent:GetHeight() - displayHeight) < 0.001)
         end
         assert(canvas:GetWidth() - lowerRight.anchor[4] - lowerRight.width == 0)
-        assert(math.abs(canvas:GetHeight() + lowerRight.anchor[5] - lowerRight.height - gridTop) < 0.001)
+        assert(canvas:GetHeight() + lowerRight.anchor[5] - lowerRight.height == 0)
         assert(FindText(first, "0"))
         local honor = assert(FindText(first, addon.L.honor)).parent
         local battles = assert(FindText(first, addon.L.overviewTotal)).parent

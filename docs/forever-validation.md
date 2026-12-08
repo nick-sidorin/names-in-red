@@ -3251,20 +3251,22 @@ import, reset, rebuild, fixed grid positions and footer layout.
 #### Battleground artwork and overlay contract
 
 As in illustrated PvP Rank, each overlay is anchored in source-image
-pixels. The 800 × 600 content pane gives four 400 × 266⅔ 3:2 cards.
-There are no inter-card gaps, inner headings, background art or trim.
-The unused height is centered above and below the artwork because the
-window has a 4:3 content pane and the approved 3:2 artwork fills its width.
+pixels. The 812 × 670 book has a 65-unit header, 5-unit bottom inset
+and 5 / 7-unit left / right insets. The 800 × 600 content pane is the
+full-bleed grid viewport. Its four slots are 400 × 300 UI units (4:3)
+with no grid gaps or inset. Physical pixel size depends on UI scale.
 The sidebar retains the localized page tooltip.
 
-The three draft maps keep their 500 × 350 art in 512 × 512 TGAs. Their
-visible regions fill the temporary 3:2 cells on both axes to preserve
-edge-to-edge placement. The approved Warsong art uses a uniform scale
-and retains its original proportions. Each final underlay declares its
-native dimensions and slot coordinates. The artwork contains its own
-frame, empty metric seats, emblem surround and empty progress rail.
-Runtime layers supply localized text, the masked reputation badge,
-victory and defeat icons, numbers and hover targets.
+The three draft maps keep their 500 × 350 art in 512 × 512 TGAs.
+The current 3:2 Warsong artwork is temporarily fit inside its slot at
+400 × 266⅔, leaving 16⅔ UI units of uncovered pane on either side of
+its vertical center. This fit adds no backing texture or baked bars.
+Full bleed requires a matching 4:3 underlay. Draw Warsong at exactly
+1536 × 1152 to retain the current horizontal source resolution and
+add 128 painted rows. Export the entire authored rectangle into the
+top-left of a 2048 × 2048 texture, with UV extent 0.75 × 0.5625.
+Decorative elements and empty metric targets belong inside the
+authored rectangle. Padding is outside the visible UVs.
 
 | Draft placement | Source pixel coordinates (top-left origin) |
 | --- | --- |
@@ -3292,14 +3294,25 @@ edges.
 
 ##### Warsong Gulch Silverwing artwork and reputation bar
 
-The approved 1536 × 1024 PNG is copied pixel-for-pixel into the base
-level of the 2048 × 2048 uncompressed BGRA BLP2. The remaining eleven
-levels are generated from the same base with Lanczos filtering.
-Edge extension outside the visible UV rectangle keeps padding from
-bleeding into the frame during minification. The renderer requests
-`TRILINEAR`, as used by
-`Blizzard_MapCanvas/Blizzard_MapCanvasDetailLayer.lua`, and disables
-texel snapping for the underlay.
+Forever showed visual noise on preview `aa9735a`. The shipped
+`BattlegroundWarsong.blp` matched the source commit's bytes. Independent
+BGRA decoding reproduced the approved 1536 × 1024 PNG exactly at level
+zero. Its full 2048 × 2048 uncompressed direct-BGRA (encoding 3) canvas,
+8-bit alpha depth, alpha tag 0, and all 12 mip offsets, byte counts and
+pixel payloads were verified. The working gallery drafts use
+uncompressed 32-bit TGA. The PvP Rank texture establishes the same
+2048 × 2048 canvas size in that working TGA path. The damaged rendering
+was on the manually packed BLP2 path with explicit trilinear filtering.
+The precise interpretation of that encoding or filter by Forever
+cannot be established from offline decoding.
+
+The preview uses the tested TGA export convention: uncompressed
+32-bit BGRA, bottom-origin scanlines, descriptor 0x08 and the same
+full 2048 × 2048 canvas size as PvP Rank. It loads through the usual
+`SetTexture(path)` path. The 1536 × 1024 visible rectangle decodes
+pixel-for-pixel against the approved PNG. The TGA has no embedded
+mip levels. This isolates the client-specific path without changing
+the composition or the source-coordinate overlay.
 
 | Warsong placement | Source pixel coordinates (top-left origin) |
 | --- | --- |

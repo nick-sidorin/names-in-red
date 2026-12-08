@@ -221,7 +221,7 @@ local draftArt = {
     honorPoints = { 92, 264, 134, 60 }, battles = { 250, 264, 134, 60 }, honorKills = { 408, 264, 134, 60 },
 }
 local warsongArt = {
-    width = 1536, height = 1024, canvas = 2048, filter = "TRILINEAR", singleLineTitle = true,
+    width = 1536, height = 1024, canvas = 2048, preserveAspect = true, singleLineTitle = true,
     title = { 768, 61, 730, 77 }, emblem = { 768, 252, 200, 200 }, standing = { 768, 511, 680, 74 },
     rail = { 768, 634, 828, 61 }, fill = { 354, 648, 828, 40 }, illustratedFill = true,
     wins = { 500, 324, 320, 300 }, losses = { 1036, 324, 320, 300 },
@@ -346,11 +346,16 @@ end
 local function CreateCard(parent, width, height, item)
     local layout = item.art == "Warsong" and warsongArt or draftArt
     local scaleX, scaleY = width / layout.width, height / layout.height
+    if layout.preserveAspect then
+        local scale = math.min(scaleX, scaleY)
+        scaleX, scaleY = scale, scale
+    end
+    local artWidth, artHeight = layout.width * scaleX, layout.height * scaleY
     local card = CreateFrame("Frame", nil, parent)
     card:SetSize(width, height)
     local art = CreateFrame("Frame", nil, card)
-    art:SetSize(width, height)
-    art:SetPoint("TOPLEFT", card, "TOPLEFT", 0, 0)
+    art:SetSize(artWidth, artHeight)
+    art:SetPoint("CENTER", card, "CENTER")
     local function Place(region, slot)
         local x, y, w, h = unpack(slot)
         region:SetSize(w * scaleX, h * scaleY)
@@ -359,16 +364,7 @@ local function CreateCard(parent, width, height, item)
 
     local image = art:CreateTexture(nil, "BACKGROUND")
     image:SetAllPoints(art)
-    local extension = layout.filter and ".blp" or ".tga"
-    local path = artPath .. "Battleground" .. item.art .. extension
-    local hasArt
-    if layout.filter then
-        hasArt = image:SetTexture(path, nil, nil, layout.filter) or image:SetTexture(path)
-        image:SetSnapToPixelGrid(false)
-        image:SetTexelSnappingBias(0)
-    else
-        hasArt = image:SetTexture(path)
-    end
+    local hasArt = image:SetTexture(artPath .. "Battleground" .. item.art .. ".tga")
     if hasArt then
         image:SetTexCoord(0, layout.width / layout.canvas, 0, layout.height / layout.canvas)
     else
@@ -427,15 +423,13 @@ local function CreateCard(parent, width, height, item)
 end
 
 function addon.CreateBattlegroundSummaryGrid(page)
-    local width, height = page:GetWidth(), page:GetHeight()
-    local cardWidth = math.min(width / 2, height * warsongArt.width / (2 * warsongArt.height))
-    local cardHeight = cardWidth * warsongArt.height / warsongArt.width
-    local left, top = (width - 2 * cardWidth) / 2, (height - 2 * cardHeight) / 2
+    -- The pane determines the production art aspect, independent of temporary assets.
+    local cardWidth, cardHeight = page:GetWidth() / 2, page:GetHeight() / 2
     local cards = {}
     for index, item in ipairs(catalog) do
         local card = CreateCard(page, cardWidth, cardHeight, item)
         local column, row = (index - 1) % 2, math.floor((index - 1) / 2)
-        card:SetPoint("TOPLEFT", page, "TOPLEFT", left + column * cardWidth, -top - row * cardHeight)
+        card:SetPoint("TOPLEFT", page, "TOPLEFT", column * cardWidth, -row * cardHeight)
         cards[index] = card
     end
     return cards
