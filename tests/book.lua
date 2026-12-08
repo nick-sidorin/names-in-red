@@ -397,7 +397,8 @@ local function MockRegion(parent)
     function region:AddMaskTexture(mask) self.mask = mask end
     function region:SetAllPoints(target) self.bounds = target end
     function region:SetSize(width, height) self.width, self.height = width, height end
-    function region:SetTexture(texture)
+    function region:SetTexture(texture, _, _, filter)
+        self.filter = filter
         if unavailableTexture and texture == unavailableTexture then return false end
         self.texture, self.atlas = texture, nil
         return true
@@ -2163,7 +2164,7 @@ local function CheckBookLifecycle()
         addon.db.battlegroundSummary = nil
         local scrollCount = #scrollFrames
         sideTabs[4].scripts.OnClick(sideTabs[4], "LeftButton", true)
-        assert(sideTabs[4].checked and FindText(book, addon.L.battlegroundJournal))
+        assert(sideTabs[4].checked and not FindText(book, addon.L.battlegroundJournal))
         local first = assert(FindText(book, addon.L.battlegroundWarsong)).parent.parent
         assert(#scrollFrames == scrollCount)
         local upperRight = assert(FindText(book, addon.L.battlegroundArathi)).parent.parent
@@ -2173,19 +2174,23 @@ local function CheckBookLifecycle()
         local canvas = first.parent
         for index, name in ipairs({ "Warsong", "Arathi", "Darkspear", "Alterac" }) do
             local card = cards[index]
-            assert(card.parent == canvas and card.width == 380 and card.height == 266)
+            assert(card.parent == canvas and card.width == 400 and card.height == 280)
             assert(card.anchor[1] == "TOPLEFT" and card.anchor[2] == canvas and not card.scripts.OnMouseUp)
-            assert(card.anchor[4] == 14 + (index - 1) % 2 * 392)
-            assert(card.anchor[5] == -42 - math.floor((index - 1) / 2) * 278)
-            local art = assert(FindRegion(card, "texture", "Interface\\AddOns\\NamesInRed\\Art\\Battleground" .. name .. ".tga"))
+            assert(card.anchor[4] == (index - 1) % 2 * 400)
+            assert(card.anchor[5] == -20 - math.floor((index - 1) / 2) * 280)
+            local extension = index == 1 and ".blp" or ".tga"
+            local art = assert(FindRegion(card, "texture", "Interface\\AddOns\\NamesInRed\\Art\\Battleground" .. name .. extension))
             local expectedWidth, expectedHeight, textureSize = 500, 350, 512
-            if index == 1 then expectedWidth, expectedHeight, textureSize = 1499, 1049, 2048 end
+            if index == 1 then
+                expectedWidth, expectedHeight, textureSize = 1500, 1049, 2048
+                assert(art.filter == "TRILINEAR" and art.snapToGrid == false and art.texelBias == 0)
+            end
             assert(art.bounds == art.parent and art.parent.parent == card)
             assert(art.texcoords[2] == expectedWidth / textureSize and art.texcoords[4] == expectedHeight / textureSize)
             assert(math.abs(art.parent:GetHeight() / art.parent:GetWidth() - expectedHeight / expectedWidth) < 0.00001)
         end
-        assert(canvas:GetWidth() - lowerRight.anchor[4] - lowerRight.width == 14)
-        assert(canvas:GetHeight() + lowerRight.anchor[5] - lowerRight.height == 14)
+        assert(canvas:GetWidth() - lowerRight.anchor[4] - lowerRight.width == 0)
+        assert(canvas:GetHeight() + lowerRight.anchor[5] - lowerRight.height == 20)
         assert(FindText(first, "0"))
         local honor = assert(FindText(first, addon.L.honor)).parent
         local battles = assert(FindText(first, addon.L.overviewTotal)).parent
@@ -2194,15 +2199,22 @@ local function CheckBookLifecycle()
         assert(math.abs(2 * battles.anchor[4] - honor.anchor[4] - hk.anchor[4]) < 0.001)
         assert(honor.anchor[5] == battles.anchor[5] and battles.anchor[5] == hk.anchor[5])
         assert(not first.scripts.OnMouseUp and sideTabs[4].checked)
-        assert(FindText(first, "Friendly fixture"))
+        local standingLabel = assert(FindText(first, "Friendly fixture"))
+        assert(standingLabel.anchor[5] == -506 * (first.width / 1500))
+        local wins = assert(FindText(first, addon.L.wins)).parent
+        local losses = assert(FindText(first, addon.L.losses)).parent
+        assert(wins.anchor[4] == 473 * (first.width / 1500) and losses.anchor[4] == 1027 * (first.width / 1500))
+        assert(honor.anchor[5] == -788 * (first.width / 1500))
+        assert(not FindRegion(canvas, "atlas", "common-insideframe"))
+        assert(not FindRegion(canvas, "texture", addon.battlefieldArtPath))
         assert(FindRegion(first, "texture", "Interface\\Icons\\Achievement_Reputation_05"))
         assert(FindRegion(first, "texture", addon.swordsIconPath))
         assert(FindRegion(first, "texture", addon.defeatShieldPath))
         local fill = assert(FindRegion(first, "texture", "Interface\\TargetingFrame\\UI-StatusBar"))
-        local scale = first.width / 1499
+        local scale = first.width / 1500
         local openingWidth = 743 * scale
         local title = assert(FindText(first, addon.L.battlegroundWarsong))
-        assert(title.anchor[4] == 749.5 * scale and title.anchor[5] == -65 * scale
+        assert(title.anchor[4] == 750 * scale and title.anchor[5] == -65 * scale
             and title.maxLines == 1 and not title.wordWrap)
         local longTitle = string.rep("W", 33)
         local summaryName = addon.BattlegroundSummaryName

@@ -221,11 +221,11 @@ local draftArt = {
     honorPoints = { 92, 264, 134, 60 }, battles = { 250, 264, 134, 60 }, honorKills = { 408, 264, 134, 60 },
 }
 local warsongArt = {
-    width = 1499, height = 1049, canvas = 2048, singleLineTitle = true,
-    title = { 749.5, 65, 710, 55 }, emblem = { 749.5, 229, 190, 190 }, standing = { 749.5, 470, 680, 92 },
-    rail = { 749.5, 645, 797, 67 }, fill = { 378, 661, 743, 38 },
-    wins = { 427, 309, 320, 300 }, losses = { 1072, 309, 320, 300 },
-    honorPoints = { 278, 800, 394, 180 }, battles = { 749.5, 800, 394, 180 }, honorKills = { 1221, 800, 394, 180 },
+    width = 1500, height = 1049, canvas = 2048, filter = "TRILINEAR", singleLineTitle = true,
+    title = { 750, 65, 680, 55 }, emblem = { 750, 229, 190, 190 }, standing = { 750, 506, 680, 92 },
+    rail = { 750, 645, 797, 67 }, fill = { 378, 661, 743, 38 },
+    wins = { 473, 309, 320, 300 }, losses = { 1027, 309, 320, 300 },
+    honorPoints = { 278, 788, 394, 180 }, battles = { 750, 788, 394, 180 }, honorKills = { 1222, 788, 394, 180 },
 }
 local artPath = "Interface\\AddOns\\NamesInRed\\Art\\Battleground"
 
@@ -341,7 +341,16 @@ local function CreateCard(parent, width, height, item)
 
     local image = art:CreateTexture(nil, "BACKGROUND")
     image:SetAllPoints(art)
-    local hasArt = image:SetTexture(artPath .. item.art .. ".tga")
+    local extension = layout.filter and ".blp" or ".tga"
+    local path = artPath .. item.art .. extension
+    local hasArt
+    if layout.filter then
+        hasArt = image:SetTexture(path, nil, nil, layout.filter) or image:SetTexture(path)
+        image:SetSnapToPixelGrid(false)
+        image:SetTexelSnappingBias(0)
+    else
+        hasArt = image:SetTexture(path)
+    end
     if hasArt then
         image:SetTexCoord(0, layout.width / layout.canvas, 0, layout.height / layout.canvas)
     else
@@ -399,19 +408,16 @@ local function CreateCard(parent, width, height, item)
     return card
 end
 
-function addon.CreateBattlegroundSummaryGrid(page, headerHeight)
-    local inset, gap = 14, 12
-    local width, height = page:GetWidth(), page:GetHeight() - headerHeight
-    local cardWidth = math.min((width - inset * 2 - gap) / 2,
-        (height - inset * 2 - gap) * draftArt.width / (draftArt.height * 2))
+function addon.CreateBattlegroundSummaryGrid(page)
+    local width, height = page:GetWidth(), page:GetHeight()
+    local cardWidth = math.min(width / 2, height * draftArt.width / (2 * draftArt.height))
     local cardHeight = cardWidth * draftArt.height / draftArt.width
-    local left = (width - 2 * cardWidth - gap) / 2
-    local top = headerHeight + (height - 2 * cardHeight - gap) / 2
+    local left, top = (width - 2 * cardWidth) / 2, (height - 2 * cardHeight) / 2
     local cards = {}
     for index, item in ipairs(catalog) do
         local card = CreateCard(page, cardWidth, cardHeight, item)
         local column, row = (index - 1) % 2, math.floor((index - 1) / 2)
-        card:SetPoint("TOPLEFT", page, "TOPLEFT", left + column * (cardWidth + gap), -top - row * (cardHeight + gap))
+        card:SetPoint("TOPLEFT", page, "TOPLEFT", left + column * cardWidth, -top - row * cardHeight)
         cards[index] = card
     end
     return cards

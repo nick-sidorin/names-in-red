@@ -529,12 +529,8 @@ end
 local function CreateBattlegroundSummaryPage(leftInset, contentTop, contentWidth, contentHeight)
     local page = Pane(window, leftInset, -contentTop, contentWidth, contentHeight)
     battlegroundSummaryPage = page
-    BattlefieldBackground(page, true)
-    local title = page:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    title:SetPoint("TOPLEFT", 20, -15)
-    title:SetText(L.battlegroundJournal)
     function page:Refresh()
-        local cards = addon.CreateBattlegroundSummaryGrid(self, 28)
+        local cards = addon.CreateBattlegroundSummaryGrid(self)
         function self:Refresh()
             local maps = addon.BattlegroundSummaryRows(addon.db)
             for index, card in ipairs(cards) do card:SetSummary(maps[index]) end
