@@ -94,8 +94,13 @@ Bake the frame and empty bar channel into each underlay; draw the actual
 progress fill, current standing emblem, localized text and all numeric
 values dynamically. Do not bake data, labels or the filled progress state
 into the artwork. Use the existing PvP Rank textures and layered rendering
-as the technical reference. First validate the shared layout and asset
-geometry with placeholders; final artwork follows the owner's visual review.
+as the technical reference. The Warsong master candidate has a wide title
+niche integrated into the upper border, a compact central emblem surround,
+a clear standing-label area, a wooden leafy empty rail and one calm footer
+for three metrics. Fit runtime anchors to the approved painted apertures;
+validate actual localized glyphs and fill endpoints in the client before
+freezing common geometry for the remaining three underlays. Preserve the
+original art rather than regenerating it during engineering integration.
 The card also includes recorded Battles, Victories, Defeats, Honorable Kills
 and earned Honor. The owner explicitly retained victories and defeats after
 the initial reputation-focused discussion; they should be more prominent
