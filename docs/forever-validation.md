@@ -3256,7 +3256,7 @@ cards. The gallery reserves 28 units for the heading, then uses 14 units
 of margin on each side of its grid area and 12-unit horizontal and vertical
 gaps. Cards retain the artwork's aspect ratio.
 
-Supply four separate text-free underlays with matching geometry:
+Supply four separate text-free underlays. All four cards share the same outer geometry.
 
 - `BattlegroundWarsong.tga` (Ashenvale forest)
 - `BattlegroundArathi.tga` (golden fields and fortifications)
@@ -3270,7 +3270,7 @@ seats, emblem surround and empty progress rail in each underlay. Runtime
 layers supply localized text, the masked reputation badge, the existing
 victory and defeat icons, all numbers and hover targets.
 
-| Runtime placement | Source pixel coordinates (top-left origin) |
+| Draft placement | Source pixel coordinates (top-left origin) |
 | --- | --- |
 | Map title | x = 250 center, y = 17 top, 404 × 38 |
 | Wins and losses | x = 94 / 406 centers, y = 75 top, 110 × 100 each |
@@ -3288,8 +3288,32 @@ A custom fill texture can be supplied separately if the final art needs
 one. Its visible content must fit the 280 × 16 opening and its alpha can
 define the desired highlights and edges.
 
-The packaged images are geometric drafts. Tests check four separate
+The three other packaged underlays are geometric drafts. Tests check four separate
 textures and their UVs, no gallery scroll frame, card bounds, overlay
 positions, and zero, partial, unavailable and maximum progress. Open the
 preview in Forever to evaluate actual glyph fit, texture loading and fill
 edges.
+
+##### Warsong Gulch artwork integration
+
+The owner-provided 1499 × 1049 PNG is copied pixel-for-pixel into the
+top-left of a 2048 × 2048 TGA. The transparent padding is excluded from
+the texture coordinates. The art is centered in its 380 × 266 UI-unit cell
+with one uniform scale. The full overlay shares that artwork origin.
+
+| Warsong placement | Source pixel coordinates (top-left origin) |
+| --- | --- |
+| Map title | x = 749.5 center, y = 65 top, 710 × 55 |
+| Wins and losses | x = 427 / 1072 centers, y = 309 top, 320 × 300 each |
+| Reputation badge | x = 749.5 center, y = 229 top, 190 × 190 |
+| Standing | x = 749.5 center, y = 470 top, 680 × 92 |
+| Fill opening | x = 378 left, y = 661 top, 743 × 38 |
+| Honor, battles played and HK | x = 278 / 749.5 / 1221 centers, y = 800 top, 394 × 180 each |
+
+The title font scales down for the carved one-line niche. The existing
+green-tinted status texture reveals the appropriate fraction of the
+743-pixel opening. The edges of that rectangle sit inside the wooden
+rail at full progress. The surrounding frame, rail and metric background
+come from the source image. No runtime decoration covers them. Source pixel
+comparison, 380-pixel composite inspection and UI mocks verify geometry and
+texture coordinates. Native glyph rendering still needs a Forever check.
