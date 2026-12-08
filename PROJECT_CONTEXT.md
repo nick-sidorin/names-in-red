@@ -1,6 +1,6 @@
 # Names in Red — Project context and conversation handoff
 
-**Snapshot: 30 November 2026.** Read this first when starting a fresh ChatGPT,
+**Snapshot: 7 December 2026.** Read this first when starting a fresh ChatGPT,
 Codex or other coding session. This is a compact record of decisions, evidence
 and status, not a raw chat transcript. Verify live repository and release state
 before acting. The authoritative target behavior is
@@ -8,13 +8,48 @@ before acting. The authoritative target behavior is
 GitHub 2.0.1 is published. CurseForge availability and listing updates have
 separate verification status.
 
-## Current product checkpoint — 4 December 2026
+## Current product checkpoint — 7 December 2026
 
-Read [World PvP and Battlegrounds product direction](docs/battleground-product-direction.md) before continuing BG work. The owner favors separate world skirmishes, one record per BG match, a unified rival identity with separate world/BG statistics and Information / Skirmishes / Battlegrounds profile tabs. BG personal score focuses on reliably attributed direct finishing blows and deaths, not full skirmish reconstruction. PR #71 merged the existing illustrated PvP Rank page with native lifetime battleground totals and the Honor repair. PR #73 adds the standalone completed-match archive with automatic native scoreboard capture and a diagnostic import. The Battlegrounds tab now uses full-width cards for the character’s match results, combat totals and objectives. Each card opens a separate scoreboard. The approved polish shares the Skirmishes header and journal window behavior, uses icon-only counters with anchored tooltips and gives Warsong flag captures the opposing team's banner. The final pass centers a larger result in its own sector, uses K for large
+Read [World PvP and Battlegrounds product direction](docs/battleground-product-direction.md) before continuing BG work. The owner favors separate world skirmishes, one record per BG match, a unified rival identity with separate world/BG statistics and Information / Skirmishes / Battles profile tabs. BG personal score focuses on reliably attributed direct finishing blows and deaths, not full skirmish reconstruction. PR #69 introduced the illustrated PvP Rank page with native lifetime battleground totals; #71 merged the Honor repair and paused automatic BG skirmish capture. Merged PR #73 adds the standalone completed-match archive with automatic native scoreboard capture and a diagnostic import. The Battlegrounds tab now uses full-width cards for the character’s match results, combat totals and objectives. Each card opens a separate scoreboard. The approved polish shares the Skirmishes header and journal window behavior, uses icon-only counters with anchored tooltips and gives Warsong flag captures the opposing team's banner. The final pass centers a larger result in its own sector, uses K for large
 damage/healing displays and restores localized race badges from the Forever
-race catalog. Session-only demo matches exercise both factions and both views. Opponent projections and individual frags remain out of scope.
+race catalog. Session-only demo matches exercise both factions and both views. New frag attribution remains future work.
 
-PR #69 is merged in main (`97427c6`); PR #71 is open at research preview `087a97b`, not accepted for merge or release. The 3 December live WSG capture verified full final scoreboard, nine named local-death recaps and an Honor repair, but outgoing victim attribution remains incomplete. The earlier broad reconstruction prompt was not sent. Next: safe diagnostic collection and offline personal-frag feasibility, then agree migration/settings/scoring before UI work. See the linked product checkpoint for detailed evidence and open decisions.
+PRs #69, #71 and #73 are merged; GitHub's latest published version remains 2.0.1. The 3 December live WSG capture verified the final scoreboard, nine named local-death recaps and the Honor repair, but outgoing victim attribution remains incomplete. PR #74 (reviewed runtime preview `a6a7217`) is open, with green CI and final live acceptance outstanding. The owner accepted the comparative card layout; the latest recorded-zero and historical-participation changes are not yet live-tested. PM review independently reproduced the missing-final-roster case from extracted historical fields, not a full SavedVariables replay. A conflicting duplicate battle ID and the compact BG finishing-blow icon require correction before acceptance. No runtime merge or release is authorized yet.
+
+Rival cards and Information show separate world skirmish and battleground
+statistics. The profile's counters show zero when no event was recorded.
+Battle cards preserve unavailable native totals. The shared battle projection
+requires exact GUIDs, opposing sides, instance map and unique server-time
+scope. It can recover participation from a confirmed historical event when
+the opponent is absent from the final scoreboard. The original native
+results remain intact. Information includes confirmed events without a battle
+assignment and discloses their count in its tooltip.
+The approved profile layout still uses parallel profession-style grids.
+The [Personal Combat Tracker proposal](docs/battleground-personal-combat-tracker.md)
+covers the next, separate capture iteration. First validate local death recaps
+and active-battle identity, then introduce named finishing blows only on
+verified evidence. The target is independent, durable registration of personal events and participants across the battle, not a second skirmish system. The native final scoreboard stays distinct from complete observed participation. Pet-owner scoring and contextual tooltip/nameplate presentation remain product decisions to settle with the owner. World rewards and Character POV retain their scope.
+
+### Open-world continuity and mixed lethal source — 7 December 2026
+
+The owner reported a pursuit followed by a short combat-flag gap, renewed
+combat against the same rival, and a terminal death finished by an NPC.
+A private build 71309 capture (runtime preview `a6a7217`) contains consecutive
+world records with 7.056s and 17.150s combat windows separated by 3.863s.
+Both living endpoints briefly leave combat; the same hostile GUID targets
+the local player at exit and re-entry, and both windows contain confirmed
+hostile damage. The second window records 2,155 hostile-player incoming damage,
+a local death, and a fresh readable recap: a creature's 104-damage lethal
+hit at 94 remaining HP, 10 overkill, following nine hostile-player rows.
+The saved outcomes are Draw and Unknown; the existing replay also leaves
+them split. Expected product behavior is one Defeat, two segments, one
+linked local casualty, one loss against the participating rival, and a named
+NPC entry in Finishing blows, not a direct player killing blow. An earlier
+independent encounter must remain intact. Fix live continuity, durable lethal
+source evidence and historical recovery; preserve unrelated PvE exclusions,
+rewards, identities, distinct lives and idempotence. No implementation or live
+fix is accepted yet. Keep this world-PvP correction separately scoped from
+#74's battleground work. Raw private capture stays private.
 
 ## Owner intent and workflow
 
@@ -37,18 +72,21 @@ PR #69 is merged in main (`97427c6`); PR #71 is open at research preview `087a97
   Prefer scoped regressions and Blizzard-native assets/templates; no repeated
   broad test requests to the owner. Release only with authorization. Separate
   actual live-client observations, mock tests and inference.
-- The owner uses ChatGPT for product design, investigation and reviews and Codex
-  for most implementation. Context limits can interrupt work. Update durable
-  product/technical notes instead of relying on chat continuity. Do not restart
-  the already shipped release or undo earlier regression fixes.
+- The owner (CEO) and ChatGPT (PM) jointly define product direction, requirements,
+  UX, terminology and priorities. ChatGPT directly maintains this context, product
+  specifications and future ideas. Codex is the engineer: implementation, tests,
+  technical research and technical documentation. Report limitations and proposals
+  to the CEO/PM rather than unilaterally changing product requirements. See the
+  ownership rule merged in #75. Context limits do not change these responsibilities.
 
 ### Continuous documentation
 
 The owner explicitly agreed on 24 November 2026 that decisions should be
 captured as they arise, rather than accumulated until a chat becomes too long.
 After a clear product decision, meaningful context change or sufficiently
-articulated future idea, immediately update the relevant document(s) in a
-small documentation-only PR, run Checks and squash-merge when green.
+articulated future idea, ChatGPT immediately updates the relevant product
+document(s) in a small documentation-only PR, runs Checks and squash-merges
+when green and conflict-free. Codex maintains engineering notes separately.
 No repeated permission is needed for this documentation workflow. Clarify
 ambiguous ideas through discussion first; record optional ideas as proposals,
 not implementation commitments. Reconcile superseded decisions in the spec,

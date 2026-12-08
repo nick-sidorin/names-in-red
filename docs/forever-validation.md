@@ -3022,3 +3022,111 @@ covers the format previously observed on 3 December, including objective
 metadata, snapshot references, late readability, and deduplication. No
 private player rows are included in fixtures. Live capture timing, card density, icon rendering and localized header fit
 still require a Forever smoke test.
+
+
+#### Rival summary by PvP mode
+
+The world summary projects the existing indexed contribution results and
+legacy/manual counters after excluding explicit battleground origins.
+Shared skirmish references do not contribute twice. Legacy standalone
+entries without a recorded origin keep their established world treatment.
+The global ledger and archived match collection remain independent.
+
+The battleground projection can read existing explicit direct player
+`party-kill` and `death-recap` events with the local and rival GUID in the
+saved sides. Pet and ambiguous deaths lack direct player credit. No new
+frag inference runs, including against the diagnostic buffer or scoreboard
+totals. The Battles counter and Battles tab use the same archive projection.
+The projection requires a unique saved local row and a unique exact rival
+GUID on an opposing team. It rejects ambiguous teams and sorts the deduplicated
+records by completion time with a stable key tie-break. A native zero can rule out a direction across the known
+opposing matches when no older evidence leaves coverage incomplete. A
+positive aggregate cannot prove a named finishing blow.
+
+
+The two Information grids reuse the same
+`ProfessionsReagentSlotBaseTemplate` path and addon fallback in `Book.lua`.
+The native XML supplies the 50-unit row and 46-unit label inset. Both
+sections share the same column positions, row spacing and heading geometry.
+The battleground grid has exactly three occupied cells. The Information
+card's Finishing Blows slot uses the owner-supplied burning blade artwork,
+resampled to a 128 × 128 TGA for the existing square reagent icon. The localized
+section headings use colons and the card retains its last-skirmish preview.
+Mock tests cover widget geometry, profile content bounds, localization,
+confirmed zero, matches-only and unavailable data. Visual fit is pending
+in the live Forever client.
+
+The rival’s Battles tab reuses the native `PanelTopTabButtonTemplate` and
+`PanelTemplates_TabResize` in Camelot’s `Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml`
+and `SharedUIPanelTemplates.lua` at Gethe `c01a87b`. The comparison cards use
+the existing journal header, divider, result art, participant portraits and
+scoreboard metric formatting. Each portrait centers an equally sized
+two-column grid. Each cell centers its icon and measured value together
+at a fixed cell anchor, including zero, missing and compact values.
+The team result has a separate heading. Recorded scoreboard totals preserve true zeros and missing values. Personal
+slots display the confirmed event count assigned to that battle, with zero
+for no recorded event. The model distinguishes missing evidence and a zero
+proven by the relevant native totals. Native scoreboard values retain dashes.
+The shared results window gives the confirmed rival a distinct row tint
+and keeps the profile open at its current scroll position when closed.
+Mock tests cover source filtering, results opened before the general
+Battlegrounds journal, refreshed and empty histories, panel geometry and
+localization. Visual validation in the live Forever client is pending.
+
+**Personal battle attribution.** `EncounterContext.time` uses `GetServerTime`.
+The saved `party-kill` event retains those server seconds. The death-recorder
+validates a native Death Recap timestamp against the captured server time and
+stores its integer second as `event.time`. Keep the original fractional
+stamp for deduplication per local GUID. Client uptime and event offsets
+remain useful for local ordering and are excluded from archive comparisons.
+
+The live archive captures `finishedAt` from `GetServerTime` on
+`PVP_MATCH_COMPLETE`. Diagnostic imports use the saved completion row's
+server time. Camelot's `PvpInfoDocumentation.lua` lists the completion event's
+`time_t` duration and documents `C_PvP.GetActiveMatchDuration` in seconds.
+Use the inclusive interval from `finishedAt - duration` to `finishedAt`,
+with no grace period or fallback to a combat window’s start. Historical
+records carry `instanceMapID`, distinct from the ordinary UI map identifier.
+The local roster GUID must match. A readable opposing rival row establishes
+co-presence. Without a final rival row, accept the proven hostile pair in
+the historical event as participation evidence once the battle interval is
+unique. A contradictory team or an incompatible identity prevents the
+attribution. The retained combat events and completed archive have no verified shared
+session ID. Diagnostic and client session counters supply no archive join.
+
+A unique candidate receives the confirmed event. Overlapping eligible
+intervals or conflicting duplicate recap evidence keep one confirmed
+event in Information only. Copies without map scope can inherit a verified
+assignment from another copy of that same recap. Older events outside
+the archive or without a reliable map, time or local GUID also remain in
+Information. A positive scoreboard aggregate never identifies a victim or
+finisher. Native zeros can rule out a direction on a battle card, while
+the Information projection retains its existing conservative coverage
+rule. The profile tooltip counts confirmed events without a verified battle.
+The projection writes neither SavedVariables nor diagnostic records.
+
+Fixtures exercise two recaps in one 29:38 Warsong record, distribution over
+multiple battles, conflicting and missing scope, opposing and allied teams,
+duplicate recaps, independent true zeros and card reuse across rivals.
+The available private SavedVariables cover a different Warsong record
+with zero local deaths. The owner-reported live two-death example still
+requires the corresponding SavedVariables for verification.
+
+**Historical participation outside the final roster.** The owner supplied a
+confirmed Death Recap 5m35s into a 29m38s Warsong battle, with a matching
+instance map and the local GUID in the final 20-player table. The confirmed
+killer is absent from the final table. The regression reproduces the scope
+and resulting 0–1 visible personal count using anonymized identities and
+shifted timestamps. It verifies repeat reads, a duplicate recap, a competing
+interval, contradictory team and wrong-map cases. The results window
+continues to show the original roster. It supplies no row or attributed
+scoreboard totals for the confirmed former participant. The cause of their
+absence remains unknown.
+
+The player-supplied field extract supports the regression. The corresponding
+private SavedVariables is unavailable in this workspace. The available older
+private capture includes a different Warsong completion with zero local
+deaths. The tracker proposal records the evidence learned from the earlier
+diagnostic analysis and the unresolved Aimed Shot candidate. It specifies
+a separate collection path for the next iteration. See the
+[Battleground Personal Combat Tracker proposal](battleground-personal-combat-tracker.md).

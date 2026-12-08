@@ -67,14 +67,14 @@ function addon.CreateRoundIcon(parent, size)
     return icon, ring
 end
 
-local function SetRacePortrait(portrait, rival, id, size, mirrored)
+local function SetRacePortrait(portrait, rival, id, size, mirrored, raceIcon)
     portrait:SetSize(size * 13 / 16, size * 13 / 16)
     local race, sex, class = rival.race, rival.sex, rival.class
     if not race then
         local knownRace, knownSex, knownClass = addon.RivalAppearance(id)
         race, sex, class = knownRace, knownSex, class or knownClass
     end
-    if addon.SetRaceIcon(portrait, race, sex) then
+    if (raceIcon or addon.SetRaceIcon)(portrait, race, sex) then
         if mirrored then portrait:SetTexCoord(1, 0, 0, 1) end
         return
     end
@@ -221,16 +221,21 @@ function addon.CreateMarker(parent, size, texture, tooltipText, glyph, withBackg
     return marker
 end
 
-function addon.FormatRivalCounters(winCount, lossCount, hideZero, iconOffsetY)
-    if winCount == 0 and lossCount == 0 then return end
+function addon.FormatRivalCounters(winCount, lossCount, hideZero, iconOffsetY, showZero, firstIcon)
+    winCount, lossCount = winCount or 0, lossCount or 0
+    if not showZero and winCount == 0 and lossCount == 0 then return end
     iconOffsetY = iconOffsetY or 1
     local wins, losses
-    if not hideZero or winCount > 0 then
-        local inset, edge = addon.smallSwordsInset, 128 - addon.smallSwordsInset
-        wins = ("|T%s:14:14:0:%d:128:128:%d:%d:%d:%d|t %d"):format(
-            addon.swordsIconPath, iconOffsetY, inset, edge, inset, edge, winCount)
+    if showZero or not hideZero or winCount > 0 then
+        if firstIcon then
+            wins = ("|T%s:14:14:0:%d|t %d"):format(firstIcon, iconOffsetY, winCount)
+        else
+            local inset, edge = addon.smallSwordsInset, 128 - addon.smallSwordsInset
+            wins = ("|T%s:14:14:0:%d:128:128:%d:%d:%d:%d|t %d"):format(
+                addon.swordsIconPath, iconOffsetY, inset, edge, inset, edge, winCount)
+        end
     end
-    if not hideZero or lossCount > 0 then
+    if showZero or not hideZero or lossCount > 0 then
         losses = ("|T%s:14:14:0:%d|t %d"):format(addon.smallSkullIconPath, iconOffsetY, lossCount)
     end
     if wins and losses then return wins .. "   " .. losses end
@@ -266,7 +271,7 @@ function addon.CreateParticipantPortrait(parent, options)
             SetPortraitTexture(portrait, "player", true)
             portrait:SetTexCoord(0, 1, 0, 1)
         else
-            SetRacePortrait(portrait, appearance, id, size, opposing)
+            SetRacePortrait(portrait, appearance, id, size, opposing, options.raceIcon)
         end
         level:SetLevel(playerLevel)
         local class = appearance.class

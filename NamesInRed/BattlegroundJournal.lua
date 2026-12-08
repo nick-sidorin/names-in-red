@@ -1,6 +1,6 @@
 local _, addon = ...
 local L = addon.L
-local page, showingDemo, resultsWindow, shownMatch, journalWindow
+local page, showingDemo, resultsWindow, shownMatch, shownRival, journalWindow
 local dirty = true
 local namesWidth, headerHeight, rowHeight = 202, 48, 24
 local missing = "-"
@@ -31,8 +31,8 @@ local function Tooltip(target, title, detail, description)
     tooltip:Show()
 end
 
-local function MatchOutcome(match)
-    local outcome = addon.BattlegroundMatchOutcome(match)
+local function MatchOutcome(match, team)
+    local outcome = addon.BattlegroundMatchOutcome(match, team)
     return L[outcome == "win" and "winTooltip" or outcome == "loss" and "lossTooltip"
         or outcome == "draw" and "drawOutcome" or "shortUnknownOutcome"]
 end
@@ -119,19 +119,24 @@ local function LocalPlayer(match)
     return found
 end
 
-local function CreateMetric(card, width)
+local function CreateMetric(card, width, centered)
     local metric = CreateFrame("Frame", nil, card)
     metric:SetSize(width, metricHeight)
     metric:SetMouseMotionEnabled(true)
     local icon = metric:CreateTexture(nil, "ARTWORK")
     local value = metric:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    value:SetPoint("LEFT", 20, 0)
-    value:SetWidth(width - 24)
+    local iconGap, cellInset = 4, 4
+    if centered then
+        value:SetPoint("LEFT", icon, "RIGHT", iconGap, 0)
+    else
+        value:SetPoint("LEFT", 20, 0)
+        value:SetWidth(width - 24)
+    end
     value:SetJustifyH("LEFT")
     value:SetWordWrap(false)
     metric:SetScript("OnEnter", function(self)
         local stat = self.stat
-        local detail = self.value == nil and L.overviewUnavailable
+        local detail = self.value == nil and not stat.recorded and L.overviewUnavailable
             or stat.compact and self.value and self.value >= 1000 and FormatValue(self.value) or nil
         Tooltip(self, stat.title or stat.label, detail, stat.tooltip)
     end)
@@ -142,16 +147,23 @@ local function CreateMetric(card, width)
         self.stat, self.value = stat, amount
         local size = stat.icon == addon.swordsIconPath and 20 or stat.icon == addon.smallSkullIconPath and 19 or 16
         icon:SetSize(size, size)
-        icon:SetPoint("CENTER", self, "LEFT", 8, 0)
+        if not centered then icon:SetPoint("CENTER", self, "LEFT", 8, 0) end
         if not (stat.atlas and addon.ApplyAtlas(icon, stat.atlas, true)) then
             local texture = stat.icon or neutralFlag
             icon:SetTexture(texture)
             if size == 16 then addon.CropJournalSquareIcon(icon) else addon.SetStatIconCrop(icon, texture) end
         end
-        local text = FormatValue(amount, stat.compact)
+        local text = FormatValue(amount or (stat.recorded and 0 or nil), stat.compact)
         value:SetFontObject("GameFontHighlight")
         value:SetText(text)
-        if value:GetUnboundedStringWidth() > width - 24 then value:SetFontObject("GameFontHighlightSmall") end
+        local available = centered and width - size - iconGap - 2 * cellInset or width - 24
+        if value:GetUnboundedStringWidth() > available then value:SetFontObject("GameFontHighlightSmall") end
+        if centered then
+            local textWidth = math.min(value:GetUnboundedStringWidth(), available)
+            value:SetWidth(math.ceil(textWidth))
+            -- Center the combined visible width. The cell itself keeps its fixed footprint.
+            icon:SetPoint("CENTER", self, "CENTER", -(iconGap + textWidth) / 2, 0)
+        end
         self:Show()
     end
     return metric
@@ -240,6 +252,91 @@ function addon.CreateBattlegroundCard(parent, width)
     return card
 end
 
+local rivalRosterTop = 42
+local rivalMetricsTop = rivalRosterTop + addon.participantPortraitSize + 36 + metricHeight / 2
+local rivalFooterTop = rivalMetricsTop + 1.5 * metricHeight + 4
+addon.rivalBattlegroundCardHeight = rivalFooterTop + metricHeight + 8
+
+function addon.CreateRivalBattlegroundCard(parent, width, owner)
+    local card = addon.CreateJournalCard(parent, width, addon.rivalBattlegroundCardHeight)
+    local stampWidth = 160
+    local name, stamp = addon.CreateFullJournalHeader(card, width - stampWidth - 68, stampWidth)
+    local action = addon.CreateJournalCardAction(card)
+    addon.AnchorFullJournalAction(card, action, stamp)
+    action:SetIcon("Interface\\FriendsFrame\\InformationIcon")
+    action:SetTooltipInfo(L.battlegroundResults)
+    action:SetOnClickHandler(function()
+        local entry = card.entry
+        addon.OpenBattlegroundResults(entry.match, entry.rival.guid, owner, entry.localTeam)
+    end)
+    local centerWidth, inset = 100, 14
+    local sideWidth = (width - centerWidth - 2 * inset) / 2
+    local cell = sideWidth / 2
+    local team = card:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    team:SetPoint("TOP", 0, -rivalRosterTop)
+    team:SetWidth(centerWidth)
+    team:SetWordWrap(true)
+    team:SetMaxLines(2)
+    team:SetText(L.rivalBattleTeamResult)
+    local setResult = addon.CreateJournalCenteredResult(card, centerWidth)
+    local binds, metrics = {}, {}
+    local common = CommonStats()
+    local stats = { common[1], common[2], common[5], common[6] }
+    for _, stat in ipairs(stats) do stat.tooltip = L.rivalBattleTotals end
+    for side = 1, 2 do
+        local x = side == 1 and inset or width - inset - sideWidth
+        binds[side] = addon.CreateJournalParticipant(card, side == 2, sideWidth, x, -rivalRosterTop,
+            addon.SetBattlegroundRaceIcon)
+        metrics[side] = {}
+        for index = 1, #stats do
+            local metric = CreateMetric(card, cell, true)
+            metric:SetPoint("CENTER", card, "TOPLEFT", x + ((index - 1) % 2 + 0.5) * cell,
+                -rivalMetricsTop - math.floor((index - 1) / 2) * metricHeight)
+            metrics[side][index] = metric
+        end
+    end
+    addon.CreateJournalDivider(card, -rivalFooterTop)
+    local personal = card:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    personal:SetPoint("LEFT", card, "TOPLEFT", inset, -rivalFooterTop - metricHeight / 2 - 2)
+    personal:SetWidth(width - 2 * inset - 128)
+    personal:SetJustifyH("LEFT")
+    personal:SetWordWrap(true)
+    personal:SetMaxLines(2)
+    personal:SetText(L.rivalBattlePersonalScore)
+    local personalStats = {
+        { title = L.rivalBGKillsHint, tooltip = L.rivalRecordedHint, recorded = true,
+            icon = addon.battlegroundFinishingBlowIconPath },
+        { title = L.rivalBGDeathsHint, tooltip = L.rivalRecordedHint, recorded = true, icon = addon.smallSkullIconPath },
+    }
+    local personalMetrics = {}
+    for index in ipairs(personalStats) do
+        local metric = CreateMetric(card, 60)
+        metric:SetPoint("LEFT", card, "TOPLEFT", width - inset - (3 - index) * 60, -rivalFooterTop - metricHeight / 2 - 2)
+        personalMetrics[index] = metric
+    end
+    function card:SetBattle(entry)
+        local changed = self.entry ~= entry
+        self.entry = entry
+        if not entry then self:Hide(); return end
+        local match = entry.match
+        name:SetText(MatchName(match))
+        local day, time = addon.JournalDate({ time = match.finishedAt })
+        stamp:SetText(("%s  %s    %s"):format(day, time, MatchDuration(match)))
+        if changed then addon.HideOwnedTooltip(action) end
+        setResult(addon.BattlegroundMatchOutcome(match, entry.localTeam), changed, -rivalRosterTop - 59)
+        personalMetrics[1]:SetStat(personalStats[1], entry.personal.kills)
+        personalMetrics[2]:SetStat(personalStats[2], entry.personal.deaths)
+        for side, player in ipairs({ entry.player, entry.rival }) do
+            local race, sex, class = addon.BattlegroundPlayerAppearance(player)
+            binds[side]({ id = player.guid, name = player.name, race = race, sex = sex, class = class,
+                classLabel = player.className })
+            for index, stat in ipairs(stats) do metrics[side][index]:SetStat(stat, StatValue(player, stat.key)) end
+        end
+        self:Show()
+    end
+    return card
+end
+
 local function DemoMatches()
     local scenarios = {
         { L.battlegroundDemoWarsong, 20, 1, { L.battlegroundDemoCaptures, L.battlegroundDemoReturns }, map = warsongMap },
@@ -297,7 +394,7 @@ function addon.SetBattlegroundDemo(enabled)
     addon.RefreshBattlegroundArchive()
 end
 
-local function CreateResultsWindow()
+local function CreateResultsWindow(owner)
     local right = CreateFrame("Frame", "NamesInRedBattlegroundResults", UIParent, "PortraitFrameTemplate")
     right:Hide()
     local screenWidth = UIParent:GetWidth()
@@ -323,7 +420,7 @@ local function CreateResultsWindow()
     trim:SetPoint("BOTTOMRIGHT", -4, 4)
     addon.InsideTrim(trim)
     tinsert(UISpecialFrames, right:GetName())
-    local journalName = journalWindow:GetName()
+    local journalName = owner:GetName()
     local journalSuspended
     right:HookScript("OnShow", function()
         if journalSuspended then return end
@@ -335,7 +432,7 @@ local function CreateResultsWindow()
         end
     end)
     right:HookScript("OnHide", function()
-        shownMatch = nil
+        shownMatch, shownRival = nil, nil
         -- CloseSpecialWindows iterates the live array. Restore our journal's
         -- Escape entry after that traversal, for the next key press.
         C_Timer.After(0, function()
@@ -345,7 +442,7 @@ local function CreateResultsWindow()
             end
         end)
     end)
-    local match, columns
+    local match, columns, highlightedRival
     local sortKey, ascending, horOffset = "killingBlows", false, 0
     local rowFrames, headers = {}, {}
     local width = right:GetWidth() - 42
@@ -420,7 +517,8 @@ local function CreateResultsWindow()
         Position(row)
         row.content:SetWidth(headerContent:GetWidth())
         local color = factionColors[player.faction] or neutral
-        row.background:SetColorTexture(color[1] * 0.38, color[2] * 0.38, color[3] * 0.38, player.isSelf and 0.71 or 0.34)
+        local opacity = player.isSelf and 0.71 or (highlightedRival and player.guid == highlightedRival) and 0.52 or 0.34
+        row.background:SetColorTexture(color[1] * 0.38, color[2] * 0.38, color[3] * 0.38, opacity)
         local race, sex, class = addon.BattlegroundPlayerAppearance(player)
         local hasRace = addon.SetBattlegroundRaceIcon(row.race, race, sex)
         local hasClass = addon.SetClassIcon(row.class, class)
@@ -470,13 +568,13 @@ local function CreateResultsWindow()
             retain and ScrollBoxConstants.RetainScrollPosition)
     end
 
-    function right:ShowMatch(newMatch, retain)
+    function right:ShowMatch(newMatch, retain, rivalGUID, localTeam)
         local same = retain and match and match.id == newMatch.id
-        match = newMatch
+        match, highlightedRival = newMatch, rivalGUID
         if not same then sortKey, ascending = "killingBlows", false end
         name:SetText(MatchName(match))
         local day, time = addon.JournalDate({ time = match.finishedAt })
-        local summary = ("%s  %s      %s      %s"):format(day, time, MatchDuration(match), MatchOutcome(match))
+        local summary = ("%s  %s      %s      %s"):format(day, time, MatchDuration(match), MatchOutcome(match, localTeam))
         if match.expectedCount and #match.players < match.expectedCount then
             summary = summary .. "      " .. L.battlegroundPartial:format(#match.players, match.expectedCount)
         elseif not match.hasScoreboard then
@@ -549,11 +647,11 @@ local function CreateResultsWindow()
     return right
 end
 
-function addon.OpenBattlegroundResults(match)
+function addon.OpenBattlegroundResults(match, rivalGUID, owner, localTeam)
     if not match then return end
-    resultsWindow = resultsWindow or CreateResultsWindow()
-    shownMatch = match
-    resultsWindow:ShowMatch(match)
+    resultsWindow = resultsWindow or CreateResultsWindow(owner or journalWindow)
+    shownMatch, shownRival = match, rivalGUID
+    resultsWindow:ShowMatch(match, nil, rivalGUID, localTeam)
     if resultsWindow:IsShown() then resultsWindow:Raise() else resultsWindow:Show() end
 end
 
@@ -575,7 +673,7 @@ function addon.CreateBattlegroundJournal(parent, list, owner)
         title:SetText(showingDemo and L.battlegroundDemo or L.battlegroundJournal)
         empty:SetShown(#rows == 0)
         list:SetEntries(rows)
-        if shownMatch then
+        if shownMatch and not shownRival then
             local found
             for _, match in ipairs(rows) do if match == shownMatch then found = match; break end end
             if found then resultsWindow:ShowMatch(found, true) else resultsWindow:Hide() end

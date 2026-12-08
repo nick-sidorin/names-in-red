@@ -1,6 +1,6 @@
 # Names in Red — World PvP and Battlegrounds product direction
 
-**Decision checkpoint: 4 December 2026.** World skirmishes and battleground matches have distinct histories. The first Battlegrounds archive preview implements completed matches and native scoreboard data. Opponent projections and personal frag attribution remain future work. Read the [Character POV specification](skirmish-product-spec.md) for existing world PvP rules.
+**Decision checkpoint: 7 December 2026.** World skirmishes and battleground battles have distinct histories. The completed-battle archive is merged in #73. Separate rival profiles, battle history and historical personal-score projection are implemented in open #74, with final live acceptance pending. The next direction is independent battleground personal event capture, not full skirmish reconstruction. Read the [Character POV specification](skirmish-product-spec.md) for existing world PvP rules.
 
 ## 1. Product intent
 
@@ -54,23 +54,64 @@ Import confirmed completion evidence from existing diagnostics on upgrade.
 Deduplicate rolling and full-match diagnostics by the map and completion time.
 An earlier partial capture can retain the known local totals with an
 incomplete-roster label. Durable entries remain accessible after diagnostic
-eviction and reload. Demo matches are session-only. Individual frag
-attribution, pre-finish roster history and opponent views remain separate work.
+eviction and reload. Demo battles are session-only. Opponent views and
+historical personal-event projection are in #74. New event capture and a
+complete observed-participant history remain separate work.
 
 ## 4. Rival profiles and personal BG score
 
-The desired rival detail navigation is **Information / Skirmishes / Battlegrounds** (ruRU **Информация / Стычки / Поля боя**).
+Rival cards and the Information summary use two blocks, **Skirmish
+statistics** and **Battleground statistics**. The Information card presents both as equal
+sections using the same two-column reagent slots, icon size, row height and
+rhythm. Its three headings, including **Last skirmish**, use localized colons.
+The battleground grid contains Finishing Blows, Deaths, and Battles. Use the
+new burning-blade artwork for personal BG finishing blows throughout rival
+summaries, distinct from the crossed swords representing skirmish victories.
+Leave the unused fourth cell empty. Skirmish statistics preserve
+the established world Character POV wins, losses and rewards with their
+manual and legacy semantics. The rival's Skirmishes view and latest
+skirmish use world records. Information hides the last-skirmish section when
+there is no recorded world skirmish with the rival. The Skirmishes tab keeps
+its own empty state. Older battleground cards remain in the journal data and
+global history.
 
-- Information: separate world and BG summaries and latest encounters in each mode.
-- Skirmishes: existing world encounters and established score semantics.
-- Battlegrounds: the matches in which we encountered this opposing character, with match-level context and the verified direct personal score against that character.
-- Count shared matches once per distinct match, including repeated meetings with the same player in different matches. Co-presence is not a duel, kill, victory, or proof of engagement. Allied players are part of match rosters; do not create an adversarial score for allies. Standalone ally profiles remain a separate future idea.
-- In the world, the existing rival wins/losses measure meaningful contribution to defeating or being defeated by a rival, independently of literal finishing blows. On BG the owner favors a narrower score: I finished this opponent / this opponent finished me. Do not copy the team's victory, aggregate honorable kills, mere damage contribution, or match presence into this score.
-- Example: in two matches a rogue finished me five times, and I finished that rogue twice. The desired BG personal record is 2–5 and two shared matches, independent of world score, team results, and how many local fights could be reconstructed. This is an illustrative example, not a captured player record.
-- Prefer concise natural labels (kills/ deaths from this opponent, or equivalent localized phrasing); explain incomplete coverage and exact semantics in tooltips instead of repeatedly labeling every metric “confirmed.” Missing attribution is not evidence that no kill occurred.
-- Preserve physical pet actor and verified owner separately; owner-attributed pet frags are a proposed part of the hunter's personal BG score, but exact counter semantics (including relation to the native direct-player killing-blow count) require explicit agreement. Do not silently change existing world literal finishing-blow semantics.
-- A readable identity and direct lethal relationship are required for named score credit. A known lethal hit with an unresolved victim is a valid match-level fact but not a named rival kill. Store each actual death once; repeated reads, overlapping snapshots and revival must not create duplicates. Confirmed facts must remain recoverable after reload.
-- Tooltip/nameplate behavior and how the two scores are presented outside the journal remain open; do not silently combine unlike metrics.
+Battleground statistics report direct, confirmed player finishing blows
+against the rival and direct deaths caused by that rival. The projection
+uses surviving historical records with explicit player endpoints and
+`party-kill` or `death-recap` provenance. It cannot turn a team result,
+unattributed kill, pet owner, old side result, or aggregate positive count
+into a named frag. One recap timestamp counts once for this pair.
+
+Visible rival counters describe recorded events. With no recorded event, show
+zero in Information, compact rival summaries and the personal score of an
+individual battle. The model still distinguishes an unavailable value from
+a zero established by evidence. Tooltips explain coverage. Native scoreboard
+values, battle duration and team outcome retain their unavailable states.
+
+The Information card's Battles slot counts the records in the opponent’s
+Battles tab. A final scoreboard with exact GUIDs on opposite teams establishes
+co-presence. A verified personal event may also establish opposing
+participation when the rival is absent from the final roster. Match the
+confirmed local GUID, historical enemy GUID and relation, instance map and
+server time to one existing battle. An overlapping battle, an inconsistent
+record or a conflicting team prevents attribution. The original scoreboard
+remains intact. Show no invented totals for the former participant.
+
+A compact Battles card separates the local team result, each character’s
+scoreboard totals and the pair’s personal score. Under both portraits, center
+matching two-column grids of killing blows, deaths, damage and healing; the
+head-to-head score remains a separate footer. These match totals are not the
+pair's personal score. Information and battle
+cards use the same confirmed events. The affected counter’s tooltip reports
+how many confirmed events still lack a battle assignment. The #74 preview currently uses only the world score in unit tooltips and
+nameplates. Final presentation of separate mode scores outside the journal
+remains an open product decision; do not silently combine them. No opponent
+profile is created solely from scoreboard membership.
+
+Use **Battles**, **Battle results** and corresponding localized labels in
+the player-facing interface. Retain the game's API and internal identifiers.
+The results button opens the shared scoreboard, highlights the opponent,
+and preserves the profile’s scroll position when it closes.
 
 ## 5. PvP Rank
 
@@ -108,10 +149,26 @@ If a named association cannot be established, retain the native match total and 
 
 ## 7. Next work and open decisions
 
+The product goal is a battle-scoped history of all reliably observed opposing
+participants and personal finishing blows/deaths, independent of world
+skirmishes. Players who leave before the final scoreboard remain part of the
+personal story. Preserve the final native scoreboard unchanged; do not invent
+totals for absent participants. A recorded zero means no registered event, not
+proof of exhaustive capture. Confirmed but unassigned historical events remain
+in the aggregate and have a coverage explanation.
+
+The [tracker research](battleground-personal-combat-tracker.md) is an engineering
+proposal. Start with reliable incoming deaths and battle/participant identity;
+research outgoing named finishing blows rather than treating current limitations
+as a permanent product ceiling. Preserve the physical pet actor and verified
+owner separately. Whether and how verified pet finishing blows count in the
+owner's personal rival score is not yet settled; do not silently exclude or
+credit them as a final product rule. No new runtime capture belongs in #74.
+
 - Verify the archive and read timing in live Forever on both factions,
   including a large roster and a match with several objective columns.
-- Establish exact individual frag attribution offline before changing the
-  rival projections. Agree on player and pet rules and the treatment of
-  incomplete older cards before any migration beyond the match archive.
+- Follow the [Battleground Personal Combat Tracker proposal](battleground-personal-combat-tracker.md).
+  Verify battle identity, named endpoints and pet rules in live Forever
+  before introducing new capture paths.
 - Preserve established World PvP and global Honor behavior as future
   battleground features are added.

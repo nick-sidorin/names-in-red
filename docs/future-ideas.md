@@ -4,9 +4,15 @@ This is a list of possible later enhancements, **not implemented features, appro
 requirements, or a committed roadmap**. The agreed core skirmish behavior belongs
 in the [PvP skirmish product specification](skirmish-product-spec.md), not here.
 
-## Battleground direction (3 December 2026)
+## Battleground direction (7 December 2026)
 
-The match archive and separate BG rival history have progressed beyond a generic future idea. See the [product direction checkpoint](battleground-product-direction.md) for the owner's preferred structure, live feasibility evidence and open questions. The first standalone completed-match archive is implemented in preview. An opponent’s match history and direct-frag score are pending. The PvP Rank page already shows the native lifetime battleground totals for matches played and won. Match records are independent of these totals.
+The completed-battle archive is merged in #73; separate rival battle history
+and historical personal score are implemented in open #74, pending final
+live acceptance. The next direction is independent participant and personal
+combat event capture. See the [product direction](battleground-product-direction.md)
+for requirements, evidence and open decisions. The PvP Rank page already
+shows the native lifetime battleground totals for battles played and won.
+The personal archive is independent of these totals.
 
 ## PvP progression
 
@@ -52,9 +58,10 @@ Optional later extensions include independent journal achievements, faction-spec
 rank decoration, and an opt-in cosmetic overlay around the native player HUD
 portrait. Preserve native controls, health/power, combat safety, Edit Mode and
 other unit-frame addons; verify supported cosmetic anchors before implementation.
-Separate battleground match statistics (wins and losses) are a future idea;
-do not infer a match outcome from individual recorded skirmishes. Exact art,
-independent rank mechanics and battleground data sources remain undecided.
+Native lifetime battles played and won already appear on PvP Rank; further
+statistics such as a reliable lifetime loss count remain optional. Do not
+infer a battle outcome from local skirmishes. Independent rank mechanics and
+additional data sources remain undecided.
 
 ## Duel history
 
@@ -159,21 +166,12 @@ Consider a native target portrait right-click menu section labeled **Names in Re
 
 Consider remembering allied players as well as opposing rivals, with separate lists and profiles. Possible ally-specific statistics: shared skirmishes, shared victories and shared defeats; distinct iconography. Do not copy enemy-rival honor/HK counters or personal adversarial score into ally profiles. Decide exact participation, win/loss semantics, identity, storage, navigation and artwork later. This is exploratory and deferred until the existing product is polished.
 
-## Battleground match archive
+## Optional local clashes within battlegrounds
 
-A future Battlegrounds tab could keep one record per played match with the
-battleground name, date, duration and result. Show both teams and capture
-each participant's readable killing blows, Honorable Kills, deaths, damage,
-healing and Honor earned. Use the native objective stat columns for
-battleground-specific facts such as flag captures and objective defense.
-Link any separately proven local skirmishes to their containing match.
-Retain readability and coverage where the client restricts fields.
-
-The match archive would remain separate from Character POV outcomes.
-A flag defense by two allies against two attackers belongs to its own
-2 × 2 skirmish when confirmed. Joining a fight can add already engaged
-participants with a supported link. Separate clashes at different
-objectives can occur within the same match. A battleground-specific
-capture path can feed the common journal. Research for the tab does
-not commit to a reconstruction strategy for large battles in Alterac
-Valley. The tab itself is deferred.
+The battle archive itself is no longer a future idea. A separate, optional
+match-local clash view may eventually describe independently proven local
+confrontations, such as a 2 × 2 flag defense. It is not required for the
+personal combat tracker, does not redefine the team's result or world score,
+and must not be added without evidence of reliable observation boundaries.
+Large battles need their own feasibility research. See the
+[product direction](battleground-product-direction.md).

@@ -38,10 +38,17 @@ The map pin places a waypoint when the saved location supports one. Known
 rivals with a personal score show its icons and numbers in the standard unit
 tooltip.
 
+A rival's **Information** and compact history cards separate world
+skirmish statistics from battleground statistics. The battleground score
+shows confirmed direct finishing blows in each direction and can be
+incomplete. The profile's Battles tab lists saved battles with confirmed
+opposing participation from the final scoreboard or a recorded personal
+event. Rival counters show zero when the journal has no recorded event.
+
 **Battlegrounds** records completed matches automatically. Each journal card
 shows the outcome and icon counters for your combat totals and objectives.
 Damage and healing use rounded thousands in both views. Hover a compact
-card counter for the exact value. Open **Match results** on a card to inspect both teams. Click a heading to sort, and use the
+card counter for the exact value. Open **Battle results** on a card to inspect both teams. Click a heading to sort, and use the
 horizontal slider when some objective columns extend beyond the window.
 A dash marks an unavailable value. Older captures may have an incomplete
 scoreboard.

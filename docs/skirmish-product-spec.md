@@ -11,7 +11,19 @@ The cards share the Skirmishes header and use anchored tooltips over each
 counter with full names and exact values when the displayed number is
 abbreviated. The card action opens a separate sortable scoreboard. See the [archive
 contract](battleground-product-direction.md#3-battlegrounds-journal).
-Battleground rival scores are deferred.
+Rival cards and Information display separate Skirmish statistics and
+Battleground statistics. The world block uses Character POV contribution
+and its existing manual semantics. The battleground block uses only
+confirmed direct player finishing blows from retained evidence. Its
+Battles slot counts confirmed opposing participation from saved scoreboards
+or scoped personal events. The counters display zero when no event was
+recorded. The Information card uses the same two-column profession-style
+slot grid for both sections and localized colons in all section headings.
+Battleground statistics occupies three slots and uses distinct finishing-blow
+art rather than the skirmish victory icon. A battle card compares the two
+players' native totals in centered grids and separates the team's outcome from
+the personal score. New personal event capture and durable participant history
+are the next direction, separate from #74. Pet-owner scoring remains open.
 
 ## 1. Product goal: Character POV
 
@@ -97,7 +109,7 @@ Track the connected fight and the character's participation separately. The reco
 - A terminal PvP death followed by loss of observation before a reliable encounter ending is Defeat. If observation continues to a reliable ending, apply section 6, even if the character remains dead. If the character genuinely returns, evaluate the continued encounter.
 - Spirit release, leaving the area, respawning elsewhere or starting an unrelated fight can close local participation or observation. They are coverage/boundary signals, not outcomes by themselves. Preserve decisions supported before observation stopped.
 - Retreat, stealth, survival and losing a nameplate are not outcomes by themselves. A supported non-elimination ending uses the casualty balance. No inference about intention or territorial control is required.
-- A death unrelated to the PvP episode (for example an unrelated NPC death) does not automatically create a PvP loss or assign a rival credit. Mixed PvE/PvP deaths require evidence connecting the death to the confrontation; a confirmed hostile player finisher is sufficient even if NPC damage preceded it.
+- A death unrelated to the PvP episode (for example an unrelated NPC death) does not automatically create a PvP loss or assign a rival credit. Mixed PvE/PvP deaths require evidence connecting the death to the confrontation; a confirmed hostile player finisher is sufficient even if NPC damage preceded it. A verified NPC finishing blow does not veto a PvP-linked death when fresh, readable evidence shows material hostile player damage in the same terminal life and confrontation. Preserve the actual physical finisher independently. Mere prior PvP contact, an unrelated later NPC fight, or an aggregate without reliable episode linkage is insufficient.
 
 ### Waiting for continuation and closing the encounter
 
@@ -110,7 +122,7 @@ Separate a real local PvP episode from the client's combat flag. A lull, stealth
 - Once an encounter is genuinely finalized, later revenge against the same opponents is a new skirmish, even near the same location. For example, the party is killed, regroups, searches for the opponents and fights them again roughly five minutes later: two encounters, not one continuing record. The example is not a literal five-minute timeout.
 - A recorded enemy elimination and verified living combat exit can establish the ending before the journal's settling timer expires. For example, two allies defeat an opponent and leave combat. The opponent revives out of combat, then briefly exchanges damage with only the local character and both disengage. Record the first fight as a Victory with the defeated opponent's casualty and the second as a separate Draw, if the evidence establishes both endings. The later revival does not rewrite the first fight. If activity instead links the revived opponent to the continuing confrontation, keep the revival and subsequent activity in the same record.
 - Keep late evidence reconciliation distinct from reopening participation. A late readable kill or meter sample can update its exact earlier episode without merging a new fight. Reject stale callbacks and ambiguous links.
-- A short combat gap caused by control or movement can connect two local windows when the exit, entry and renewed PvP activity independently link the same live confrontation. For example, an opponent keeps targeting the local player through a trap and brief retreat. The resumed fight ends in the local player's death. Record one Defeat with both segments and one rival loss. A previous settled Victory against that opponent remains a separate meeting.
+- A short combat gap caused by control or movement can connect two local windows when the exit, entry and renewed PvP activity independently link the same live confrontation. For example, an opponent keeps targeting the local player through a trap and brief retreat. The resumed fight ends in the local player's death. Record one Defeat with both segments and one rival loss. A previous settled Victory against that opponent remains a separate meeting. Both combat flags may briefly become false during a pursuit. A short gap with living endpoints, readable hostile focus on the local character at exit and re-entry, and independently confirmed renewed hostile activity can establish continuity despite that flag transition. Do not equate mere target selection or a short elapsed time with proof of pursuit; preserve independent encounters and settled endings.
 
 A practical lifecycle is Active → Awaiting continuation → Finalized, with an evidence-linked return from Awaiting continuation to Active. These are conceptual states, not required enum names. Persist enough information to keep boundaries and outcomes coherent after reload; do not persist raw session-relative uptime as a durable clock.
 
@@ -239,9 +251,9 @@ A personal victory over a rival is credited when the rival is defeated in the co
 - A confirmed death with no known finisher can qualify if relevant local contribution and the death are reliably linked. No need to know the final hitter.
 - A party membership, nearby appearance, unrelated heal or PvE action, generic totals, honor alone, or mere membership on the opposing roster is not proof of participation in that rival's defeat. Link support to the ally's relevant engagement and the opponent's death, not to every enemy in a large fight.
 
-For a rival loss, apply the analogous attribution principle to the local character's confirmed PvP death: a direct hostile finisher qualifies, and every other rival with reliably linked material participation in that death qualifies (including damage or relevant support/control). If three enemies damaged the character in the same lethal episode, all three receive a rival-specific loss credit, regardless of who finished the character. This is one friendly death episode, not three; the single skirmish result follows section 6. Do not give a loss against every enemy merely because our character or side lost. Do not presume a healer on the other side was supporting the killer without evidence. An NPC-only death cannot create rival losses.
+For a rival loss, apply the analogous attribution principle to the local character's confirmed PvP death: a direct hostile finisher qualifies, and every other rival with reliably linked material participation in that death qualifies (including damage or relevant support/control). If three enemies damaged the character in the same lethal episode, all three receive a rival-specific loss credit, regardless of who finished the character. This is one friendly death episode, not three; the single skirmish result follows section 6. Do not give a loss against every enemy merely because our character or side lost. Do not presume a healer on the other side was supporting the killer without evidence. An NPC-only death cannot create rival losses. A confirmed NPC final hit after verified material hostile player damage in the same terminal episode is not an NPC-only death. Evaluate its PvP connection and each rival's participation separately from literal lethal-source attribution.
 
-**Keep the score, direct-player counters and Finishing blows distinct.** Rival wins and losses represent credited participation in defeats and deaths. The personal killing blow and death counters use literal direct-player kill events. Finishing blows can display a verified player owner for a pet's lethal hit. The underlying death keeps the pet as its physical source, and the owner attribution can support rival credit without incrementing a direct-player counter. HKs and honor remain the game's awards.
+**Keep the score, direct-player counters and Finishing blows distinct.** Rival wins and losses represent credited participation in defeats and deaths. The personal killing blow and death counters use literal direct-player kill events. Finishing blows can display a verified player owner for a pet's lethal hit. For a death within a recorded confrontation, display an independently verified NPC finisher by its readable localized name (or a neutral unknown-creature label if unavailable). Do not add the NPC to the player roster or rival database, fabricate a player kill, or assign native awards. A linked NPC-finished death may count as one PvP casualty and one loss credit per materially involved rival without becoming a direct-player finishing blow. The underlying death keeps the pet as its physical source, and the owner attribution can support rival credit without incrementing a direct-player counter. HKs and honor remain the game's awards.
 
 Joining an ally's fight can qualify both characters on evidence tied to the same confirmed opponent. A party roster, a longer shared meter session, or combat against another target does not establish that link. A later generic combat flag from an ally does not reopen a witnessed elimination on its own. A linked renewed PvP action or an observed returning opponent can invalidate the earlier ending.
 
@@ -268,7 +280,18 @@ supports the new semantics.
 
 The full skirmish card and cross-rival journal use the character's personal outcome. A compact card inside a rival profile must present the rival-specific result/credit, or clearly distinguish it from the overall personal outcome; never show an unqualified group Defeat as the result of a fight against a mage I helped defeat. If a single fight contains both a credited victory and a loss against one rival, represent both rather than force a misleading binary badge. A rival without enough evidence for credit remains in the history with no invented score. Keep the current native visual language and use concise labels/tooltips; exact layout can be designed later.
 
-Open-world and enabled battleground encounters feed the same rival history and display the same personal-score meaning across the profile, tooltip and nameplate. Disabling recording or a display setting follows section 2. Do not quietly omit healers or turn a personal score into a faction-wide scoreboard.
+The rival's Skirmishes tab uses the open-world score. The #74 preview also
+uses it in unit tooltips and nameplates; final contextual presentation outside
+the journal remains open. The profile’s Battles tab displays confirmed opposing participation
+from the Battlegrounds archive and qualifying personal events. The same
+battle set supplies the Information counter. Battles cards show the team's
+result, available scoreboard totals and a separate head-to-head score.
+Confirmed historical events require exact identities, opposing sides,
+instance map and one matching server-time interval for battle attribution.
+Events without that link remain in Information and its coverage tooltip.
+A missing recorded count displays zero. Unavailable native data retains its
+placeholder. The final scoreboard retains the original roster. See
+[Battleground product direction](battleground-product-direction.md).
 
 ### History retention
 

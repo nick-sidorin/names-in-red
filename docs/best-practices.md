@@ -115,6 +115,23 @@ well, and exercise selection on every report part. Keep long paths and
 localized prose readable and retain native focus and scrolling. See the
 [report dialog checks](forever-validation.md#public-issue-reports).
 
+### Rival statistics by PvP mode
+
+Keep open-world contribution and direct battleground finishing-blow counts
+in separate, explicitly labeled summary blocks. Display zero when the addon
+has no recorded event. Preserve unknown and evidence-backed zero separately
+in the underlying projection. Keep placeholders for unavailable native
+scoreboard values. Label saved
+battleground records as battles in player-facing text. The Battles count
+explains opposing-team co-presence in its tooltip. Project personal events
+once for both Information and the individual battle cards. Retain confirmed
+events with unverified scope in Information and explain their absence from
+the battle cards in the affected counter’s tooltip.
+Give both Information sections equal visual weight with the same reagent
+slot component, two-column grid, icon size, row height and spacing. Localize
+all peer section headings with a colon, including Last skirmish. Leave an
+unused grid position empty.
+
 ## 3. One reusable component, many configurations
 
 Search existing local code before creating any widget/helper or calculating
@@ -293,6 +310,11 @@ used by cards, profile, tooltip and nameplate.
   intact. No real private captures, secrets or unnecessary personal data in
   Git. In anonymous fixtures, redact identity values and preserve status
   enums even when they use the same field names.
+- Use one opposing-team archive projection for the rival’s Battles tab and
+  Information count. Accept participation from scoped confirmed events while
+  preserving the original final roster. Keep the team outcome, each player's scoreboard
+  totals and the pair’s verified score distinct. Reuse the journal cards,
+  native profile tabs and shared results window.
 - Use a readable player GUID as the durable rival identity. Resolve a typed
   first name and surname only inside the client's confirmed name scope.
   Re-read a selected unit and verify its GUID after sampling metadata. Read

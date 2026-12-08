@@ -1,8 +1,9 @@
 local _, addon = ...
 local L, Readable, HideTooltip = addon.L, addon.Readable, addon.HideOwnedTooltip
 local window, names, details, heading, profilePortrait, summary, wins, losses, status, selected, empty
-local search, tabBar, latestCard, latestEmpty, historyEmpty
+local search, tabBar, latestCard, latestHeading, historyEmpty
 local honorableKills, honor
+local worldStats, battlegroundStats, setBattlegroundStats
 local honorIcon
 local deletePopup = "NAMES_IN_RED_DELETE_RIVAL"
 local lower = strlower or string.lower
@@ -14,13 +15,15 @@ local battlePage, battleList, selectedSkirmishID, battlegroundPage
 local overviewView, rivalsView, recentView, battlegroundView, battleView = 1, 2, 3, 4, 5
 local activeView, firstRivalsVisit = overviewView, true
 local recentLimit = 100
-local infoTab, historyTab = 1, 2
+local infoTab, historyTab, battlesTab = 1, 2, 3
+local rivalBattles, battlesEmpty, battleProfileID
 local cardGap = 8
 local profileInset = 25
 local sectionHeaderHeight = 20
 local reagentButtonSize = 39
 local reagentSlotHeight, reagentRowSpacing = 50, -5
-local sectionGap = 20
+local sectionGap = 14
+local battlegroundIcon = "Interface\\Icons\\Achievement_BG_winWSG"
 local statSwordInset = 0.11
 
 function addon.SetStatIconCrop(icon, texture)
@@ -37,18 +40,19 @@ function addon.SetStatIconCrop(icon, texture)
 end
 
 local function HistoryLines(id)
-    local manualWins, manualLosses, legacyWins, legacyLosses = addon.Ledger.RivalHistoryContext(addon.db, id)
+    local stats = addon.Ledger.WorldRivalStats(addon.db, id)
+    local manualWins, manualLosses, legacyWins, legacyLosses = stats.manualWins, stats.manualLosses,
+        stats.legacyWins, stats.legacyLosses
     local manual = (manualWins > 0 or manualLosses > 0) and L.historyPair:format(L.manual, manualWins, manualLosses)
     local legacy = (legacyWins > 0 or legacyLosses > 0) and L.historyPair:format(L.legacyResult, legacyWins, legacyLosses)
     return manual, legacy
 end
 
 function addon.RivalCounters(id, hideZero, iconOffsetY)
-    local wins, losses = addon.Ledger.RivalScore(addon.db, id)
-    local counters = addon.FormatRivalCounters(wins, losses, hideZero, iconOffsetY)
+    local stats = addon.Ledger.WorldRivalStats(addon.db, id)
+    local counters = addon.FormatRivalCounters(stats.wins, stats.losses, hideZero, iconOffsetY)
     if counters or not hideZero then return counters end
-    local _, _, legacyWins, legacyLosses = addon.Ledger.RivalHistoryContext(addon.db, id)
-    local legacy = addon.FormatRivalCounters(legacyWins, legacyLosses, true, iconOffsetY)
+    local legacy = addon.FormatRivalCounters(stats.legacyWins, stats.legacyLosses, true, iconOffsetY)
     if legacy then return L.qualifiedOutcome:format(L.legacyResult, legacy) end
 end
 
@@ -78,7 +82,7 @@ local function SectionHeading(parent, y, width, text)
     return label
 end
 
-local function Stat(parent, section, x, y, width, texture, tooltipText, showHistory)
+local function Stat(parent, section, x, y, width, texture, tooltipText, showHistory, tooltipDetail)
     local holder, slot, icon, label
     if ProfessionsReagentSlotButtonMixin then
         local ok, reagent = pcall(CreateFrame, "Frame", nil, parent, "ProfessionsReagentSlotBaseTemplate")
@@ -125,6 +129,9 @@ local function Stat(parent, section, x, y, width, texture, tooltipText, showHist
             if manual then GameTooltip:AddLine(manual, 1, 1, 1, true) end
             if legacy then GameTooltip:AddLine(legacy, 1, 1, 1, true) end
         end
+        GameTooltip:AddLine(L.rivalRecordedHint, 1, 1, 1, true)
+        local detail = tooltipDetail and tooltipDetail()
+        if detail then GameTooltip:AddLine(detail, 1, 1, 1, true) end
         GameTooltip:Show()
     end)
     slot:SetScript("OnLeave", HideTooltip)
@@ -135,6 +142,10 @@ local function Stat(parent, section, x, y, width, texture, tooltipText, showHist
     label:SetWordWrap(true)
     label:SetMaxLines(2)
     return label, icon
+end
+
+local function StatText(label, amount)
+    return L.statValue:format(label, amount or 0)
 end
 
 local function CloseForMap()
@@ -196,7 +207,14 @@ local function ShowDetails()
     local showInfo = rival ~= nil and activeTab == infoTab
     local showHistory = rival ~= nil and activeTab == historyTab
     summary:SetShown(showInfo)
-    local history = rival and addon.RivalEncounters(addon.db, selected) or {}
+    local history, matches = {}, {}
+    if rival then
+        for _, entry in ipairs(addon.RivalEncounters(addon.db, selected)) do
+            if addon.Ledger.IsWorldRivalEncounter(addon.db, entry) then history[#history + 1] = entry end
+        end
+        worldStats = addon.Ledger.WorldRivalStats(addon.db, selected)
+        battlegroundStats, matches = addon.Ledger.BattlegroundRivalStats(addon.db, selected)
+    end
     if showInfo then
         heading:SetText(rival.displayName)
         local manual = rival.addedManually or selected:match("^manual:") or selected:match("^seed:manual:")
@@ -209,12 +227,11 @@ local function ShowDetails()
             profile = profile ~= "" and profile .. "\n" .. L.manual or L.manual
         end
         status:SetText(profile)
-        local winCount, lossCount = addon.Ledger.RivalScore(addon.db, selected)
-        local honorableKillCount, honorTotal = addon.Ledger.RivalRewards(addon.db, selected)
-        wins:SetText(L.statValue:format(L.wins, winCount))
-        losses:SetText(L.statValue:format(L.losses, lossCount))
-        honorableKills:SetText(L.statValue:format(L.honorableKills, honorableKillCount))
-        honor:SetText(L.statValue:format(L.honor, honorTotal))
+        wins:SetText(StatText(L.wins, worldStats.wins))
+        losses:SetText(StatText(L.losses, worldStats.losses))
+        honorableKills:SetText(StatText(L.honorableKills, worldStats.honorableKills))
+        honor:SetText(StatText(L.honor, worldStats.honor))
+        setBattlegroundStats(battlegroundStats)
         local faction = rival.demoFaction or addon.PlayerFaction()
         honorIcon:SetTexture(addon.HonorIconTexture(faction))
         local level
@@ -226,13 +243,25 @@ local function ShowDetails()
         end
         profilePortrait:SetParticipant(rival, selected, level or rival.observedLevel)
         latestCard:SetEncounter(history[1], rival, selected)
-        latestEmpty:SetShown(history[1] == nil)
+        latestHeading:SetShown(history[1] ~= nil)
     end
     empty:SetShown(rival == nil)
 
     historyEmpty:SetShown(showHistory and #history == 0)
     details:SetShown(showHistory and #history > 0)
     details:SetEntries(history)
+    if battleProfileID ~= selected then
+        battleProfileID = selected
+        rivalBattles:SetVerticalScroll(0)
+    end
+    local showBattles = rival ~= nil and activeTab == battlesTab
+    battlesEmpty:SetShown(showBattles and #matches == 0)
+    rivalBattles:SetShown(showBattles and #matches > 0)
+    rivalBattles:SetEntries(matches)
+end
+
+function addon.RefreshRivalModeSummary()
+    if activeView == rivalsView and window and window:IsShown() then ShowDetails() end
 end
 
 local function NameMatches(name, query)
@@ -496,7 +525,7 @@ local function CreateSideTabs(leftInset, contentTop, contentWidth, contentHeight
     CreateBattlegroundPage(leftInset, contentTop, contentWidth, contentHeight)
     local labels = { L.overviewView, L.rivalsView, L.historyTab, L.battlegroundJournal }
     local icons = { unpack(addon.overviewTabIcons) }
-    icons[4] = "Interface\\Icons\\Achievement_BG_winWSG"
+    icons[4] = battlegroundIcon
     for view, icon in ipairs(icons) do
         local tab = CreateFrame("Frame", nil, window, "LargeSideTabButtonTemplate")
         tab:EnableMouse(true)
@@ -519,6 +548,65 @@ local function CreateSideTabs(leftInset, contentTop, contentWidth, contentHeight
         sideTabs[view] = tab
     end
     window:SetClampRectInsets(0, sideTabs[1]:GetWidth(), 0, 0)
+end
+
+local function CreateRivalHistoryCards(right, cardWidth, rightHeight)
+    local historyTop = 16
+    local function CreateRivalCard(parent, width, onMapShown)
+        return addon.CreateCompactEncounterCard(parent, width, onMapShown, OpenSkirmish, true)
+    end
+    details = CardList(right, profileInset, -historyTop, cardWidth, rightHeight - historyTop - 12,
+        CreateRivalCard, function(card, encounter)
+            card:SetEncounter(encounter, addon.db.rivals[selected], selected, worldStats, battlegroundStats)
+        end, function() return addon.rivalEncounterCardHeight end)
+    historyEmpty = right:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    historyEmpty:SetPoint("CENTER", 0, 5)
+    historyEmpty:SetWidth(cardWidth)
+    historyEmpty:SetJustifyH("CENTER")
+    historyEmpty:SetWordWrap(true)
+    historyEmpty:SetText(L.noRivalWorldSkirmishes)
+    rivalBattles = CardList(right, profileInset, -historyTop, cardWidth, rightHeight - historyTop - 12,
+        function(parent, width)
+            return addon.CreateRivalBattlegroundCard(parent, width, window)
+        end, function(card, entry) card:SetBattle(entry) end,
+        function() return addon.rivalBattlegroundCardHeight end)
+    battlesEmpty = right:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    battlesEmpty:SetPoint("CENTER", 0, 5)
+    battlesEmpty:SetWidth(cardWidth)
+    battlesEmpty:SetJustifyH("CENTER")
+    battlesEmpty:SetWordWrap(true)
+    battlesEmpty:SetText(L.noRivalBattles)
+end
+
+local function CreateRivalModeSummary(statsTop, cardWidth)
+    local secondRow = -reagentSlotHeight - reagentRowSpacing
+    local center = (cardWidth + 12) / 2
+    local width = center - 12
+    local sectionStep = sectionHeaderHeight - secondRow + reagentSlotHeight + sectionGap
+    local worldHeading = SectionHeading(summary, statsTop, cardWidth, L.personalScore)
+    wins = Stat(summary, worldHeading, 0, 0, width, addon.swordsIconPath, L.rivalWinsHint, true)
+    losses = Stat(summary, worldHeading, 0, secondRow, width, addon.defeatStatIconPath, L.rivalLossesHint, true)
+    honorableKills = Stat(summary, worldHeading, center, 0, width, addon.honorableKillIconPath, L.honorableKills)
+    honor, honorIcon = Stat(summary, worldHeading, center, secondRow, width,
+        addon.HonorIconTexture(addon.PlayerFaction()), L.honor)
+
+    local battlegroundTop = statsTop - sectionStep
+    local bgHeading = SectionHeading(summary, battlegroundTop, cardWidth, L.rivalBattlegroundStats)
+    local function Unassigned(direction)
+        local counts = battlegroundStats and battlegroundStats.unassigned
+        if counts and counts[direction] > 0 then return L.rivalBGUnassigned:format(counts[direction]) end
+    end
+    local bgKills = Stat(summary, bgHeading, 0, 0, width, addon.battlegroundFinishingBlowIconPath,
+        L.rivalBGKillsHint, false, function() return Unassigned("kills") end)
+    local bgDeaths = Stat(summary, bgHeading, 0, secondRow, width, addon.smallSkullIconPath,
+        L.rivalBGDeathsHint, false, function() return Unassigned("deaths") end)
+    local bgMatches = Stat(summary, bgHeading, center, 0, width, battlegroundIcon, L.rivalBGMatchesHint)
+    setBattlegroundStats = function(stats)
+        bgKills:SetText(StatText(L.rivalBGKills, stats.kills))
+        bgDeaths:SetText(StatText(L.battlegroundDeaths, stats.deaths))
+        bgMatches:SetText(StatText(L.rivalBGMatches, stats.matches))
+    end
+    return battlegroundTop - sectionStep
 end
 
 local function OpenBook()
@@ -588,7 +676,8 @@ local function OpenBook()
         tabBar:SetHeight(32)
         -- The pane draws over the bottom of the tabs where they meet its trim.
         right:SetFrameLevel(tabBar:GetFrameLevel() + 2)
-        for id, label in ipairs({ L.infoTab, L.historyTab }) do
+        local labels = { L.infoTab, L.historyTab, L.rivalBattlesTab }
+        for id, label in ipairs(labels) do
             local tab = CreateFrame("Button", nil, tabBar, "PanelTopTabButtonTemplate")
             tab:SetID(id)
             if id == infoTab then tab:SetPoint("TOPLEFT") end
@@ -611,24 +700,14 @@ local function OpenBook()
                 ShowDetails()
             end)
         end
-        PanelTemplates_SetNumTabs(tabBar, 2)
+        PanelTemplates_SetNumTabs(tabBar, #labels)
         SelectRivalTab(infoTab)
         -- Match the template's OnShow sizing once labels and selection are set.
         for _, tab in ipairs(tabBar.Tabs) do
             PanelTemplates_TabResize(tab)
         end
 
-        local historyTop = 16
-        local function CreateRivalCard(parent, width, onMapShown)
-            return addon.CreateCompactEncounterCard(parent, width, onMapShown, OpenSkirmish)
-        end
-        details = CardList(right, profileInset, -historyTop, cardWidth, rightHeight - historyTop - 12,
-            CreateRivalCard, function(card, encounter)
-                card:SetEncounter(encounter, addon.db.rivals[selected], selected)
-            end, function() return addon.compactEncounterCardHeight end)
-        historyEmpty = right:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        historyEmpty:SetPoint("CENTER", 0, 5)
-        historyEmpty:SetText(L.noSkirmishes)
+        CreateRivalHistoryCards(right, cardWidth, rightHeight)
 
         summary = CreateFrame("Frame", nil, right)
         summary:SetPoint("TOPLEFT", 0, -3)
@@ -647,26 +726,10 @@ local function OpenBook()
         status:SetWidth(275)
         status:SetJustifyH("LEFT")
         status:SetTextColor(0.72, 0.67, 0.59)
-        local statsTop = -92
-        local statsHeading = SectionHeading(summary, statsTop, cardWidth, L.personalScore)
-        local secondRow = -reagentSlotHeight - reagentRowSpacing
-        local columnGap = 12
-        local columnWidth = (cardWidth - columnGap) / 2
-        local rewardColumn = columnWidth + columnGap
-        wins = Stat(summary, statsHeading, 0, 0, columnWidth, addon.swordsIconPath, L.rivalWinsHint, true)
-        losses = Stat(summary, statsHeading, 0, secondRow, columnWidth, addon.defeatStatIconPath, L.rivalLossesHint, true)
-        local faction = addon.PlayerFaction()
-        honorableKills = Stat(summary, statsHeading, rewardColumn, 0, columnWidth,
-            addon.honorableKillIconPath, L.honorableKills)
-        honor, honorIcon = Stat(summary, statsHeading, rewardColumn, secondRow, columnWidth,
-            addon.HonorIconTexture(faction), L.honor)
-        local latestHeadingTop = statsTop - sectionHeaderHeight + secondRow - reagentSlotHeight - sectionGap
-        local latestHeading = SectionHeading(summary, latestHeadingTop, cardWidth, L.latestEncounter)
+        local latestHeadingTop = CreateRivalModeSummary(-92, cardWidth)
+        latestHeading = SectionHeading(summary, latestHeadingTop, cardWidth, L.latestEncounter)
         local latestInset = (reagentSlotHeight - reagentButtonSize) / 2
-        latestEmpty = summary:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        latestEmpty:SetPoint("TOPLEFT", latestHeading, "BOTTOMLEFT", 0, -latestInset)
-        latestEmpty:SetText(L.noSkirmishes)
-        latestCard = CreateRivalCard(summary, cardWidth, CloseForMap)
+        latestCard = addon.CreateCompactEncounterCard(summary, cardWidth, CloseForMap, OpenSkirmish)
         latestCard:SetPoint("TOPLEFT", latestHeading, "BOTTOMLEFT", 0, -latestInset)
         empty = right:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
         empty:SetPoint("CENTER", 0, 5)
