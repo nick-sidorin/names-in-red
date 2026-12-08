@@ -3256,15 +3256,17 @@ cards. The gallery reserves 28 units for the heading, then uses 14 units
 of margin on each side of its grid area and 12-unit horizontal and vertical
 gaps. Cards retain the artwork's aspect ratio.
 
-Supply four separate text-free underlays. All four cards share the same outer geometry.
+Supply four separate text-free underlays for the shared outer card geometry.
 
 - `BattlegroundWarsong.tga` (Ashenvale forest)
 - `BattlegroundArathi.tga` (golden fields and fortifications)
 - `BattlegroundDarkspear.tga` (tropical islands)
 - `BattlegroundAlterac.tga` (snow and mountains)
 
-Export each as an uncompressed 32-bit 512 × 512 TGA under `NamesInRed/Art`.
-Place the visible 500 × 350 art against the top-left of that canvas.
+Export underlays as uncompressed 32-bit TGA files under `NamesInRed/Art`.
+The three draft maps place 500 × 350 visible art at the top-left of a
+512 × 512 canvas. Each final underlay declares its own native dimensions
+and slot coordinates.
 Leave the remaining padding transparent. Include the frame, empty metric
 seats, emblem surround and empty progress rail in each underlay. Runtime
 layers supply localized text, the masked reputation badge, the existing
@@ -3279,7 +3281,7 @@ victory and defeat icons, all numbers and hover targets.
 | Fill opening | x = 110 left, y = 220 top, 280 × 16 |
 | Honor, battles played and HK | x = 92 / 250 / 408 centers, y = 264 top, 134 × 60 each |
 
-The upper-left anchor of the fill stays fixed. At fraction `p` it spans
+The upper-left anchor of each fill stays fixed. For the draft cards, at fraction `p` it spans
 `280 × p` source pixels and samples U coordinates `0..p`. This reveals a
 fixed horizontal texture interval at each fraction. The baked rail stays
 visible at zero and the fill disappears if progress is unavailable.
@@ -3288,8 +3290,8 @@ A custom fill texture can be supplied separately if the final art needs
 one. Its visible content must fit the 280 × 16 opening and its alpha can
 define the desired highlights and edges.
 
-The three other packaged underlays are geometric drafts. Tests check four separate
-textures and their UVs, no gallery scroll frame, card bounds, overlay
+The three other packaged underlays are geometric drafts. Tests check four
+separate textures and their UVs, no gallery scroll frame, card bounds, overlay
 positions, and zero, partial, unavailable and maximum progress. Open the
 preview in Forever to evaluate actual glyph fit, texture loading and fill
 edges.
