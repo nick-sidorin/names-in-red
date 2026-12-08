@@ -60,8 +60,10 @@ complete observed-participant history remain separate work.
 
 ## 4. Rival profiles and personal BG score
 
-Rival cards and the Information summary use two blocks, **Skirmish
-statistics** and **Battleground statistics**. The Information card presents both as equal
+The rival Information summary uses two blocks, **Skirmish statistics** and
+**Battleground statistics**. Compact cards in the Skirmishes tab retain only
+the world statistics footer, with no BG row or reserved space. The Battles
+tab provides the separate battle history and personal score. Information presents both as equal
 sections using the same two-column reagent slots, icon size, row height and
 rhythm. Its three headings, including **Last skirmish**, use localized colons.
 The battleground grid contains Finishing Blows, Deaths, and Battles. Use the

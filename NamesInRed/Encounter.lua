@@ -99,6 +99,19 @@ function addon.VisitVisibleNameplateUnits(visit)
     end
 end
 
+-- Only try the supplied token and the native GUID lookup. Callers must
+-- recheck the selected token after collecting identity or combat fields.
+function addon.WorldPlayerToken(guid, preferred)
+    if type(guid) ~= "string" or not guid:match("^Player%-.+") then return end
+    local function Matches(token)
+        return type(token) == "string" and SafeRead(UnitGUID, token) == guid
+            and SafeRead(UnitIsPlayer, token) == true
+    end
+    if Matches(preferred) then return preferred end
+    local token = SafeRead(UnitTokenFromGUID, guid)
+    if Matches(token) then return token end
+end
+
 function addon.ValidMapPosition(mapID, x, y)
     return type(mapID) == "number" and mapID > 0 and mapID < math.huge and mapID % 1 == 0
         and type(x) == "number" and type(y) == "number" and x >= 0 and x <= 1

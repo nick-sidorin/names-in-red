@@ -84,3 +84,44 @@ for _, case in ipairs({ "dead", "retreated", "stale", "no-join" }) do
     if case == "dead" then assert(fight.observation.segments[1].interventionRoster[1].corpseOffset == -1) end
 end
 print("Connected intervention, pruned evidence, untouched awards and repeat reload checks passed")
+
+-- A harmful aura can begin the recorded segment just before the native
+-- combat window. Recover a later reciprocal pair using the owned window.
+for _, case in ipairs({ "late", "missing", "post-death", "npc-focus", "retargeted", "wrong-map", "wrong-window", "conflict" }) do
+    local saved, rows, meID, allyID, enemyID, _, _, Sample = fixture()
+    local fight = saved.skirmishes["world:40"]
+    local phase = fight.observation.segments[1]
+    local start, finish = rows.rows[1], rows.rows[2]
+    local contacts = finish.contacts
+    fight.mapID, start.mapID = 1444, case == "wrong-map" and 1445 or 1444
+    phase.startReason, phase.confirmedBy, phase.localCombatAt = "harmful-aura", "harmful-aura", start.time
+    phase.duration = phase.duration + 0.332
+    phase.endReason, phase.localExitAlive = "local-combat-ended", true
+    phase.contributionLinks = { { category = "DamageDone", actorID = meID, targetID = enemyID } }
+    phase.actions = { { kind = "harmful-aura", actorID = meID, targetID = enemyID } }
+    fight.enemies = { fight.enemies[1] }
+    fight.events = { { kind = "death", targetID = enemyID, offset = 23.413, source = "unit-flags", observedDead = true } }
+    fight.rewards = { [enemyID] = { honorableKills = 1, honor = 5 } }
+    contacts[enemyID].initial = Sample(enemyID, "First Opponent", true, 0, meID, true, false)
+    contacts[enemyID].changes = { Sample(enemyID, "First Opponent", true, 22, allyID, true, false) }
+    if case == "retargeted" then
+        contacts[enemyID].changes[2] = Sample(enemyID, "First Opponent", true, 22.1, meID, true, false)
+    end
+    contacts[enemyID].latest = Sample(enemyID, "First Opponent", true, 23.1, nil, false, true)
+    local target = case == "npc-focus" and "Creature-fixture" or enemyID
+    local appearance = Sample(allyID, "Fixture Friend", false, case == "post-death" and 23.4 or 22.2, target, true, false)
+    contacts[allyID] = case ~= "missing" and { initial = appearance, latest = appearance } or nil
+    if case == "wrong-window" then phase.reportMeter.combatSequence = 26 end
+    if case == "conflict" then
+        contacts[allyID].latest = Sample(allyID, "Fixture Friend", true, 22.6, enemyID, true, false)
+    end
+    for _ = 1, 2 do
+        ledger.Open(saved, rows)
+        assert(#fight.allies == (case == "late" and 2 or 1), case)
+        assert(#fight.events == 1 and not fight.events[1].actorID)
+        assert(ledger.JournalOutcome(fight) == "win")
+        local hk, honor = ledger.SkirmishRewards(fight)
+        assert(hk == 1 and honor == 5)
+    end
+end
+print("Historical late intervention requires a readable, pre-death reciprocal pair in the owned window")

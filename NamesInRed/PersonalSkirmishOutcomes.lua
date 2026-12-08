@@ -118,6 +118,7 @@ local function ReconstructLives(battle, sides, me, attacks, first, last, lateFir
                 if OpposedKill(event, sides) and not episode.kill then
                     episode.kill, episode.killIndex = event, eventIndexes[event]
                 end
+                if recap and recap.nonPvPLethal then episode.nonPvPLethal = recap.nonPvPLethal end
                 if event.nonPvPLethal or (event.kind == "kill" and DeathEvidence.IsCreatureSource(event.actorID)) then
                     episode.nonPvPLethal = event.nonPvPLethal or "npc"
                 end
@@ -143,7 +144,13 @@ local function ConfirmDeaths(observation, segments, sides, life, episodes, me)
             if episode.kill then
                 episode.pvpDeath, episode.qualification = episode.witnessedDeath or episode.kill, "finishing-blow"
             elseif episode.nonPvPLethal then
-                episode.qualification = "non-pvp-lethal"
+                local contributor = id == me and DeathEvidence.NonPvPContributor(episode, sides, segments)
+                if contributor then
+                    episode.nonPvPContributor = contributor
+                    episode.pvpDeath, episode.qualification = event, "hostile-pressure-npc-finisher"
+                else
+                    episode.qualification = "non-pvp-lethal"
+                end
             elseif event.pvpLinked == false then
                 episode.qualification = "explicitly-unlinked"
             elseif id == me and episode.recap and episode.recap.petFinisher then

@@ -146,7 +146,7 @@ function Ledger.Open(saved, diagnostics)
     if type(saved) == "table" and saved.version == 1 and type(saved.rivals) == "table" then
         local changed
         if type(saved.skirmishes) == "table" then
-            changed = addon.RestoreLegacyPetRecaps and addon.RestoreLegacyPetRecaps(saved.skirmishes, diagnostics)
+            changed = addon.RestoreLegacyDeathRecaps and addon.RestoreLegacyDeathRecaps(saved.skirmishes, diagnostics)
             if addon.RestoreSplitSkirmishes then addon.RestoreSplitSkirmishes(saved.skirmishes, diagnostics) end
         end
         local meterWindows = addon.IndexMeterSourceTotalWindows and addon.IndexMeterSourceTotalWindows(diagnostics, saved.skirmishes or {})

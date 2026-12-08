@@ -517,17 +517,24 @@ function addon.RestoreInterventionRoster(battle, windows)
         local window = session and session[report.combatSequence]
         local start, finish
         if window and window.owner == segment then start, finish = window.start, window.finish end
-        if start and finish and not segment.interventionRoster and not finish.areaChanged and type(finish.contacts) == "table"
+        if start and finish and not finish.areaChanged and type(finish.contacts) == "table"
             and start.instanceType == "none" and finish.instanceType == "none"
             and start.zone == battle.zone and finish.zone == start.zone
+            and (not start.mapID or start.mapID == battle.mapID)
             and start.player and finish.player and start.player.guid == localPlayer.id
             and finish.player.guid == localPlayer.id and start.player.faction == finish.player.faction
             and Number(start.uptime) and Number(finish.uptime) and Number(segment.duration)
-            and finish.uptime > start.uptime and math.abs(finish.uptime - start.uptime - segment.duration) <= 0.05
+            and finish.uptime > start.uptime
             and start.time == (segment.localCombatAt or segment.startedAt) and finish.time == segment.endedAt
             and report.uptime == finish.uptime and report.time == finish.time then
-            changed = addon.RecordInterventionRoster(battle, segment, index,
-                finish.contacts, nil, start.uptime, finish.uptime) or changed
+            local lead = segment.duration - (finish.uptime - start.uptime)
+            local auraLead = lead > 0.05 and lead <= 0.5 and segment.startReason == "harmful-aura"
+                and segment.confirmedBy == "harmful-aura" and segment.localCombatAt == start.time
+                and start.mapID == battle.mapID and Number(start.mapID)
+            if math.abs(lead) <= 0.05 or auraLead then
+                changed = addon.RecordInterventionRoster(battle, segment, index,
+                    finish.contacts, nil, start.uptime, finish.uptime, auraLead and lead or nil) or changed
+            end
         end
     end
     return changed

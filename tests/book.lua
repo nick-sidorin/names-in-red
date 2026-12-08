@@ -1532,6 +1532,24 @@ local function CheckBookLifecycle()
     assert(scrollFrames[3]:GetHeight() == 544 and scrollFrames[4]:GetHeight() == 544)
     assert(scrollFrames[3]:GetWidth() == 738 and scrollFrames[4]:GetWidth() == 738)
     assert(#profileTabs == 3 and profileTabs[3]:GetText() == addon.L.rivalBattlesTab)
+    do
+        local firstCard = assert(FindText(details, addon.L.personalScore)).parent.parent
+        local content = firstCard.parent
+        local count = #addon.RivalEncounters(addon.db, duelGUID)
+        local height, gap = firstCard:GetHeight(), 8
+        assert(height == addon.compactEncounterCardHeight + 30)
+        assert(content:GetHeight() == count * (height + gap) - gap)
+        assert(content.children[2].anchor[3] == -(height + gap))
+        details:SetVerticalScroll(content:GetHeight())
+        addon.RefreshBook()
+        assert(details:GetVerticalScroll() == content:GetHeight() - details:GetHeight())
+        local lastY = -(count - 1) * (height + gap)
+        local lastVisible
+        for _, child in ipairs(content.children) do
+            if child:IsShown() and child.anchor[3] == lastY then lastVisible = child end
+        end
+        assert(lastVisible and lastVisible:GetHeight() == height)
+    end
     details:SetVerticalScroll(160)
     local chosenTab = profileTabs[2]
     shortcut.scripts.OnClick(shortcut, "LeftButton")
@@ -1703,20 +1721,13 @@ local function CheckBookLifecycle()
     addon.Ledger.Remove(addon.db, emptyProfile)
     profileTabs[2].scripts.OnClick(profileTabs[2])
     local worldCardLabel = assert(FindText(book, addon.L.personalScore))
-    local bgCardLabel = assert(FindText(book, addon.L.rivalBattlegroundStats))
-    assert(worldCardLabel.parent.parent == bgCardLabel.parent.parent)
-    local finishingBlow = "Interface\\AddOns\\NamesInRed\\Art\\BattlegroundFinishingBlow.tga"
-    local skullCounter = "|T" .. addon.smallSkullIconPath .. ":14:14:0:1|t 0"
-    assert(FindText(bgCardLabel.parent, "|T" .. finishingBlow .. ":14:14:0:1|t 0   " .. skullCounter))
-    local worldHasSwords
-    for _, child in ipairs(worldCardLabel.parent.children) do
-        if child.text and child.text:find("|T" .. addon.swordsIconPath .. ":14:14:0:1:128:128:", 1, true) then
-            assert(not child.text:find(finishingBlow, 1, true))
-            worldHasSwords = true
-        end
-    end
-    assert(worldHasSwords)
-    assert(bgCardLabel.parent.parent:GetHeight() == addon.rivalEncounterCardHeight)
+    assert(not FindText(book, addon.L.rivalBattlegroundStats))
+    local worldCard = worldCardLabel.parent.parent
+    assert(worldCard:GetHeight() == addon.compactEncounterCardHeight + 30)
+    assert(worldCard:GetHeight() == addon.rivalEncounterCardHeight)
+    local row = worldCardLabel.parent
+    assert(row:GetHeight() == 24 and row.anchor[3] == -addon.compactEncounterCardHeight - 3)
+    assert(FindText(row, addon.FormatRivalCounters(1, 2, false, 1, true)))
     profileTabs[1].scripts.OnClick(profileTabs[1])
     addon.db.battlegroundArchive = nil
     addon.RefreshBook()
@@ -1788,6 +1799,23 @@ local function CheckBookLifecycle()
 
     for _, file in ipairs({ "SkirmishOutcomes", "SkirmishEvidence", "MeterSourceTotals", "WorldSkirmishes", "SkirmishGapHistory" }) do
         assert(loadfile("NamesInRed/" .. file .. ".lua"))("NamesInRed", addon)
+    end
+    do
+        local savedPursuit, pursuitLog, pursuer = dofile("tests/fixtures/pursuit-npc-anonymized.lua")
+        addon.Ledger.Open(savedPursuit, pursuitLog)
+        local fight = assert(savedPursuit.skirmishes["world:2"])
+        assert(not savedPursuit.skirmishes["world:3"])
+        card:SetSkirmish(fight, pursuer, true)
+        local details = assert(FindText(card, "0:28")).parent
+        assert(FindText(card, addon.L.lossTooltip) and FindText(details, "Fixture Scorpid"))
+        assert(FindText(details, "Fixture Hunter") and not FindText(details, "Fixture Druid"))
+        assert(FindText(details, 1) and #fight.enemies == 1 and not savedPursuit.rivals["Creature-pursuit-fixture"])
+        local proof = addon.SkirmishDeathEvidence.EventRecap(fight, fight.events[1], 1)
+        proof.nonPvPFinisher.sourceName = nil
+        card:SetSkirmish(fight, pursuer, true)
+        assert(FindText(details, addon.L.unknownCreature))
+        card:SetSkirmish(fight, pursuer, false)
+        assert(not FindText(details, addon.L.unknownCreature) and FindText(details, 1))
     end
     local joined, meterLog = dofile("tests/fixtures/world19-21-anonymized.lua")
     for id, battle in pairs(joined.skirmishes) do addon.db.skirmishes[id] = battle end

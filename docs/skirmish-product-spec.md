@@ -11,8 +11,11 @@ The cards share the Skirmishes header and use anchored tooltips over each
 counter with full names and exact values when the displayed number is
 abbreviated. The card action opens a separate sortable scoreboard. See the [archive
 contract](battleground-product-direction.md#3-battlegrounds-journal).
-Rival cards and Information display separate Skirmish statistics and
-Battleground statistics. The world block uses Character POV contribution
+Rival Information displays separate Skirmish statistics and Battleground
+statistics. A compact card in the rival's Skirmishes tab shows only the
+world-skirmish statistics footer; do not repeat battleground statistics or
+reserve blank space for that row. The Battles tab retains its own personal
+battle score. The world block uses Character POV contribution
 and its existing manual semantics. The battleground block uses only
 confirmed direct player finishing blows from retained evidence. Its
 Battles slot counts confirmed opposing participation from saved scoreboards

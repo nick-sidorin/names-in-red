@@ -3130,3 +3130,120 @@ deaths. The tracker proposal records the evidence learned from the earlier
 diagnostic analysis and the unresolved Aimed Shot candidate. It specifies
 a separate collection path for the next iteration. See the
 [Battleground Personal Combat Tracker proposal](battleground-personal-combat-tracker.md).
+
+### World pursuit and a non-player lethal hit
+
+Replay of the full private Forever build 71309 capture on the prior code
+left two Tanaris records with Draw and Unknown. The continuation fix keeps
+the five-second exit-to-entry bound. Both saved combat flags were false at
+exit, yet the same living opponent targeted the living local character at
+exit and re-entry and re-entered active combat. Directed damage established
+PvP in both windows. The gap was 3.863 seconds. A qualifying pursuit reserves
+the predecessor while its successor is active and through the existing
+post-close meter read grace. Missing focus, a settled ending, an incompatible
+scope or an unqualified new window cannot establish a continuation.
+
+A separate build 71309 capture demonstrated a 1.241-second gap with the
+opponent's combat flag still false on the second entry. The first window
+opened on a confirmed local harmful aura, 91 ms before the native combat
+start, and its meter read was superseded. Both participants were alive.
+The same hostile player still targeted the local character at exit, and
+both characters targeted each other at entry. Reservation now accepts that
+combination within the existing gap limit. It still needs independently
+confirmed local PvP in the new window. An unconfirmed window expires
+through the existing settlement flow.
+
+Historical joining matches the two consecutive owned combat sequences and
+the map from the native start rows. The confirmed pre-combat aura may
+lead its same-second native start by up to 250 ms. A superseded meter read
+is acceptable with matching diagnostic provenance and independent evidence
+of hostility. A readable lethal Death Recap can provide the new direct
+evidence in a window that lacks a completed directed meter sample. The
+group path requires readable mutual targeting at re-entry and rejects
+contradictory sides or a life boundary for the local character. The join
+retains both timelines and the union of participants, remaps recap proofs
+and offsets, and preserves rewards.
+
+The full capture replay produced one Defeat, two segments, one confirmed
+local death and an independently observed ally death with no finisher.
+Two enemies remained in the merged record, including the verified source
+of periodic damage. All other 85 skirmish records, journal rewards and
+recorded Honor matched the old code across two opens. Anonymized
+regressions exercise a delayed recap, loss of mutual target, no new
+hostility, a new life, independent engagement, changes in roster, and
+conflicting evidence. The earlier Tanaris replay remains a separate test.
+
+A creature's lethal 104 damage against 94 HP with 10 overkill was readable in
+the native recap. The immediately preceding hostile periodic hit took 93
+damage from 187 HP to that same 94 HP. The confirmed hostile damage exceeded
+the overkill, occurred within the same terminal life and matched the
+independently qualified directed link for the second segment. The stored
+creature finisher supplies the name, source, effect, damage, HP, overkill and
+native stamp. The separate pressure proof can establish a PvP-linked death
+and one loss credit for that verified player. The native lethal row still
+belongs to the creature. Unsupported mixed aggregates keep the existing
+fallback veto.
+
+The history repair matches the owned diagnostic session, combat window and
+death signal before restoring recap evidence. It matches the earlier live
+exit and renewed entry before merging the split records. The death offset
+is 28.069 seconds on the merged timeline. The merged record shows Defeat,
+one PvP-linked local death, one rival loss and zero direct player finishing
+blows against the local character. The earlier independent record, the
+original reward totals and the retained diagnostics survive repeated open.
+The fixture retains only anonymized evidence. Live event ordering, separate
+PvE death, repeat reads, a new life after resurrection and timeline display
+are exercised by Lua mocks.
+### Late world intervention and outside-group finishing blows
+
+Forever's generated `UnitDocumentation.lua` lists
+`UnitTokenFromGUID(guid)` as optional and identity-restricted. Native
+`TooltipUtil.GetDisplayedUnit` uses that lookup for GUID-backed tooltips.
+For a living enemy already in the confirmed world fight, the addon reads
+one target hop from the visible observer token (including
+`targettarget` and nameplate targets). It uses the native GUID lookup
+only when the direct token is unusable. It checks both the observer and
+the observed GUID before and after the identity fields. Reads are driven
+by existing unit and aura events, rate-limited per target and capped at
+16 distinct investigated targets per window. They cannot follow a second
+hop, start new fights or bypass secret values.
+
+A later ally can qualify through reciprocal readable focus while both
+characters are alive, PvP-flagged where applicable, and in combat. The
+samples must be within two seconds, with no known disengagement,
+retarget or death between them. The enemy must have an independently
+proven direct local link. Prior early-join evidence and bounded corpse
+recovery remain in use. The owned historical diagnostic window may
+include a confirmed harmful aura up to 500 ms before the native start
+when its saved map, start and exact end provenance agree. This recovery
+changes the roster and preserves direct attribution. A bystander,
+an unverified GUID or a first observation after the enemy's death
+cannot establish the later link. Directed harmful auras and scoped
+Damage Meter links still qualify on their existing independent paths.
+
+Forever declares `PARTY_KILL` synchronous, with attacker and target
+GUIDs that may both become secret. The declaration does not promise
+delivery for a player outside the group. When an event is delivered
+with readable endpoints, an outside-group attacker can qualify through
+a stable, readable friendly unit identity or a recent verified identity
+from that same window. The victim must already be an opponent in the
+open or just-closed confirmed world fight. Duplicate notifications use
+the existing same-life deduplication. No historical finishing blow is
+inferred from target selection, an untimed Damage Meter total, a nearby
+player or an ally's participation. Death Recap describes the local
+character's death and does not identify a different player's victim.
+
+Full private build 71309 replay confirmed the Feralas 1×1 Victory
+(`world:93`) before and after the change, including one observed enemy
+death with unknown finisher, 1,332 outgoing damage, 1,761 incoming
+damage, 1 HK and 5 Honor. The early target's GUID never had a verifiable
+identity. A different friendly player first appeared 1.674 seconds
+after the first enemy corpse observation and supplied no directed
+action. The window had no qualifying `PARTY_KILL` and no Deaths meter
+rows. A different retained skirmish (`world:84`) did have reciprocal
+alive combat samples 0.567 seconds apart before the death, and gains
+one ally while keeping its original finishing blow and rewards.
+The other 86 records, including Feralas, retain their content and
+the results repeat after a copied SavedVariables reload. The input
+archive stays private. Live delivery of outside-group events and
+identity-token readability remain open client checks.

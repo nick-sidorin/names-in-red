@@ -1810,6 +1810,7 @@ if not arg[1] or arg[1] == "control-gap" then
             Advance(before.duration - 8)
         end
         first.active = scenario ~= "idle" and scenario ~= "revenge" or nil
+        if scenario == "idle" then units.targettarget = nil end
         End()
         first.active = nil
         Advance(1.6)
@@ -2349,4 +2350,334 @@ if not arg[1] or arg[1] == "superseded-meter" then
     assert(kills == 1 and honor == 3)
     C_DamageMeter, UnitName = oldAPI, oldName
     print("Live superseded Damage Meter read reconciles only the preceding PvP victim")
+end
+
+if not arg[1] or arg[1] == "pursuit-npc" then
+    local function MixedRecap(time)
+        return {
+            { sourceGUID = "Creature-fixture-scorpid", sourceName = "Fixture Scorpid", timestamp = time,
+                overkill = 10, amount = 104, currentHP = 94, event = "SWING_DAMAGE" },
+            { sourceGUID = first.id, sourceFlags = 0x440, timestamp = time - 4.393,
+                overkill = -1, amount = 93, currentHP = 187, event = "SPELL_PERIODIC_DAMAGE" },
+        }
+    end
+    for _, scenario in ipairs({ "pursuit", "continuous", "independent-npc", "unlinked-npc" }) do
+        Reset()
+        units.party1, units.target, units.targettarget = nil, first, localPlayer
+        local damageTaken = Enum.DamageMeterType.DamageTaken
+        Begin()
+        if scenario == "pursuit" or scenario == "independent-npc" then
+            duration = 7.056
+            Advance(duration)
+            Link(damageTaken, me, first, 67)
+            Update(damageTaken)
+            End()
+            Advance(scenario == "pursuit" and 3.863 or 14)
+            sources = {}
+            Begin()
+        else
+            Aura("target", "player")
+        end
+        duration = 17.15
+        Advance(duration)
+        recap = MixedRecap(GetServerTime() + 0.166)
+        if scenario == "unlinked-npc" then recap[2].currentHP = 188 end
+        if scenario ~= "independent-npc" then
+            Link(damageTaken, me, first, 2155)
+            Update(damageTaken)
+        end
+        localPlayer.dead = true
+        Fire("PLAYER_DEAD")
+        Fire("PLAYER_DEAD")
+        End()
+        Advance(15)
+        local battle = assert(addon.db.skirmishes["world:1"], scenario)
+        assert(not addon.db.skirmishes["world:2"], scenario)
+        local wins, losses = addon.Ledger.RivalContributionScore(addon.db, first.id)
+        local kills, deaths = addon.Ledger.PersonalCombatScore(addon.db, first.id)
+        assert(wins == 0 and kills == 0 and deaths == 0, scenario)
+        if scenario == "independent-npc" then
+            assert(losses == 0 and #battle.events == 0, scenario)
+        else
+            assert(#battle.events == 1 and battle.events[1].kind == "death", scenario)
+            assert(battle.events[1].nonPvPFinisher.sourceName == "Fixture Scorpid", scenario)
+            assert(#battle.observation.segments == (scenario == "pursuit" and 2 or 1), scenario)
+            if scenario == "unlinked-npc" then
+                assert(losses == 0 and battle.personalOutcome.casualties.friendly == 0, scenario)
+            else
+                assert(losses == 1 and battle.personalOutcome.outcome == "loss"
+                    and battle.personalOutcome.casualties.friendly == 1, scenario)
+            end
+        end
+        units.targettarget = nil
+    end
+    Reset()
+    units.party1, units.target, units.targettarget = nil, first, localPlayer
+    Begin()
+    Aura("target", "player")
+    Advance(7)
+    localPlayer.dead = true
+    recap = MixedRecap(GetServerTime() + 0.166)
+    Fire("PLAYER_DEAD")
+    Advance(1.1)
+    localPlayer.dead = false
+    Fire("PLAYER_ALIVE")
+    Advance(0.2)
+    Aura("target", "player")
+    Advance(7)
+    localPlayer.dead = true
+    recap = MixedRecap(GetServerTime() + 0.166)
+    Fire("PLAYER_DEAD")
+    Fire("PLAYER_DEAD")
+    End()
+    Advance(15)
+    local revived = assert(addon.db.skirmishes["world:1"])
+    local _, losses = addon.Ledger.RivalContributionScore(addon.db, first.id)
+    assert(#revived.events == 3 and revived.personalOutcome.casualties.friendly == 2 and losses == 2)
+    print("Pursuit, independent NPC deaths and repeated recaps across distinct lives passed")
+end
+
+if not arg[1] or arg[1] == "pursuit-npc-history" then
+    local saved, log, rival = dofile("tests/fixtures/pursuit-npc-anonymized.lua")
+    local initial, earlier = saved.skirmishes["world:2"], saved.skirmishes["world:1"]
+    local ledger = addon.Ledger
+    for _ = 1, 2 do
+        ledger.Open(saved, log)
+        assert(saved.skirmishes["world:1"] == earlier and ledger.JournalOutcome(earlier) == "win")
+        assert(saved.skirmishes["world:2"] == initial and not saved.skirmishes["world:3"])
+        assert(ledger.JournalOutcome(initial) == "loss" and initial.personalOutcome.casualties.friendly == 1)
+        assert(#initial.observation.segments == 2 and #initial.events == 1 and initial.events[1].segmentIndex == 2)
+        assert(math.abs(initial.events[1].offset - 28.069) < 0.0001)
+        local proof = assert(addon.SkirmishDeathEvidence.EventRecap(initial, initial.events[1], 1))
+        assert(proof.nonPvPFinisher.sourceName == "Fixture Scorpid" and proof.nonPvPFinisher.overkill == 10)
+        local wins, losses = ledger.RivalContributionScore(saved, rival)
+        local kills, deaths = ledger.PersonalCombatScore(saved, rival)
+        local hk, honor = ledger.SkirmishRewards(initial)
+        assert(wins == 0 and losses == 1 and kills == 0 and deaths == 0)
+        assert(hk == 2 and honor == 10 and #initial.enemies == 1 and #log.rows == 8)
+        saved = SavedCopy(saved)
+        initial, earlier = saved.skirmishes["world:2"], saved.skirmishes["world:1"]
+    end
+
+    local ambiguous, rows = dofile("tests/fixtures/pursuit-npc-anonymized.lua")
+    rows.rows[4].contacts[rival].initial.targetGUID = "Player-other-target"
+    ledger.Open(ambiguous, rows)
+    assert(ambiguous.skirmishes["world:3"] and #ambiguous.skirmishes["world:2"].observation.segments == 1)
+    assert(ledger.JournalOutcome(ambiguous.skirmishes["world:3"]) == "loss")
+    print("Historical pursuit restores two segments, actual NPC finisher, one loss, and stable rewards")
+end
+
+if not arg[1] or arg[1] == "mutual-pursuit" then
+    local affecting = UnitAffectingCombat
+    function UnitAffectingCombat(unit)
+        if UnitGUID(unit) == first.id and first.active ~= nil then return first.active end
+        return affecting(unit)
+    end
+    for _, scenario in ipairs({ "late-recap", "no-new-pvp", "lost-target", "retargeted", "too-late", "new-life" }) do
+        Reset()
+        units.party1, units.target, units.targettarget = nil, first, localPlayer
+        first.active = true
+        Aura("player", "target")
+        Advance(0.091)
+        Begin()
+        Advance(16.110)
+        if scenario == "new-life" then Kill(me, first) end
+        first.active = false
+        End()
+        Advance(scenario == "too-late" and 6 or 1.241)
+        local before = assert(addon.db.skirmishes["world:1"])
+        if scenario == "new-life" then first.dead = false end
+        if scenario == "lost-target" then units.targettarget = nil end
+        if scenario == "retargeted" then
+            units.target, units.mouseover, units.mouseovertarget = second, first, localPlayer
+        end
+        Begin()
+        Advance(24.780)
+        if scenario ~= "no-new-pvp" then
+            localPlayer.dead = true
+            Fire("PLAYER_DEAD")
+            End()
+            recap = { { sourceGUID = first.id, sourceName = first.name, sourceFlags = 0x440,
+                timestamp = GetServerTime() + 0.166, overkill = 34, amount = 83, event = "SPELL_DAMAGE" } }
+        else
+            End()
+        end
+        Advance(15)
+        local secondFight = addon.db.skirmishes["world:2"]
+        if scenario == "late-recap" then
+            assert(not secondFight and #before.observation.segments == 2, scenario)
+            assert(addon.Ledger.JournalOutcome(before) == "loss" and #before.events == 1)
+            assert(before.events[1].actorID == first.id and before.events[1].segmentIndex == 2)
+        elseif scenario == "no-new-pvp" then
+            assert(not secondFight and #before.events == 0 and #before.observation.segments == 1)
+            assert(before.personalOutcome.lifecycle == "finalized")
+        else
+            assert(secondFight and #secondFight.observation.segments == 1 and #before.observation.segments == 1, scenario)
+        end
+        first.active, units.targettarget, units.mouseovertarget = nil, nil, nil
+    end
+    UnitAffectingCombat = affecting
+    print("Mutual-target pursuit waits for a new direct recap and rejects independent re-engagement")
+end
+
+if not arg[1] or arg[1] == "mutual-pursuit-history" then
+    local function Group()
+        local db, log, rival = dofile("tests/fixtures/pursuit-npc-anonymized.lua")
+        db, log = SavedCopy(db), SavedCopy(log)
+        local a, b = db.skirmishes["world:2"], db.skirmishes["world:3"]
+        local me, teammate, caster = a.allies[1].id, "Player-fixture-teammate", "Player-fixture-caster"
+        local firstPhase, secondPhase = a.observation.segments[1], b.observation.segments[1]
+        local close, entry = log.rows[2], log.rows[4]
+        log.rows[1].mapID, log.rows[3].mapID = a.mapID, b.mapID
+        local shift = log.rows[3].uptime - log.rows[1].uptime + 0.091
+        a.allies[2] = { id = teammate }
+        b.enemies[2] = { id = caster, rivalID = caster }
+        a.personalOutcome.outcome = "unknown"
+        a.events[1] = { targetID = teammate, offset = 4, segmentIndex = 1, kind = "death",
+            observedDead = true, source = "intervention-corpse-observed" }
+        firstPhase.duration = firstPhase.duration + 0.091
+        firstPhase.startReason, firstPhase.confirmedBy = "harmful-aura", "harmful-aura"
+        firstPhase.localCombatAt = firstPhase.startedAt
+        firstPhase.reportMeter.status = "interrupted"
+        firstPhase.actions = { { actorID = me, targetID = rival, kind = "harmful-aura" } }
+        firstPhase.contributionLinks = nil
+        close.status.meter, close.status.meterInterruption = "interrupted", "superseded"
+        entry.contacts[me].initial.targetGUID = rival
+        entry.contacts[rival].initial.inCombat = false
+        secondPhase.localNpcDamage, secondPhase.observationStopped, secondPhase.contributionLinks = nil, nil, nil
+
+        local event = b.events[1]
+        event.kind, event.source, event.actorID = "kill", "death-recap", rival
+        event.recapTimestamp = log.rows[6].events[1].timestamp
+        event.recapDamage = { [caster] = event.recapTimestamp - 1.1 }
+        log.rows[6].events[1].sourceGUID = rival
+        log.rows[6].events[1].status.timestamp = "readable"
+        log.rows[6].events[1].status.overkill = "readable"
+        return db, log, a, b, rival, teammate, shift
+    end
+    local ledger = addon.Ledger
+    local db, log, battle, _, rival, teammate, shift = Group()
+    for _ = 1, 2 do
+        ledger.Open(db, log)
+        assert(not db.skirmishes["world:3"] and ledger.JournalOutcome(battle) == "loss")
+        assert(#battle.allies == 2 and #battle.enemies == 2 and #battle.events == 2)
+        assert(#battle.observation.segments == 2 and math.abs(battle.observation.segments[2].offset - shift) < 0.001)
+        assert(battle.events[1].targetID == teammate and not battle.events[1].actorID and battle.events[1].offset == 4)
+        assert(battle.events[2].actorID == rival and battle.events[2].segmentIndex == 2 and next(battle.events[2].recapDamage))
+        local wins, losses = ledger.RivalContributionScore(db, rival)
+        local kills, deaths = ledger.PersonalCombatScore(db, rival)
+        assert(wins == 0 and losses == 1 and kills == 0 and deaths == 1)
+        local hk, honor = ledger.SkirmishRewards(battle)
+        assert(hk == 2 and honor == 10)
+        db = SavedCopy(db)
+        battle = db.skirmishes["world:2"]
+    end
+    for index, mutate in ipairs({
+        function(_, _, a) a.observation.participation.boundary = "independent-engagement" end,
+        function(_, _, a) a.observation.life[1] = { state = "dead", offset = 1 } end,
+        function(_, _, _, b, _, teammate) b.enemies[3] = { id = teammate, rivalID = teammate } end,
+        function(_, rows, a) rows.rows[4].contacts[a.allies[1].id].initial.targetGUID = "Player-different-target" end,
+        function(_, rows, _, _, rival) rows.rows[4].contacts[rival].initial.status.inCombat = "secret" end,
+        function(_, rows) rows.rows[6].events[1].timestamp = rows.rows[6].events[1].timestamp + 1 end,
+        function(_, rows) rows.rows[2].status.meterInterruption = "zone-change" end,
+        function(_, rows) rows.rows[3].mapID = 9999 end,
+    }) do
+        local saved, rows, a, b, opponent, other = Group()
+        mutate(saved, rows, a, b, opponent, other)
+        ledger.Open(saved, rows)
+        assert(saved.skirmishes["world:3"] and #a.observation.segments == 1, index)
+    end
+    print("Historical group pursuit preserves both timelines, changing rosters, attribution and rewards")
+end
+
+if not arg[1] or arg[1] == "outside-intervention" then
+    for _, scenario in ipairs({ "early", "late", "nameplate", "native-token", "outside-kill", "direct-aura",
+        "npc", "after-death", "secret", "secret-lookup", "token-reused", "no-window", "unrelated-victim" }) do
+        Reset()
+        units.party1, units.target, units.targettarget, units.targettargettarget = nil, first, nil, nil
+        local secret = {}
+        local guid, name, isPlayer = UnitGUID, UnitName, UnitIsPlayer
+        issecretvalue = function(value) return value == secret end
+        if scenario == "secret" then
+            function UnitGUID(unit) if unit == "targettarget" then return secret end return guid(unit) end
+        elseif scenario == "token-reused" then
+            function UnitName(unit)
+                if unit == "targettarget" then
+                    units[unit] = second
+                    return friend.name
+                end
+                return name(unit)
+            end
+        end
+        Begin()
+        if scenario ~= "no-window" then Aura("player", "target") end
+        Advance(scenario == "early" and 1 or 12)
+        units.targettarget = friend
+        units.targettargettarget = scenario == "npc" and { id = "Creature-unrelated", faction = "Horde" } or first
+        if scenario == "nameplate" then
+            units.target, units.targettarget = nil, nil
+            units.nameplate1, units.nameplate1target, units.nameplate1targettarget = first, friend, first
+            Fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+        elseif scenario == "native-token" or scenario == "secret-lookup" then
+            units.focus, units.focustarget = friend, first
+            function UnitIsPlayer(unit)
+                if unit == "targettarget" then return false end
+                local id = UnitGUID(unit)
+                return type(id) == "string" and id:match("^Player%-") ~= nil
+            end
+            UnitTokenFromGUID = function(id)
+                if id == ally then return scenario == "secret-lookup" and secret or "focus" end
+            end
+            Fire("UNIT_TARGET", "target")
+        elseif scenario == "outside-kill" or scenario == "no-window" or scenario == "unrelated-victim" then
+            units.mouseover = friend
+            if scenario == "unrelated-victim" then
+                units.nameplate1 = second
+                Fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+                Kill(ally, second)
+            else
+                Kill(ally, first)
+                Kill(ally, first) -- same opponent life and same readable actor
+            end
+        elseif scenario == "direct-aura" then
+            Aura("targettarget", "target")
+        elseif scenario == "after-death" then
+            first.dead = true
+            Fire("UNIT_FLAGS", "target")
+            Advance(0.3)
+            units.mouseover, units.mouseovertarget = friend, first
+            Fire("UPDATE_MOUSEOVER_UNIT")
+        else
+            Fire("UNIT_TARGET", "target")
+        end
+        Advance(0.35)
+        if scenario ~= "no-window" and scenario ~= "unrelated-victim" and not first.dead then
+            first.dead = true
+            Fire("UNIT_FLAGS", "target")
+            if scenario == "nameplate" then Fire("UNIT_FLAGS", "nameplate1") end
+        end
+        End()
+        Advance(16)
+        local fight = addon.db.skirmishes and addon.db.skirmishes["world:1"]
+        if scenario == "no-window" then
+            assert(not fight)
+        else
+            assert(fight and not addon.db.skirmishes["world:2"], scenario)
+            local admitted = scenario == "early" or scenario == "late" or scenario == "nameplate"
+                or scenario == "native-token" or scenario == "outside-kill" or scenario == "direct-aura"
+            assert(#fight.allies == (admitted and 2 or 1), scenario .. " roster")
+            if admitted then assert(fight.allies[2].id == ally, scenario) end
+            local attributed = 0
+            for _, event in ipairs(fight.events) do
+                if event.kind == "kill" and event.actorID == ally then attributed = attributed + 1 end
+            end
+            assert(attributed == (scenario == "outside-kill" and 1 or 0), scenario .. " attribution")
+            assert(addon.Ledger.PersonalCombatScore(addon.db, first.id) == 0, scenario .. " local score")
+        end
+        UnitGUID, UnitName, UnitIsPlayer, UnitTokenFromGUID, issecretvalue = guid, name, isPlayer, nil, nil
+        units.targettarget, units.targettargettarget, units.mouseovertarget = nil, nil, nil
+        units.focus, units.focustarget, units.nameplate1target, units.nameplate1targettarget = nil, nil, nil, nil
+        Fire("NAME_PLATE_UNIT_REMOVED", "nameplate1")
+    end
+    print("Confirmed outside-group contacts and finishing blows remain scoped to their world fight")
 end

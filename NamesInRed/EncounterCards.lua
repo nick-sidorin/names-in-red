@@ -205,16 +205,17 @@ local function FullCardHeight(rosterBottom, blowCount, expanded)
     return -rosterBottom + SkirmishDetailsHeight(blowCount, expanded)
 end
 
-local function PetFinisher(battle, event, index)
+local function RecapFinishers(battle, event, index)
     local evidence = addon.SkirmishDeathEvidence
     local recap = evidence and evidence.EventRecap(battle, event, index)
-    return recap and recap.petFinisher
+    if recap then return recap.petFinisher, recap.nonPvPFinisher end
 end
 
 function addon.SkirmishCardHeight(battle, expanded)
     local count = 0
     for index, event in ipairs(battle.events) do
-        if event.kind == "kill" or PetFinisher(battle, event, index) then count = count + 1 end
+        local pet, nonPvP = RecapFinishers(battle, event, index)
+        if event.kind == "kill" or pet or nonPvP then count = count + 1 end
     end
     return FullCardHeight(RosterBottom(RosterHeight(battle)), count, expanded)
 end
@@ -528,24 +529,23 @@ local function LocationLabel(encounter)
     return zone
 end
 
-local function CreateRivalStatsRow(parent, x, y, width, battleground)
+local rivalStatsRowHeight, rivalStatsPadding = 24, 3
+
+local function CreateRivalStatsRow(parent, x, y, width)
     local row = CreateFrame("Frame", nil, parent)
     row:SetPoint("TOPLEFT", x, y)
-    row:SetSize(width, 24)
+    row:SetSize(width, rivalStatsRowHeight)
     row:SetMouseMotionEnabled(true)
-    local title = battleground and L.rivalBattlegroundStats or L.personalScore
-    local hint = battleground and L.rivalBattlegroundHint or L.rivalSkirmishHint
-    local firstIcon = battleground and addon.battlegroundFinishingBlowIconPath
     local label = Label(row, "GameFontNormalSmall", "LEFT", 0, 0, width - 122)
-    label:SetText(title)
+    label:SetText(L.personalScore)
     label:SetWordWrap(true)
     label:SetMaxLines(2)
     local value = Label(row, "GameFontHighlightSmall", "RIGHT", -4, 0, 120)
     row:SetScript("OnEnter", function(self)
         local tooltip = GetAppropriateTooltip and GetAppropriateTooltip() or GameTooltip
         tooltip:SetOwner(self, "ANCHOR_TOP")
-        tooltip:SetText(title, nil, nil, nil, nil, true)
-        tooltip:AddLine(hint, 1, 1, 1, true)
+        tooltip:SetText(L.personalScore, nil, nil, nil, nil, true)
+        tooltip:AddLine(L.rivalSkirmishHint, 1, 1, 1, true)
         tooltip:AddLine(L.rivalRecordedHint, 1, 1, 1, true)
         tooltip:Show()
     end)
@@ -554,16 +554,14 @@ local function CreateRivalStatsRow(parent, x, y, width, battleground)
     return function(stats)
         HideTooltip(row)
         local first, second
-        if battleground and stats then
-            first, second = stats.kills, stats.deaths
-        elseif stats and stats.available then
+        if stats and stats.available then
             first, second = stats.wins, stats.losses
         end
-        value:SetText(addon.FormatRivalCounters(first, second, false, 1, true, firstIcon))
+        value:SetText(addon.FormatRivalCounters(first, second, false, 1, true))
     end
 end
 
-addon.rivalEncounterCardHeight = addon.compactEncounterCardHeight + 54
+addon.rivalEncounterCardHeight = addon.compactEncounterCardHeight + rivalStatsRowHeight + 2 * rivalStatsPadding
 
 function addon.CreateCompactEncounterCard(parent, width, onMapShown, openSkirmish, showRivalStats)
     local cardHeight = showRivalStats and addon.rivalEncounterCardHeight or addon.compactEncounterCardHeight
@@ -586,12 +584,11 @@ function addon.CreateCompactEncounterCard(parent, width, onMapShown, openSkirmis
     local setResult = CreateSkirmishResult(card, true)
     local setRewards = CreateRewardSummary(card, "BOTTOMRIGHT",
         sectionPadding + cardHeight - addon.compactEncounterCardHeight)
-    local setWorld, setBattleground
+    local setWorld
     if showRivalStats then
         local top = -addon.compactEncounterCardHeight
         Divider(card, top)
-        setWorld = CreateRivalStatsRow(card, cardInset, top - 3, width - 2 * cardInset, false)
-        setBattleground = CreateRivalStatsRow(card, cardInset, top - 27, width - 2 * cardInset, true)
+        setWorld = CreateRivalStatsRow(card, cardInset, top - rivalStatsPadding, width - 2 * cardInset)
     end
 
     local map = MapAction(card, function()
@@ -617,7 +614,7 @@ function addon.CreateCompactEncounterCard(parent, width, onMapShown, openSkirmis
         end
     end)
 
-    function card:SetEncounter(encounter, rival, rivalID, world, battleground)
+    function card:SetEncounter(encounter, rival, rivalID, world)
         local changed = self.encounter ~= encounter
         if changed then
             HideTooltip(map)
@@ -637,7 +634,6 @@ function addon.CreateCompactEncounterCard(parent, width, onMapShown, openSkirmis
         if not encounter then return end
         if showRivalStats then
             setWorld(world)
-            setBattleground(battleground)
         end
 
         local skirmishes = addon.db and addon.db.skirmishes
@@ -818,7 +814,10 @@ local function CreateSkirmishDetails(card, width, toggleTimeline)
                 local actor, target = players[actorID], players[event.targetID]
                 local elapsed = event.time and battle.startedAt and math.max(0, event.time - battle.startedAt)
                 row[1]:SetText(elapsed and ("%d:%02d"):format(math.floor(elapsed / 60), elapsed % 60) or "")
-                row[2]:SetText(actor and actor.name or L.unknownPlayer)
+                local finisher = blow.nonPvP
+                local source = finisher and (finisher.sourceName
+                    or (finisher.cause == "environment" and L.environmentalFinisher or L.unknownCreature))
+                row[2]:SetText(source or (actor and actor.name) or L.unknownPlayer)
                 row[2]:SetTextColor(unpack(colors[actorID] or neutralColor))
                 row[4]:SetText(target and target.name or L.unknownPlayer)
                 row[4]:SetTextColor(unpack(colors[event.targetID] or neutralColor))
@@ -890,9 +889,9 @@ function addon.CreateSkirmishCard(parent, width, onMapShown, openRival, toggleTi
         for _, player in ipairs(battle.allies) do players[player.id], colors[player.id] = player, allyColor end
         for _, player in ipairs(battle.enemies) do players[player.id], colors[player.id] = player, enemyColor end
         for index, event in ipairs(battle.events) do
-            local pet = PetFinisher(battle, event, index)
-            if event.kind == "kill" or pet then
-                blows[#blows + 1] = { event = event, pet = pet }
+            local pet, nonPvP = RecapFinishers(battle, event, index)
+            if event.kind == "kill" or pet or nonPvP then
+                blows[#blows + 1] = { event = event, pet = pet, nonPvP = nonPvP }
             end
         end
         local casualties = addon.Ledger.FirstDeaths(battle)

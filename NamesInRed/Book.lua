@@ -557,7 +557,7 @@ local function CreateRivalHistoryCards(right, cardWidth, rightHeight)
     end
     details = CardList(right, profileInset, -historyTop, cardWidth, rightHeight - historyTop - 12,
         CreateRivalCard, function(card, encounter)
-            card:SetEncounter(encounter, addon.db.rivals[selected], selected, worldStats, battlegroundStats)
+            card:SetEncounter(encounter, addon.db.rivals[selected], selected, worldStats)
         end, function() return addon.rivalEncounterCardHeight end)
     historyEmpty = right:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     historyEmpty:SetPoint("CENTER", 0, 5)

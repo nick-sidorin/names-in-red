@@ -168,7 +168,14 @@ function addon.EvaluateRivalContributions(battle)
         local victim = episode.targetID
         local personalLoss = victim == me
         local death = episode.event
-        if episode.pvpDeath and (sides[victim] == "enemy" or personalLoss) then
+        if episode.nonPvPContributor then
+            for _, rival in ipairs(battle.enemies) do
+                if rival.id == episode.nonPvPContributor then
+                    Credit(rival, episode, rival.id, "loss",
+                        { kind = "recap-damage", eventTime = episode.recap.recapPressure.time, eventIndex = episode.index }, {})
+                end
+            end
+        elseif episode.pvpDeath and (sides[victim] == "enemy" or personalLoss) then
             local direct, credited = {}, {}
             local deathAt = episode.first.offset
             if episode.kill then

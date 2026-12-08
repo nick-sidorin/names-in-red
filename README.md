@@ -38,8 +38,9 @@ The map pin places a waypoint when the saved location supports one. Known
 rivals with a personal score show its icons and numbers in the standard unit
 tooltip.
 
-A rival's **Information** and compact history cards separate world
-skirmish statistics from battleground statistics. The battleground score
+A rival's **Information** separates world skirmish statistics from
+battleground statistics. The Skirmishes history cards retain world statistics
+only, while Battles provides the separate battleground history and score. The battleground score
 shows confirmed direct finishing blows in each direction and can be
 incomplete. The profile's Battles tab lists saved battles with confirmed
 opposing participation from the final scoreboard or a recorded personal
