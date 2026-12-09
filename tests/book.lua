@@ -2217,7 +2217,7 @@ local function CheckBookLifecycle()
         local wins = assert(FindText(first, addon.L.wins)).parent
         local losses = assert(FindText(first, addon.L.losses)).parent
         assert(wins.anchor[4] == 410 * (800 / 1448) and losses.anchor[4] == 1038 * (800 / 1448))
-        assert(honor.anchor[5] == -846 * (800 / 1448))
+        assert(honor.anchor[5] == -863 * (800 / 1448))
         assert(not FindRegion(canvas, "atlas", "common-insideframe"))
         assert(not FindRegion(canvas, "texture", addon.battlefieldArtPath))
         local emblem = assert(FindRegion(first, "texture", "Interface\\Icons\\Achievement_Reputation_05"))
@@ -2233,7 +2233,7 @@ local function CheckBookLifecycle()
         assert(glint.mask.bounds == fill and glint.mask.texture == fill.texture)
         assert(glint.color[1] < glint.color[2] and glint.color[3] < glint.color[2])
         local title = assert(FindText(first, addon.L.battlegroundWarsong))
-        assert(title.anchor[4] == 724 * scale and title.anchor[5] == -79 * scale
+        assert(title.anchor[4] == 724 * scale and title.anchor[5] == -62 * scale
             and title.maxLines == 1 and not title.wordWrap)
         local longTitle = string.rep("W", 75)
         local summaryName = addon.BattlegroundSummaryName

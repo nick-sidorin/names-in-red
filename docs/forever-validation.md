@@ -3328,8 +3328,8 @@ the same visible rectangle and fill the same pane. There is no vertical
 inset inside the pane. The pane starts directly below the header strip
 and ends 5 UI units above the outside edge of the book.
 
-The decoded visible rectangles have opaque alpha throughout. Warsong
-has dark pixels above and below its painted frame. The PvP Rank images
+The decoded visible rectangles have opaque alpha throughout. The previous
+Warsong underlay had dark pixels above and below its painted frame. The PvP Rank images
 have dark fades at those edges, with no separate painted perimeter.
 Transparent TGA padding remains outside the sampled UV rectangle.
 The window retains its 812 × 670 size. Shortening the content pane
@@ -3374,19 +3374,21 @@ was on the manually packed BLP2 path with explicit trilinear filtering.
 The precise interpretation of that encoding or filter by Forever
 cannot be established from offline decoding.
 
-The approved quiet 4:3 PNG uses the tested uncompressed 32-bit BGRA
+The approved edge-fit 4:3 PNG uses the tested uncompressed 32-bit BGRA
 TGA export with bottom-origin scanlines, descriptor 0x08, and the same
 2048 × 2048 canvas size as PvP Rank. The full visible 1448 × 1086
-rectangle decodes pixel-for-pixel against the supplied PNG.
+rectangle decodes pixel-for-pixel against the supplied PNG. Comparison
+with the preceding underlay confirmed identical rows 178–739 and exact
+17-pixel moves of the title and statistic windows up and down respectively.
 
 | Warsong placement | Source pixel coordinates (top-left origin) |
 | --- | --- |
-| Map title | x = 724 center, y = 79 top, 644 × 50 |
+| Map title | x = 724 center, y = 62 top, 644 × 50 |
 | Wins and losses | x = 410 / 1038 centers, y = 278 top, 316 × 200 each |
 | Reputation badge | x = 724 center, y = 251 top, 204 × 204 |
 | Standing | x = 724 center, y = 538 top, 600 × 46 |
 | Fill opening | x = 346 left, y = 647 top, 754 × 46 |
-| Honor, battles played and HK | x = 272 / 718 / 1164 centers, y = 846 top, 372 × 112 each |
+| Honor, battles played and HK | x = 272 / 718 / 1164 centers, y = 863 top, 372 × 112 each |
 
 The map title and metric labels use `GameFontNormal`. The numerals use
 the same `GameFontHighlightHuge` and `GameFontHighlightHuge2` styles

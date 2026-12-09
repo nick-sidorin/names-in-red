@@ -224,10 +224,10 @@ local draftArt = {
 local warsongArt = {
     width = 1448, height = 1086, canvas = 2048, preserveAspect = true, singleLineTitle = true,
     titleFont = "GameFontNormal", titleScale = 1.125, standingFont = "GameFontNormalLarge",
-    title = { 724, 79, 644, 50 }, emblem = { 724, 251, 204, 204 }, standing = { 724, 538, 600, 46 },
+    title = { 724, 62, 644, 50 }, emblem = { 724, 251, 204, 204 }, standing = { 724, 538, 600, 46 },
     rail = { 723, 630, 754, 80 }, fill = { 346, 647, 754, 46 }, illustratedFill = true,
     wins = { 410, 278, 316, 200 }, losses = { 1038, 278, 316, 200 },
-    honorPoints = { 272, 846, 372, 112 }, battles = { 718, 846, 372, 112 }, honorKills = { 1164, 846, 372, 112 },
+    honorPoints = { 272, 863, 372, 112 }, battles = { 718, 863, 372, 112 }, honorKills = { 1164, 863, 372, 112 },
     metric = {
         labelFont = "GameFontNormal", valueFont = "GameFontHighlightHuge", outcomeFont = "GameFontHighlightHuge2",
         iconSize = 52, labelHeight = 24, iconLabelHeight = 24, valueHeight = 30, iconValueHeight = 32,
