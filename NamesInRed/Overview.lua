@@ -214,6 +214,27 @@ local function FunctionalOverview(page, tips)
     }
 end
 
+-- The highlight uses the fixed fill's alpha to stay inside the painted opening.
+function addon.CreateProgressGlint(track, fill, openingPath, width, height, tint)
+    local glint = track:CreateTexture(nil, "OVERLAY")
+    glint:Hide()
+    local opening = track:CreateMaskTexture()
+    if not glint:SetTexture("Interface\\AddOns\\NamesInRed\\Art\\OverviewProgressGlint.tga")
+        or not opening:SetTexture(openingPath, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE") then return end
+    opening:SetAllPoints(fill)
+    glint:SetSize(width, height)
+    glint:AddMaskTexture(opening)
+    if tint then glint:SetVertexColor(unpack(tint)) end
+    return function(edge)
+        local visible = edge and edge > 0
+        if visible then
+            glint:SetPoint("TOPRIGHT", fill, "TOPLEFT", edge, 0)
+            glint:SetAlpha(math.min(1, edge / width))
+        end
+        glint:SetShown(not not visible)
+    end
+end
+
 local function IllustratedOverview(page, tips)
     -- Artwork coordinates from the design, independent of the pane and UI scale.
     local artWidth, artHeight = 1448, 1086
@@ -279,33 +300,19 @@ local function IllustratedOverview(page, tips)
         mask:SetSize(fillWidth + 25 * scale, fillHeight)
         fill:AddMaskTexture(mask)
     end
-    local glintWidth = 36 * scale
-    local glint = progress:CreateTexture(nil, "OVERLAY")
-    local opening = progress:CreateMaskTexture()
     -- Both faction fills share this alpha cutout, including the gold crest.
-    local hasGlint = hasMask and glint:SetTexture(artPath .. "OverviewProgressGlint.tga")
-        and opening:SetTexture(artPath .. "AllianceProgressFill.tga", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-    glint:Hide()
-    if hasGlint then
-        opening:SetAllPoints(fill)
-        glint:SetSize(glintWidth, fillHeight)
-        glint:SetPoint("TOPRIGHT", mask, "TOPRIGHT")
-        glint:AddMaskTexture(opening)
-    end
+    local setGlint = hasMask and addon.CreateProgressGlint(progress, fill,
+        artPath .. "AllianceProgressFill.tga", 36 * scale, fillHeight)
     function progress:SetFillPercent(fraction)
         -- The energy artwork stays fixed while the reveal edge carries its glint.
         local width = fillWidth * fraction
         if fraction > 0 then
             mask:SetPoint("TOPRIGHT", fill, "TOPLEFT", width, 0)
             fill:Show()
-            if hasGlint then
-                glint:SetAlpha(math.min(1, width / glintWidth))
-                glint:Show()
-            end
         else
             fill:Hide()
-            glint:Hide()
         end
+        if setGlint then setGlint(width) end
     end
     local heading = StyledLabel(canvas, "GameFontNormalLarge")
     Position(heading, 724, 646, 560, 50)

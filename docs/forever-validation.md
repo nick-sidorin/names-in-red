@@ -3323,7 +3323,18 @@ The three draft maps keep their 500 × 350 art in 512 × 512 TGAs.
 The Warsong artwork is 1448 × 1086, so the complete 4:3 image fills the
 800 × 600 content pane at a uniform scale. The native-size rectangle
 sits at the top-left of a 2048 × 2048 texture. The visible UV extent is
-`1448 / 2048` by `1086 / 2048`.
+`1448 / 2048` by `1086 / 2048`. Both PvP Rank faction textures use
+the same visible rectangle and fill the same pane. There is no vertical
+inset inside the pane. The pane starts directly below the header strip
+and ends 5 UI units above the outside edge of the book.
+
+The decoded visible rectangles have opaque alpha throughout. Warsong
+has dark pixels above and below its painted frame. The PvP Rank images
+have dark fades at those edges, with no separate painted perimeter.
+Transparent TGA padding remains outside the sampled UV rectangle.
+The window retains its 812 × 670 size. Shortening the content pane
+would break its 4:3 fit at the current width. Client UI-scale and
+native-frame rendering remain a live check.
 
 | Draft placement | Source pixel coordinates (top-left origin) |
 | --- | --- |
@@ -3375,21 +3386,28 @@ rectangle decodes pixel-for-pixel against the supplied PNG.
 | Reputation badge | x = 724 center, y = 251 top, 204 × 204 |
 | Standing | x = 724 center, y = 538 top, 600 × 46 |
 | Fill opening | x = 346 left, y = 647 top, 754 × 46 |
-| Honor, battles played and HK | x = 282 / 718 / 1154 centers, y = 855 top, 372 × 112 each |
+| Honor, battles played and HK | x = 272 / 718 / 1164 centers, y = 846 top, 372 × 112 each |
 
 The map title and metric labels use `GameFontNormal`. The numerals use
 the same `GameFontHighlightHuge` and `GameFontHighlightHuge2` styles
-as PvP Rank. The title scales down to fit its one-line niche.
+as PvP Rank. The title starts at 112.5% of its localized font size and
+scales down to fit its one-line niche.
 `BattlegroundWarsongFill.tga` combines the existing green recolor of the
 PvP Rank energy source with an alpha cutout fitted to the rounded
 channel and center ornaments. `AllianceProgressMask.tga` reveals the
 fixed-width texture from left to right. At zero or unavailable progress
 the fill is hidden. At maximum the reveal clears the aperture so that
-the fixed round end is visible.
+the fixed round end is visible. Warsong and PvP Rank share
+`CreateProgressGlint` and the existing `OverviewProgressGlint.tga` asset.
+The Warsong overlay is tinted green and clipped by its own fill alpha.
+At full progress its highlight anchors to the opening end while the
+reveal mask continues past the cap. The highlight fades in at small
+values and is hidden when progress is zero or unavailable.
 
 An 800 × 600 offline composite with the Forever Roman and Cyrillic Friz
 fonts and the native reputation badge was compared with the PvP Rank
-layout. It checked the Russian and French card text and fill at 0%,
-25%, 50%, 75% and 100%. The header was measured across all ten
+layout and the previous Warsong preview. It checked the Russian and
+French card text and fill at 0%, 1%, 25%, 50%, 75%, 99% and 100%.
+The header was measured across all ten
 localizations, using substitute fonts for CJK. Native client rendering
 remains a live check.

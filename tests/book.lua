@@ -1407,7 +1407,6 @@ local function CheckBookLifecycle()
     local artProgress, mask = fill.parent, assert(fill.mask)
     assert(mask.texture == "Interface\\AddOns\\NamesInRed\\Art\\AllianceProgressMask.tga")
     local glint = assert(FindRegion(artProgress, "texture", "Interface\\AddOns\\NamesInRed\\Art\\OverviewProgressGlint.tga"))
-    assert(glint.anchor[1] == "TOPRIGHT" and glint.anchor[2] == mask and glint.anchor[3] == "TOPRIGHT")
     assert(glint.mask.bounds == fill and glint.mask.texture == fill.texture)
     local originalFillAnchor, originalFillWidth, originalFillUV = fill.anchor, fill.width, fill.texcoords
     local function CheckFill(percent, tip)
@@ -1417,6 +1416,8 @@ local function CheckBookLifecycle()
         if percent > 0 then
             assert(mask.anchor[1] == "TOPRIGHT" and mask.anchor[2] == fill and mask.anchor[3] == "TOPLEFT")
             assert(math.abs(mask.anchor[4] - fill.width * percent / 100) < 0.00001 and mask.width > fill.width)
+            assert(glint.anchor[1] == "TOPRIGHT" and glint.anchor[2] == fill and glint.anchor[3] == "TOPLEFT")
+            assert(glint.anchor[4] == mask.anchor[4])
             assert(math.abs(glint.alpha - math.min(1, mask.anchor[4] / glint.width)) < 0.00001)
         end
         assert(GameTooltip.title == addon.L.overviewRankProgress and tooltipLines[#tooltipLines] == tip)
@@ -2216,7 +2217,7 @@ local function CheckBookLifecycle()
         local wins = assert(FindText(first, addon.L.wins)).parent
         local losses = assert(FindText(first, addon.L.losses)).parent
         assert(wins.anchor[4] == 410 * (800 / 1448) and losses.anchor[4] == 1038 * (800 / 1448))
-        assert(honor.anchor[5] == -855 * (800 / 1448))
+        assert(honor.anchor[5] == -846 * (800 / 1448))
         assert(not FindRegion(canvas, "atlas", "common-insideframe"))
         assert(not FindRegion(canvas, "texture", addon.battlefieldArtPath))
         local emblem = assert(FindRegion(first, "texture", "Interface\\Icons\\Achievement_Reputation_05"))
@@ -2228,10 +2229,13 @@ local function CheckBookLifecycle()
         local openingWidth, openingHeight = 754 * scale, 46 * scale
         local reveal = assert(fill.mask)
         assert(reveal.texture == "Interface\\AddOns\\NamesInRed\\Art\\AllianceProgressMask.tga")
+        local glint = assert(FindRegion(fill.parent, "texture", "Interface\\AddOns\\NamesInRed\\Art\\OverviewProgressGlint.tga"))
+        assert(glint.mask.bounds == fill and glint.mask.texture == fill.texture)
+        assert(glint.color[1] < glint.color[2] and glint.color[3] < glint.color[2])
         local title = assert(FindText(first, addon.L.battlegroundWarsong))
         assert(title.anchor[4] == 724 * scale and title.anchor[5] == -79 * scale
             and title.maxLines == 1 and not title.wordWrap)
-        local longTitle = string.rep("W", 66)
+        local longTitle = string.rep("W", 75)
         local summaryName = addon.BattlegroundSummaryName
         addon.BattlegroundSummaryName = function(entry)
             return entry.map == 489 and longTitle or summaryName(entry)
@@ -2241,17 +2245,22 @@ local function CheckBookLifecycle()
         addon.BattlegroundSummaryName = summaryName
         addon.RefreshBattlegroundSummary()
         assert(title:GetText() == addon.L.battlegroundWarsong and title.font == "GameFontNormal")
+        assert(title.textStyle[2] == 10 * 1.125)
         assert(fill.anchor[1] == "TOPLEFT" and fill.anchor[2] == title.parent
             and fill.anchor[4] == 346 * scale and fill.anchor[5] == -647 * scale and fill.height == openingHeight)
         assert(fill:GetWidth() == openingWidth)
-        for _, percent in ipairs({ 0, 25, 50, 75, 100 }) do
+        for _, percent in ipairs({ 0, 1, 25, 50, 75, 99, 100 }) do
             current = minimum + (maximum - minimum) * percent / 100
             addon.RebuildBattlegroundSummary(addon.db)
             addon.RefreshBattlegroundSummary()
             assert(fill:GetWidth() == openingWidth and fill.shown == (percent > 0))
+            assert(glint.shown == fill.shown)
             if percent > 0 then
-                local edge = openingWidth * percent / 100 + (percent == 100 and openingHeight or 0)
-                assert(reveal.anchor[2] == fill and math.abs(reveal.anchor[4] - edge) < 0.001)
+                local edge = openingWidth * percent / 100
+                local revealEdge = edge + (percent == 100 and openingHeight or 0)
+                assert(reveal.anchor[2] == fill and math.abs(reveal.anchor[4] - revealEdge) < 0.001)
+                assert(glint.anchor[2] == fill and math.abs(glint.anchor[4] - edge) < 0.001)
+                assert(math.abs(glint.alpha - math.min(1, edge / glint.width)) < 0.001)
             end
         end
         current, minimum, maximum = -5500, -6000, -4000
@@ -2265,7 +2274,7 @@ local function CheckBookLifecycle()
         standing = 5
         addon.RebuildBattlegroundSummary(addon.db)
         addon.RefreshBattlegroundSummary()
-        assert(not fill.shown)
+        assert(not fill.shown and not glint.shown)
         local archive = {}
         local function Save(id, map, name, honor)
             local match = { id = id, map = map, name = name, localTeam = 1, winner = 1,
