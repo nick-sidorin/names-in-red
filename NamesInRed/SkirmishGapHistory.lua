@@ -201,6 +201,60 @@ local function ProvenGap(first, second, laterWindow)
     end
 end
 
+-- Aura-only segments have no native combat sequence or uptime. Match the
+-- immediate journal successor to its owned native window, with the same
+-- recorded position and both sides still focused on the same living pair.
+local function ProvenAuraPrelude(a, second, session)
+    local b, start, me = second.battle, second.start, second.me
+    if type(a) ~= "table" or a.manual or a.outcome or a.captureRevision ~= b.captureRevision
+        or not Number(a.sequence) or b.sequence ~= a.sequence + 1 or a.zone ~= b.zone
+        or not Number(a.mapID) or a.mapID ~= b.mapID or start.mapID ~= a.mapID
+        or not addon.ValidMapPosition(a.mapID, a.x, a.y) or a.x ~= start.x or a.y ~= start.y
+        or not Number(a.startedAt) or not a.personalOutcome or a.personalOutcome.outcome ~= "unknown" then return end
+    local observation = a.observation
+    local segment = observation and observation.segments and observation.segments[1]
+    local boundary = observation and observation.participation
+    local localID, enemies = Roster(a)
+    local enemy = enemies and next(enemies)
+    if localID ~= me or not enemy or not second.enemies[enemy] or not segment
+        or not boundary or boundary.state ~= "finalized" or boundary.boundary ~= "quiet-timeout"
+        or not Number(boundary.closedAt) or boundary.closedAt <= b.startedAt
+        or segment.reportMeter or segment.offset ~= 0 or segment.startedAt ~= a.startedAt or not Number(segment.endedAt)
+        or segment.endedAt < a.startedAt or segment.endedAt >= b.startedAt
+        or not addon.WorldAuraPrelude(a, segment, me, enemy)
+        or not addon.SegmentLocalHostility(second.segment, me, enemy)
+        or not CanShift(b.events, true) or not CanShift(b.observation.life) then return end
+    local shift = b.startedAt - a.startedAt - second.preRoll
+    local gap = shift - segment.duration
+    if not addon.FitsWorldCombatGap(gap) or not addon.FitsWorldCombatGap(b.startedAt - segment.endedAt) then return end
+    for _, window in pairs(session) do
+        if window.COMBAT_START ~= start then
+            local prior, finish = window.COMBAT_START, window.COMBAT_END
+            if (prior and Number(prior.time) and prior.time >= a.startedAt and prior.time <= start.time)
+                or (finish and Number(finish.time) and finish.time >= a.startedAt and finish.time <= start.time)
+                or (prior and finish and Number(prior.time) and Number(finish.time)
+                    and prior.time < a.startedAt and finish.time > start.time) then return end
+        end
+    end
+    local sample = observation.assessment and observation.assessment.first
+    if not sample or not Number(sample.offset) or sample.offset < segment.duration or sample.offset >= shift
+        or not Number(sample.at) or sample.at < segment.endedAt or sample.at > start.time
+        or type(sample.units) ~= "table" then return end
+    local opponent = sample.units[enemy]
+    local focus = opponent and opponent.targetID
+    if second.sides[focus] ~= "allies" then return end
+    local entry = {}
+    for _, id in ipairs({ me, enemy, focus }) do
+        local unit = Contact(second.finish, id, "initial", start.uptime, "combat-start")
+        if not unit or unit.opponent ~= (id == enemy) or unit.status.opponent ~= "readable"
+            or unit.status.inCombat ~= "readable" or unit.status.targetGUID ~= "readable" then return end
+        entry[id] = { dead = unit.dead, combat = unit.inCombat, targetID = unit.targetGUID }
+    end
+    if addon.WorldAuraFocus(sample.units, entry, me, enemy) then
+        return { battle = a, segment = segment }, gap, shift
+    end
+end
+
 local function Append(a, b)
     for _, item in ipairs(b or {}) do a[#a + 1] = item end
 end
@@ -271,14 +325,14 @@ local function MergeEvents(a, b, shift)
     a.events, a.recoveredDeathRecaps = events, next(recaps) and recaps or nil
 end
 
-local function Merge(battles, first, second, gap)
+local function Merge(battles, first, second, gap, auraShift)
     local a, b = first.battle, second.battle
     local previous, observation = a.observation, b.observation
-    local shift = second.start.uptime - first.start.uptime + first.preRoll - second.preRoll
+    local shift = auraShift or second.start.uptime - first.start.uptime + first.preRoll - second.preRoll
     a.recoveredContinuation = { id = second.id, gap = gap, assessment = previous.assessment, participation = previous.participation,
         coverage = previous.coverage, playerState = previous.playerState, visibilityGap = previous.visibilityGap }
     second.segment.offset = shift
-    second.segment.continuation = "recovered-combat-gap"
+    second.segment.continuation = auraShift and "recovered-aura-prelude" or "recovered-combat-gap"
     for id, offset in pairs(second.segment.localDeathWitnesses or {}) do second.segment.localDeathWitnesses[id] = offset + shift end
     table.insert(observation.segments, 1, first.segment)
     local life = previous.life or {}
@@ -303,8 +357,7 @@ local function Merge(battles, first, second, gap)
     battles[second.id] = nil
 end
 
--- Repair only a uniquely captured live-exit / pursued-entry pair from the
--- same native session when the old deadline demonstrably interrupted it.
+-- Repair proven native combat gaps and independently observed aura preludes.
 function addon.RestoreSplitSkirmishes(battles, diagnostics)
     local sessions = Index(diagnostics, battles)
     for _, session in pairs(sessions or {}) do
@@ -315,6 +368,16 @@ function addon.RestoreSplitSkirmishes(battles, diagnostics)
                 local second = MatchRecord(later.owner, battles[later.owner], later)
                 local gap = first and second and ProvenGap(first, second, later)
                 if gap then Merge(battles, first, second, gap) end
+            end
+        end
+    end
+    for _, session in pairs(sessions or {}) do
+        for _, window in pairs(session) do
+            local second = window.owner and MatchRecord(window.owner, battles[window.owner], window)
+            local sequence = second and second.battle.sequence
+            if Number(sequence) then
+                local first, gap, shift = ProvenAuraPrelude(battles["world:" .. (sequence - 1)], second, session)
+                if first then Merge(battles, first, second, gap, shift) end
             end
         end
     end

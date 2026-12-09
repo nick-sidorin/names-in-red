@@ -56,29 +56,65 @@ local function NoSpellAttackers(evidence, source, outgoing)
     if sum == source.totalAmount then return amounts end
 end
 
--- Forever's EnemyDamageTaken can report a whole contribution as a native
--- no-spell row. Validate the complete matrix against the GUID-keyed DamageDone
--- view of the same selection before using any of its name-only endpoints.
-local function MatchedDamageTotals(evidence, done, taken)
-    local outgoing = DamageSourceTotals(done)
-    if not outgoing or not CompleteSources(taken) or done.duration ~= taken.duration
-        or done.totalAmount ~= taken.totalAmount then return end
-    local byVictim, namedDamage, received = {}, {}, 0
+-- Only explicit NPC rows can account for the remainder of a mixed read.
+-- A secret or unclassified endpoint cannot be treated as an NPC.
+local function TargetTotals(taken)
+    if not CompleteSources(taken) then return end
+    local players, creatures, sum = {}, {}, 0
     for _, source in ipairs(taken.sources) do
-        if byVictim[source.sourceGUID] then return end
+        if not ReadableFields(source, "row", "totalAmount") or not Positive(source.totalAmount) then return end
+        local rows, id = players, source.sourceGUID
+        if not PlayerTotal(source) then
+            if source.status.sourceGUID ~= "absent" or not ReadableFields(source, "sourceCreatureID")
+                or not Positive(source.sourceCreatureID) then return end
+            rows, id = creatures, source.sourceCreatureID
+        end
+        if rows[id] then return end
+        rows[id] = source
+        sum = sum + source.totalAmount
+    end
+    if sum == taken.totalAmount then return players, creatures end
+end
+
+-- Reconcile name-only contributions against GUID-keyed source totals.
+-- When Current overlaps a proven NPC-only baseline, the unchanged NPC
+-- rows must explain all of the old totals and all player damage must be new.
+local function MatchedDamageTotals(evidence, done, taken, previous, finish)
+    local outgoing = DamageSourceTotals(done)
+    local players, creatures = TargetTotals(taken)
+    if not outgoing or not players or done.duration ~= taken.duration
+        or done.totalAmount ~= taken.totalAmount then return end
+    local mixed = next(creatures) ~= nil
+    if previous then
+        local priorDone, priorTaken = previous.meter.DamageDone, previous.meter.EnemyDamageTaken
+        local baseline = DamageSourceTotals(priorDone)
+        local oldPlayers, oldCreatures = TargetTotals(priorTaken)
+        if not baseline or not oldPlayers or next(oldPlayers) or not mixed
+            or priorDone.duration ~= priorTaken.duration or priorDone.totalAmount ~= priorTaken.totalAmount
+            or math.abs((previous.uptime - priorDone.duration) - (finish - done.duration)) > 1 then return end
+        for id, amount in pairs(baseline) do
+            if not outgoing[id] or outgoing[id] < amount then return end
+            outgoing[id] = outgoing[id] - amount
+        end
+        for id, source in pairs(creatures) do
+            if not oldCreatures[id] or oldCreatures[id].totalAmount ~= source.totalAmount then return end
+        end
+        for id in pairs(oldCreatures) do if not creatures[id] then return end end
+    end
+    local byVictim, namedDamage = {}, {}
+    for id, source in pairs(players) do
         local amounts = NoSpellAttackers(evidence, source, outgoing)
         if not amounts then return end
-        for id, amount in pairs(amounts) do
-            namedDamage[id] = (namedDamage[id] or 0) + amount
+        for attacker, amount in pairs(amounts) do
+            namedDamage[attacker] = (namedDamage[attacker] or 0) + amount
         end
-        byVictim[source.sourceGUID] = amounts
-        received = received + source.totalAmount
+        byVictim[id] = amounts
     end
-    if received ~= taken.totalAmount then return end
     for id, amount in pairs(outgoing) do
-        if namedDamage[id] ~= amount then return end
+        local named = namedDamage[id] or 0
+        if named > amount or ((previous or not mixed) and named ~= amount) then return end
     end
-    return byVictim
+    return byVictim, mixed
 end
 
 local function PairedUpdate(signal, selector, start, finish)
@@ -92,10 +128,13 @@ local function SeenDuring(contact, first, last)
     return Number(contact.firstSeen) and Number(contact.lastSeen) and contact.firstSeen <= last and contact.lastSeen >= first
 end
 
-local function CombatAtStart(contact, start, targetID)
+local function CombatAtStart(contact, start, targetID, verified)
     local function Matches(unit)
         return unit and unit.uptime == start and unit.inCombat == true and unit.dead == false
             and (not targetID or unit.targetGUID == targetID)
+            and (not verified or (contact.latest and unit.guid == contact.latest.guid and unit.isPlayer == true
+                and ReadableFields(unit, "guid", "isPlayer", "inCombat", "dead")
+                and (not targetID or ReadableFields(unit, "targetGUID"))))
     end
     if Matches(contact.initial) or Matches(contact.latest) then return true end
     for _, unit in ipairs(contact.changes or {}) do
@@ -119,6 +158,49 @@ local function ReverseDamage(evidence, taken, duration, friendly, opponent)
     end
 end
 
+local function NPCDamageTakenOnly(category)
+    if not CompleteSources(category) then return end
+    local total = 0
+    for _, source in ipairs(category.sources) do
+        if not PlayerTotal(source) or not ReadableFields(source, "spells") or type(source.spells) ~= "table"
+            or #source.spells ~= source.spellCount then return end
+        local sum = 0
+        for _, spell in ipairs(source.spells) do
+            local detail = spell.target
+            if not ReadableFields(spell, "row", "totalAmount") or not Positive(spell.totalAmount)
+                or spell.detailStatus ~= "readable" or spell.targetCount ~= 1
+                or not ReadableFields(detail, "row", "isMob", "isPet", "amount")
+                or detail.isMob ~= true or detail.isPet ~= false or detail.amount ~= spell.totalAmount then return end
+            sum = sum + spell.totalAmount
+        end
+        if sum ~= source.totalAmount then return end
+        total = total + sum
+    end
+    return total == category.totalAmount
+end
+
+local function SameOpenWorldRead(row, anchor)
+    return row and row.session == anchor.session and row.instanceType == "none" and row.zone == anchor.zone
+        and anchor.player and row.player and row.player.guid == anchor.player.guid and row.player.faction == anchor.player.faction
+        and Number(row.uptime) and not row.areaChanged and not row.meterReset
+end
+
+local function OverlapBaseline(row, previous, start, previousEnd, receivedUpdate)
+    if not SameOpenWorldRead(previous, row) or previous.kind ~= "COMBAT_END"
+        or not Number(row.combatSequence) or previous.combatSequence ~= row.combatSequence - 1
+        or previous.uptime ~= previousEnd or previous.uptime >= start
+        or previous.meterSelection ~= "current-fallback" or previous.meterSessionID
+        or not ReadableFields(previous, "availableSessions") or previous.status.meter ~= "sampled"
+        or type(previous.newMeterSessionIDs) ~= "table" or #previous.newMeterSessionIDs ~= 0
+        or type(row.newMeterSessionIDs) ~= "table" or #row.newMeterSessionIDs ~= 0
+        or type(previous.meter) ~= "table" or type(previous.meterEvidence) ~= "table"
+        or previous.meterEvidence.DamageDone ~= "eligible" or previous.meterEvidence.EnemyDamageTaken ~= "eligible"
+        or previous.meterEvidence.DamageTaken ~= "eligible" or not NPCDamageTakenOnly(previous.meter.DamageTaken)
+        or row.meterEvidence.DamageTaken ~= "current-overlaps-previous-window"
+        or not PairedUpdate(receivedUpdate, 0, start, row.uptime) then return end
+    return previous
+end
+
 -- Shared or delayed meter sessions need their existing independent target
 -- anchor. A normally scoped window can qualify from its outgoing pair alone.
 function addon.MeterSegmentVictims(battle, segment)
@@ -137,11 +219,23 @@ function addon.MeterSegmentVictims(battle, segment)
     return result
 end
 
-local function ObservedCorpse(contact, id, first, finish)
+function addon.MeterSegmentAuraTargets(battle, segment, localID)
+    local targets = {}
+    if not battle then return targets end
+    for _, action in ipairs(segment.actions or {}) do
+        local victim = action.actorID == localID and action.targetID or action.targetID == localID and action.actorID
+        if victim and action.kind == "harmful-aura" and not action.petEndpoint and addon.SegmentLocalHostility(segment, localID, victim) then
+            targets[victim] = true
+        end
+    end
+    return targets
+end
+
+local function ObservedCorpse(contact, id, first, finish, allowOverflow)
     local initial, latest = contact.initial, contact.latest
     if not initial or initial.guid ~= id or initial.dead ~= false or not Number(initial.uptime)
         or not ReadableFields(initial, "guid", "dead") or initial.uptime > first
-        or not latest or latest.guid ~= id or latest.dead ~= true or contact.changeOverflow then return end
+        or not latest or latest.guid ~= id or latest.dead ~= true or (contact.changeOverflow and not allowOverflow) then return end
     local function Confirmed(unit)
         return unit.guid == id and unit.isPlayer == true and unit.opponent == true and unit.dead == true and unit.feign == false
             and ReadableFields(unit, "guid", "dead", "feign", "opponent")
@@ -179,7 +273,7 @@ local function TargetedAlly(evidence, enemy, corpse, finish)
     end
 end
 
-local function ObserveOutgoingWindow(evidence, links, row, start, first, onlyVictim)
+local function ObserveOutgoingWindow(evidence, links, row, start, first, onlyVictim, overlap)
     local exits, victims = {}, {}
     local me = evidence.localID
     local localUnit = evidence.contacts[me] and evidence.contacts[me].latest
@@ -192,7 +286,7 @@ local function ObserveOutgoingWindow(evidence, links, row, start, first, onlyVic
     end
     for _, id in ipairs(victims) do
         local contact = evidence.contacts[id]
-        local corpse = ObservedCorpse(contact, id, first, row.uptime)
+        local corpse = ObservedCorpse(contact, id, first, row.uptime, overlap)
         if corpse then
             local item = { opponentID = id, deathOffset = corpse.uptime - start, source = corpse.reason }
             if #victims == 1 and row.instanceType == "none" and not evidence.localNpcDamage then
@@ -211,46 +305,75 @@ local function ObserveOutgoingWindow(evidence, links, row, start, first, onlyVic
     end
 end
 
-function addon.MatchMeterSourceTotals(evidence, row, victims, start, previousEnd, doneUpdate, takenUpdate)
+function addon.MatchMeterSourceTotals(evidence, row, victims, start, previousEnd, doneUpdate, takenUpdate, context)
     if not Number(start) or not Number(row.uptime) or row.uptime <= start or row.meterReset
         or row.areaChanged or not ReadableFields(row, "availableSessions") then return end
+    context = context or {}
     local selector = row.meterSessionID or 0
     if not PairedUpdate(doneUpdate, selector, start, row.uptime) or not PairedUpdate(takenUpdate, selector, start, row.uptime) then return end
     local first = math.max(doneUpdate.firstUptime, takenUpdate.firstUptime)
     local last = math.min(doneUpdate.uptime, takenUpdate.uptime, row.uptime)
     if first > last then return end
     local done, taken = row.meter.DamageDone, row.meter.EnemyDamageTaken
-    local byVictim = MatchedDamageTotals(evidence, done, taken)
-    if not byVictim then return end
+    if not CompleteSources(taken) then return end
     local length = row.uptime - start
-    if (selector == 0 and Number(previousEnd) and row.uptime - taken.duration <= previousEnd + 0.5)
-        or taken.duration < length - 2 then return end
-    local late = math.max(doneUpdate.uptime, takenUpdate.uptime) > row.uptime + 0.5
-    local long = taken.duration > length + 2
     local status = row.meterEvidence
-    if late then
-        if not long or (selector == 0 and not Number(previousEnd))
-            or status.DamageDone ~= "duration-mismatch" or status.EnemyDamageTaken ~= "duration-mismatch" then return end
-    else
-        local expected = long and "eligible-corroborated" or "eligible"
-        if status.DamageDone ~= expected or status.EnemyDamageTaken ~= expected then return end
+    local overlaps = selector == 0 and Number(previousEnd) and row.uptime - taken.duration <= previousEnd + 0.5
+    local overlap
+    if overlaps then
+        if row.meterSelection ~= "current-fallback" or status.DamageDone ~= "current-overlaps-previous-window"
+            or status.EnemyDamageTaken ~= "current-overlaps-previous-window"
+            or taken.duration <= length + 2 then return end
+        overlap = OverlapBaseline(row, context.previous, start, previousEnd, context.receivedUpdate)
+        if not overlap then return end
+    elseif taken.duration < length - 2 then return end
+    local byVictim, mixed = MatchedDamageTotals(evidence, done, taken, overlap, row.uptime)
+    if not byVictim then return end
+    local late = math.max(doneUpdate.uptime, takenUpdate.uptime) > row.uptime + 0.5
+    local long = not overlap and taken.duration > length + 2
+    if overlap and late then return end
+    if not overlap then
+        if late then
+            if not long or (selector == 0 and not Number(previousEnd))
+                or status.DamageDone ~= "duration-mismatch" or status.EnemyDamageTaken ~= "duration-mismatch" then return end
+        else
+            local expected = long and "eligible-corroborated" or "eligible"
+            if status.DamageDone ~= expected or status.EnemyDamageTaken ~= expected then return end
+        end
     end
     local links = {}
     for victimID, amounts in pairs(byVictim) do
-        local victim = (not long or victims[victimID]) and evidence.player[victimID]
+        local localLink
+        local anchored = long and mixed and not late and row.instanceType == "none"
+            and context.auraTargets and context.auraTargets[victimID] and evidence.contacts[victimID]
+            and CombatAtStart(evidence.contacts[victimID], start, nil, true)
+            and evidence.contacts[evidence.localID] and CombatAtStart(evidence.contacts[evidence.localID], start, victimID, true)
+        local victim = (not context.auraLead or anchored) and (not long or victims[victimID] or anchored) and evidence.player[victimID]
         if victim and victim.player.opponent == true and victim.player.pvp ~= false
             and victim.player.faction ~= evidence.faction and amounts[evidence.localID]
             and SeenDuring(evidence.contacts[victimID], first, last) then
+            local incoming
+            if overlap then
+                for id in pairs(amounts) do
+                    if ReverseDamage(evidence, row.meter.DamageTaken, taken.duration, evidence.player[id], victim) then
+                        incoming = true
+                    end
+                end
+            end
             for id, amount in pairs(amounts) do
                 local attacker = evidence.player[id]
                 local join = not late or id == evidence.localID or
                     (CombatAtStart(evidence.contacts[id], start) and CombatAtStart(evidence.contacts[victimID], start, id)
                         and ReverseDamage(evidence, row.meter.DamageTaken, taken.duration, attacker, victim))
-                if join and SeenDuring(evidence.contacts[id], first, last) then
+                if join and (not overlap or incoming)
+                    and (not anchored or CombatAtStart(evidence.contacts[id], start, victimID, true))
+                    and SeenDuring(evidence.contacts[id], first, last) then
                     links[#links + 1] = { attacker = attacker, victim = victim, amount = amount }
+                    if id == evidence.localID then localLink = true end
                 end
             end
         end
+        if overlap and not localLink then return end
     end
     table.sort(links, function(a, b)
         if a.victim.guid == b.victim.guid then return a.attacker.guid < b.attacker.guid end
@@ -258,7 +381,8 @@ function addon.MatchMeterSourceTotals(evidence, row, victims, start, previousEnd
     end)
     local onlyVictim = next(byVictim)
     if onlyVictim and next(byVictim, onlyVictim) then onlyVictim = nil end
-    return links, not long and ObserveOutgoingWindow(evidence, links, row, start, first, onlyVictim) or nil
+    local outgoing = not long and ObserveOutgoingWindow(evidence, links, row, start, first, onlyVictim, overlap)
+    return links, outgoing or nil, overlap ~= nil
 end
 
 local function NearCorpse(deathAt, hkAt, honorAt)
@@ -366,7 +490,7 @@ end
 
 -- Native Forever DamageMeterType values used by diagnostic rows that predate
 -- this projection. The live path uses the client enum when subscribing.
-local savedDamageDone, savedEnemyTaken = 0, 10
+local savedDamageDone, savedDamageTaken, savedEnemyTaken = 0, 2, 10
 
 function addon.IndexMeterSourceTotalWindows(diagnostics, skirmishes)
     if type(diagnostics) ~= "table" or diagnostics.version ~= 1 or type(diagnostics.rows) ~= "table" then return end
@@ -383,11 +507,12 @@ function addon.IndexMeterSourceTotalWindows(diagnostics, skirmishes)
             elseif row.kind == "COMBAT_END" then
                 window.finish = window.finish == nil and row or false
                 previous[row.session] = row
-            elseif row.kind == "CHAT_MSG_COMBAT_HONOR_GAIN" or row.kind == "PLAYER_PVP_KILLS_CHANGED" then
+            elseif row.kind == "CHAT_MSG_COMBAT_HONOR_GAIN" or row.kind == "PLAYER_PVP_KILLS_CHANGED"
+                or row.kind == "HONOR_CURRENCY_UPDATE" then
                 window.rewards[#window.rewards + 1] = row
             elseif row.kind == "PARTY_KILL" then
                 window.hadKill = true
-            elseif row.kind == "ZONE_CHANGED_NEW_AREA" or row.kind == "PLAYER_LEAVING_WORLD" then
+            elseif row.kind == "ZONE_CHANGED_NEW_AREA" or row.kind == "PLAYER_LEAVING_WORLD" or row.kind == "DAMAGE_METER_RESET" then
                 previous[row.session] = nil
             end
         end
@@ -404,12 +529,6 @@ function addon.IndexMeterSourceTotalWindows(diagnostics, skirmishes)
         end
     end
     return windows
-end
-
-local function SameOpenWorldRead(row, anchor)
-    return row and row.session == anchor.session and row.instanceType == "none" and row.zone == anchor.zone
-        and row.player and row.player.guid == anchor.player.guid and row.player.faction == anchor.player.faction
-        and Number(row.uptime) and not row.areaChanged and not row.meterReset
 end
 
 local function StillObservedDead(contact, id, first, last)
@@ -551,7 +670,10 @@ local function RecoveredWindow(window, battles, me)
         or not finish.status or finish.status.meter ~= "sampled" or finish.status.meterWindow ~= "no-linked-pvp"
         or not ReadableFields(start, "availableSessions") or type(finish.contacts) ~= "table"
         or type(finish.meterUpdates) ~= "table" or type(finish.meter) ~= "table" or type(finish.meterEvidence) ~= "table"
-        or finish.meterEvidence.DamageDone ~= "eligible" or finish.meterEvidence.EnemyDamageTaken ~= "eligible" then return end
+        or finish.areaChanged or finish.meterReset then return end
+    local status = finish.meterEvidence.DamageDone
+    if status ~= finish.meterEvidence.EnemyDamageTaken
+        or (status ~= "eligible" and status ~= "current-overlaps-previous-window") then return end
     local ids = finish.newMeterSessionIDs
     local selector = finish.meterSessionID
     if type(ids) ~= "table" or not ((finish.meterSelection == "current-fallback" and selector == nil and #ids == 0)
@@ -570,7 +692,7 @@ local function RecoveredWindow(window, battles, me)
     end
     local previous = window.previous
     local before = previous and previous.uptime
-    return start, finish, before
+    return start, finish, before, previous
 end
 
 local function HistoricalRewards(pool, window, start, finish, context)
@@ -582,23 +704,77 @@ local function HistoricalRewards(pool, window, start, finish, context)
         or not Number(start.sessionHK) or finish.sessionHK ~= start.sessionHK + 1 then return end
     local hkAt, honorAt, amount, lineID
     for _, row in ipairs(window.rewards) do
-        if not Number(row.uptime) or row.uptime < start.uptime or row.uptime > finish.uptime
-            or row.zone ~= start.zone or row.instanceType ~= start.instanceType
-            or not row.player or row.player.guid ~= start.player.guid then return end
-        if row.kind == "PLAYER_PVP_KILLS_CHANGED" then
-            if not ReadableFields(row, "sessionHK") or row.unit ~= "player" or row.sessionHK ~= finish.sessionHK
-                or (hkAt and hkAt ~= row.uptime) then return end
-            hkAt = row.uptime
-        else
-            local parsed = addon.HonorFromChat(row.message)
-            if not ReadableFields(row, "message", "lineID") or not Positive(row.lineID)
-                or (lineID and (lineID ~= row.lineID or honorAt ~= row.uptime or amount ~= parsed)) then return end
-            amount, honorAt, lineID = parsed, row.uptime, row.lineID
+        if row.kind ~= "HONOR_CURRENCY_UPDATE" then
+            if not Number(row.uptime) or row.uptime < start.uptime or row.uptime > finish.uptime
+                or row.zone ~= start.zone or row.instanceType ~= start.instanceType
+                or not row.player or row.player.guid ~= start.player.guid then return end
+            if row.kind == "PLAYER_PVP_KILLS_CHANGED" then
+                if not ReadableFields(row, "sessionHK") or row.unit ~= "player" or row.sessionHK ~= finish.sessionHK
+                    or (hkAt and hkAt ~= row.uptime) then return end
+                hkAt = row.uptime
+            else
+                local parsed = addon.HonorFromChat(row.message)
+                if not ReadableFields(row, "message", "lineID") or not Positive(row.lineID)
+                    or (lineID and (lineID ~= row.lineID or honorAt ~= row.uptime or amount ~= parsed)) then return end
+                amount, honorAt, lineID = parsed, row.uptime, row.lineID
+            end
         end
     end
     if amount ~= pool.honor then return end
     local deathAt = start.uptime + context.corpses[1].deathOffset
     if NearCorpse(deathAt, hkAt, honorAt) then return amount, hkAt - start.uptime, honorAt - start.uptime end
+end
+
+-- Each recovered award needs an unassigned batch decision, an HK increment,
+-- a distinct chat line, a matching currency update and one nearby corpse.
+-- Keep it at the encounter level, with no killer or rival attribution.
+local function HistoricalOverlapRewards(pool, window, start, finish, context)
+    local signals = finish.pvpReasons
+    local hk = Number(start.sessionHK) and Number(finish.sessionHK) and finish.sessionHK - start.sessionHK
+    if not pool or not Positive(hk) or not signals or signals["reward-unassigned-skirmish"] ~= hk
+        or signals["reward-unassigned-opponent"] or window.hadKill or finish.restrictedPartyKills ~= 0
+        or not context or #context.corpses ~= hk or not addon.HonorFromChat
+        or not ReadableFields(start, "sessionHK") or not ReadableFields(finish, "sessionHK") then return end
+    local hks, chat, lineIDs, currency = {}, {}, {}, {}
+    for _, row in ipairs(window.rewards) do
+        if not Number(row.uptime) or row.uptime < start.uptime or row.uptime > finish.uptime then return end
+        if row.kind == "HONOR_CURRENCY_UPDATE" then
+            if row.currencyID ~= addon.characterHonorCurrencyID or not ReadableFields(row, "quantityChange") or not Positive(row.quantityChange) then return end
+            currency[#currency + 1] = row
+        else
+            if row.zone ~= start.zone or row.instanceType ~= start.instanceType or not row.player
+                or row.player.guid ~= start.player.guid or not ReadableFields(row, "sessionHK") then return end
+            local index = Number(row.sessionHK) and row.sessionHK - start.sessionHK
+            if not index or index < 1 or index > hk or index % 1 ~= 0 then return end
+            if row.kind == "PLAYER_PVP_KILLS_CHANGED" then
+                if row.unit ~= "player" or (hks[index] and hks[index] ~= row.uptime) then return end
+                hks[index] = row.uptime
+            else
+                if not ReadableFields(row, "message", "lineID") or not Positive(row.lineID)
+                    or chat[index] or lineIDs[row.lineID] then return end
+                chat[index], lineIDs[row.lineID] = row, true
+            end
+        end
+    end
+    if #currency ~= hk then return end
+    local amount, used = 0, {}
+    for index = 1, hk do
+        local row, wallet = chat[index], currency[index]
+        local honor = row and addon.HonorFromChat(row.message)
+        if not Positive(honor) or honor ~= wallet.quantityChange or not hks[index]
+            or math.abs(wallet.uptime - hks[index]) > 2
+            or (index > 1 and hks[index] <= hks[index - 1]) then return end
+        local match
+        for _, corpse in ipairs(context.corpses) do
+            if NearCorpse(start.uptime + corpse.deathOffset, hks[index], row.uptime) then
+                if match or used[corpse] then return end
+                match = corpse
+            end
+        end
+        if not match then return end
+        used[match], amount = true, amount + honor
+    end
+    return hk, amount
 end
 
 local function RecoveryKey(start)
@@ -642,16 +818,20 @@ function addon.RestoreMissingOutgoingSkirmishes(db, windows)
             local localUnit = window.start and window.start.player
             local me, faction = localUnit and localUnit.guid, localUnit and localUnit.faction
             if type(me) == "string" and me:match("^Player%-.+") and (faction == "Alliance" or faction == "Horde") then
-                local start, finish, before = RecoveredWindow(window, battles, me)
+                local start, finish, before, previous = RecoveredWindow(window, battles, me)
                 local key = finish and RecoveryKey(start)
                 if key and not (db.recoveredMeterWindows and db.recoveredMeterWindows[key]) then
                     local evidence = addon.NewMeterParticipantEvidence(finish.contacts, finish.petOwners or {}, faction, me)
                     local prefix = (finish.meterSessionID or 0) .. ":"
-                    local links, context = addon.MatchMeterSourceTotals(evidence, finish, {}, start.uptime, before,
-                        finish.meterUpdates[prefix .. savedDamageDone], finish.meterUpdates[prefix .. savedEnemyTaken])
+                    local prior = previous and session[previous.combatSequence]
+                    local baseline = prior and prior.finish == previous and prior.start and SameOpenWorldRead(prior.start, start)
+                        and Number(start.mapID) and prior.start.mapID == start.mapID and previous
+                    local links, context, overlap = addon.MatchMeterSourceTotals(evidence, finish, {}, start.uptime, before,
+                        finish.meterUpdates[prefix .. savedDamageDone], finish.meterUpdates[prefix .. savedEnemyTaken],
+                        { previous = baseline, receivedUpdate = finish.meterUpdates[prefix .. savedDamageTaken] })
                     if links and #links > 0 and evidence.player[me] then
                         candidates[#candidates + 1] = { key = key, start = start, finish = finish, window = window,
-                            evidence = evidence, links = links, context = context }
+                            evidence = evidence, links = links, context = context, overlap = overlap }
                     end
                 end
             end
@@ -667,10 +847,14 @@ function addon.RestoreMissingOutgoingSkirmishes(db, windows)
             battle.sequence = sequence
             db.encounterSequence, db.skirmishes = sequence, battles
             battles["world:" .. sequence] = battle
+            item.window.owner = battle.observation.segments[1]
             db.recoveredMeterWindows = db.recoveredMeterWindows or {}
             db.recoveredMeterWindows[item.key] = true
             -- Only one candidate may claim the whole previously unmatched pool.
-            if #candidates == 1 and unmatchedWindows == 1 then
+            if item.overlap then
+                local hk, honor = HistoricalOverlapRewards(db.unassignedRewards, item.window, item.start, item.finish, item.context)
+                if hk then addon.Ledger.MoveUnassignedRewards(db, battle, hk, honor) end
+            elseif #candidates == 1 and unmatchedWindows == 1 then
                 local honor, hkAt, honorAt = HistoricalRewards(db.unassignedRewards, item.window, item.start, item.finish, item.context)
                 if honor then
                     local target = addon.OutgoingRewardOpponent(battle, battle.observation.segments[1],
@@ -691,7 +875,6 @@ local function MatchLegacyMeterWindow(battle, segment, phase, windows, me)
     if not start or not row or window.owner ~= segment or not phase.finish or not Number(start.uptime) or not Number(row.uptime)
         or not ReadableFields(start, "availableSessions") or start.time ~= (segment.localCombatAt or segment.startedAt)
         or row.time ~= segment.endedAt or not Number(report.uptime) or report.uptime ~= row.uptime or report.time ~= row.time
-        or math.abs(row.uptime - start.uptime - segment.duration) > 0.001
         or not row.player or row.player.guid ~= me or not start.player or start.player.guid ~= me
         or not row.status or row.status.meter ~= "sampled" or row.status.meterWindow == "previous-window-pending"
         or type(row.contacts) ~= "table" or type(row.meter) ~= "table"
@@ -708,12 +891,20 @@ local function MatchLegacyMeterWindow(battle, segment, phase, windows, me)
     if row.instanceType ~= instance or start.instanceType ~= instance or start.zone ~= battle.zone or row.zone ~= battle.zone
         or (instance == "pvp" and (not battle.instanceMapID or row.instanceMapID ~= battle.instanceMapID
             or start.instanceMapID ~= battle.instanceMapID)) then return end
+    if not Number(segment.duration) then return end
+    local lead = segment.duration - (row.uptime - start.uptime)
+    if math.abs(lead) > 0.001 and (lead < 0 or lead > 0.5 or instance ~= "none"
+        or segment.startReason ~= "harmful-aura" or segment.confirmedBy ~= "harmful-aura"
+        or not Number(start.mapID) or start.mapID ~= battle.mapID or segment.localCombatAt ~= start.time) then return end
     local previous = window.previous
     local before = previous and previous.combatSequence == row.combatSequence - 1
         and session[previous.combatSequence].finish == previous and previous.instanceType == instance
         and previous.instanceMapID == row.instanceMapID and previous.zone == row.zone and previous.player
         and previous.player.guid == me and previous.uptime
-    return row, start.uptime, before, window
+    local prior = before and session[previous.combatSequence]
+    local baseline = prior and prior.start and SameOpenWorldRead(prior.start, start)
+        and Number(start.mapID) and prior.start.mapID == start.mapID and previous
+    return row, start.uptime, before, window, baseline, math.abs(lead) > 0.001
 end
 
 function addon.RestoreMeterSourceTotals(battle, windows, recovered)
@@ -735,13 +926,15 @@ function addon.RestoreMeterSourceTotals(battle, windows, recovered)
             and window.start.player and SameOpenWorldRead(window.previous, window.start)
             and addon.RestoreSupersededMeter(battle, segment, window.start, window.finish,
                 successor.start, successor.finish, window.previous.uptime) then changed = true end
-        local row, start, previousEnd, window = MatchLegacyMeterWindow(battle, segment, phase, windows, me)
+        local row, start, previousEnd, window, baseline, auraLead = MatchLegacyMeterWindow(battle, segment, phase, windows, me)
         local faction = row and row.player.faction
         if faction == "Alliance" or faction == "Horde" then
             local evidence = addon.NewMeterParticipantEvidence(row.contacts, row.petOwners or {}, faction, me)
             local prefix = (row.meterSessionID or 0) .. ":"
             local links, context = addon.MatchMeterSourceTotals(evidence, row, addon.MeterSegmentVictims(battle, segment), start, previousEnd,
-                row.meterUpdates[prefix .. savedDamageDone], row.meterUpdates[prefix .. savedEnemyTaken])
+                row.meterUpdates[prefix .. savedDamageDone], row.meterUpdates[prefix .. savedEnemyTaken],
+                { previous = baseline, receivedUpdate = row.meterUpdates[prefix .. savedDamageTaken],
+                    auraTargets = addon.MeterSegmentAuraTargets(battle, segment, me), auraLead = auraLead })
             if links and #links > 0 then
                 segment.meter = segment.meter or { scope = "aggregate", selection = row.meterSelection, sessionID = row.meterSessionID }
                 if addon.RecordMeterSourceTotals(segment, links, phase.links) then
