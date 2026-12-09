@@ -17,6 +17,8 @@ assets = {
     "Art/BattlegroundDarkspear.tga": (512, 512, 32),
     "Art/BattlegroundWarsong.tga": (2048, 2048, 32),
     "Art/BattlegroundWarsongFill.tga": (2048, 128, 32),
+    "Art/BattlegroundWarsongGlint.tga": (128, 128, 32),
+    "Art/WarsongMedallionMask.tga": (256, 256, 32),
     "Art/BattlegroundFinishingBlow.tga": (128, 128, 32),
     "Art/Battlefield.tga": (512, 512, 32),
     "Art/CrossedSwords.tga": (128, 128, 32),

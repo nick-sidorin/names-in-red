@@ -220,16 +220,17 @@ local function FunctionalOverview(page, tips)
 end
 
 -- The highlight uses the fixed fill's alpha to stay inside the painted opening.
-function addon.CreateProgressGlint(track, fill, openingPath, width, height, tint)
+function addon.CreateProgressGlint(track, fill, openingPath, width, height, style)
     local glint = track:CreateTexture(nil, "OVERLAY")
     glint:Hide()
     local opening = track:CreateMaskTexture()
-    if not glint:SetTexture("Interface\\AddOns\\NamesInRed\\Art\\OverviewProgressGlint.tga")
+    local path = style and style.path or "Interface\\AddOns\\NamesInRed\\Art\\OverviewProgressGlint.tga"
+    if not glint:SetTexture(path)
         or not opening:SetTexture(openingPath, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE") then return end
     opening:SetAllPoints(fill)
     glint:SetSize(width, height)
     glint:AddMaskTexture(opening)
-    if tint then glint:SetVertexColor(unpack(tint)) end
+    if style then glint:SetBlendMode(style.blendMode) end
     return function(edge)
         local visible = edge and edge > 0
         if visible then

@@ -2230,8 +2230,9 @@ local function CheckBookLifecycle()
         assert(not FindRegion(canvas, "texture", addon.battlefieldArtPath))
         local emblem = assert(FindRegion(first, "texture", "Interface\\AddOns\\NamesInRed\\Art\\SilverwingReputation5.tga"))
         local scale = 800 / 1448
-        assert(emblem.anchor[4] == 724 * scale and emblem.anchor[5] == -254 * scale)
-        assert(emblem.width == 198 * scale and emblem.height == emblem.width and emblem.mask == nil)
+        assert(emblem.anchor[4] == 724 * scale and emblem.anchor[5] == -233 * scale)
+        assert(emblem.width == 240 * scale and emblem.height == emblem.width)
+        assert(emblem.mask.bounds == emblem and emblem.mask.texture:match("WarsongMedallionMask%.tga$"))
         for _, metric in ipairs({ wins, losses, honor, battles, hk }) do
             assert(not metric.scripts.OnEnter and not metric.scripts.OnLeave and not metric.scripts.OnHide)
         end
@@ -2270,9 +2271,9 @@ local function CheckBookLifecycle()
         local openingWidth, openingHeight = 754 * scale, 46 * scale
         local reveal = assert(fill.mask)
         assert(reveal.texture == "Interface\\AddOns\\NamesInRed\\Art\\AllianceProgressMask.tga")
-        local glint = assert(FindRegion(fill.parent, "texture", "Interface\\AddOns\\NamesInRed\\Art\\OverviewProgressGlint.tga"))
+        local glint = assert(FindRegion(fill.parent, "texture", "Interface\\AddOns\\NamesInRed\\Art\\BattlegroundWarsongGlint.tga"))
         assert(glint.mask.bounds == fill and glint.mask.texture == fill.texture)
-        assert(glint.color[1] < glint.color[2] and glint.color[3] < glint.color[2])
+        assert(glint.blend == "ADD" and not glint.color)
         local title = assert(FindText(first, addon.L.battlegroundWarsong))
         assert(title.anchor[4] == 724 * scale and title.anchor[5] == -62 * scale
             and title.maxLines == 1 and not title.wordWrap)
@@ -2304,10 +2305,11 @@ local function CheckBookLifecycle()
         assert(fill:GetWidth() == openingWidth)
 
         local saved = addon.db.battlegroundSummary
-        local reads = 0
+        local reads, hideOtherFaction = 0, true
         local getFaction = C_Reputation.GetFactionDataByID
         C_Reputation.GetFactionDataByID = function(id)
             reads = reads + 1
+            if hideOtherFaction and id == 889 then return nil end
             local data = getFaction(id)
             data.name = "Faction " .. id
             if id == 889 then data.reaction = 6 end
@@ -2321,6 +2323,16 @@ local function CheckBookLifecycle()
         assert(book:IsShown() and sideTabs[4].checked and bgTabs.selectedTab == 1)
         assert(emblem.texture:match("WarsongOutridersReputation5%.tga$"))
         assert(title.textStyle[2] == 10 * 1.25)
+        addon.SetBattlegroundReputationDebug(0)
+        assert(emblem.shown and emblem.texture:match("WarsongOutridersReputation4%.tga$"))
+        assert(fill.shown and math.abs(reveal.anchor[4] - openingWidth / 2) < 0.001)
+        track.scripts.OnEnter(track)
+        assert(tooltipLines[#tooltipLines] == addon.L.overviewTestProgress:format(50))
+        track.scripts.OnLeave(track)
+        addon.SetOverviewDebugValue("overviewfaction", nil)
+        assert(emblem.shown and emblem.texture:match("SilverwingReputation5%.tga$"))
+        assert(math.abs(reveal.anchor[4] - openingWidth / 4) < 0.001)
+        hideOtherFaction = false
         for _, factionAndFamily in ipairs({ { "Alliance", "Silverwing" }, { "Horde", "WarsongOutriders" } }) do
             addon.SetOverviewDebugValue("overviewfaction", factionAndFamily[1])
             for level = 1, 5 do

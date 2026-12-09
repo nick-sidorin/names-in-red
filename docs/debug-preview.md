@@ -149,8 +149,11 @@ Use `/nirdebug reputation 1` for Neutral, `2` for Friendly, `3` for Honored,
 The bar shows 50% for levels 1–4 and 100% for level 5. Its tooltip labels
 the percentage as test progress. Use `/nirdebug reputation 0` or
 `/nirdebug reputation reset` to return to the selected faction's native
-standing and progress. When the client has no data for that faction,
-the usual unavailable state applies.
+standing and progress. With an explicit faction preview, an unavailable
+native track falls back to a test display. It uses Neutral when the
+standing is unavailable and 50% when progress is unavailable. The tooltip
+labels the test percentage. Reset the faction preview as well to see
+the character's normal unavailable state.
 
 Set either preview with the book open or closed. The selected faction
 and the test reputation level reset independently, survive tab switches

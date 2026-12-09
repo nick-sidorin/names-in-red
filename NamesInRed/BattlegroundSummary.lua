@@ -201,21 +201,6 @@ function addon.SetBattlegroundReputationDebug(level)
     if addon.RefreshBattlegroundSummary then addon.RefreshBattlegroundSummary() end
 end
 
-local function PresentedReputation(item, snapshot)
-    local side = addon.OverviewDebugFaction()
-    local factionID = side and item[side]
-    if factionID and (not snapshot or snapshot.factionID ~= factionID) then
-        snapshot = ReadReputation(item, side)
-    end
-    if not previewStanding then return snapshot end
-    -- The preview record belongs to the card. Leave the persisted snapshot intact.
-    return {
-        factionID = factionID or (snapshot and snapshot.factionID) or item[addon.PlayerFaction()],
-        name = snapshot and snapshot.name,
-        standing = previewStanding,
-    }, previewStanding == 8 and 100 or 50
-end
-
 local function StandingText(standing)
     if not standing then return L.overviewUnavailable end
     local key = "FACTION_STANDING_LABEL" .. standing
@@ -233,6 +218,25 @@ local function Progress(snapshot)
     end
 end
 
+local function PresentedReputation(item, snapshot)
+    local side = addon.OverviewDebugFaction()
+    local factionID = side and item[side]
+    if factionID and (not snapshot or snapshot.factionID ~= factionID) then
+        snapshot = ReadReputation(item, side)
+    end
+    local standing = previewStanding
+    if not standing and factionID and Progress(snapshot) == nil then
+        standing = snapshot and snapshot.standing or 4
+    end
+    if not standing then return snapshot end
+    -- The preview record belongs to the card. Leave the persisted snapshot intact.
+    return {
+        factionID = factionID or (snapshot and snapshot.factionID) or item[addon.PlayerFaction()],
+        name = snapshot and snapshot.name,
+        standing = standing,
+    }, standing == 8 and 100 or 50
+end
+
 -- Slots use visible artwork pixels. Positions give horizontal center and
 -- vertical top, except the fill opening, which gives its top-left corner.
 local draftArt = {
@@ -246,7 +250,7 @@ local warsongReputationArt = { [890] = "Silverwing", [889] = "WarsongOutriders" 
 local warsongArt = {
     width = 1448, height = 1086, canvas = 2048, preserveAspect = true, singleLineTitle = true,
     titleFont = "GameFontNormal", titleScale = 1.25, standingFont = "GameFontNormalLarge2",
-    title = { 724, 62, 644, 50 }, emblem = { 724, 254, 198, 198 }, reputationArt = warsongReputationArt, standing = { 724, 522, 600, 78 },
+    title = { 724, 62, 644, 50 }, emblem = { 724, 233, 240, 240 }, reputationArt = warsongReputationArt, standing = { 724, 522, 600, 78 },
     rail = { 723, 630, 754, 80 }, fill = { 346, 647, 754, 46 }, illustratedFill = true,
     wins = { 410, 278, 316, 200 }, losses = { 1038, 278, 316, 200 },
     honorPoints = { 272, 863, 372, 112 }, battles = { 718, 863, 372, 112 }, honorKills = { 1164, 863, 372, 112 },
@@ -323,7 +327,9 @@ local function ProgressTrack(card, Place, scaleX, scaleY, tint, hasArt, layout)
             fill:AddMaskTexture(mask)
             fill:SetSnapToPixelGrid(false)
             fill:SetTexelSnappingBias(0)
-            setGlint = addon.CreateProgressGlint(track, fill, fillPath, 36 * scaleX, height, { 0.63, 1, 0.56 })
+            setGlint = addon.CreateProgressGlint(track, fill, fillPath, 36 * scaleX, height, {
+                path = artPath .. "BattlegroundWarsongGlint.tga", blendMode = "ADD",
+            })
         end
     end
     if not mask then
@@ -413,7 +419,18 @@ function addon.CreateBattlegroundSummaryCard(parent, map)
     end
     local icon = art:CreateTexture(nil, "ARTWORK")
     Place(icon, layout.emblem)
-    if not layout.reputationArt then addon.MaskRoundIcon(art, icon) end
+    if layout.reputationArt then
+        local mask = art:CreateMaskTexture()
+        if mask:SetTexture(artPath .. "WarsongMedallionMask.tga", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE") then
+            mask:SetAllPoints(icon)
+            icon:AddMaskTexture(mask)
+        else
+            -- The smaller inset keeps the two gold points clear if the mask fails to load.
+            Place(icon, { 724, 254, 198, 198 })
+        end
+    else
+        addon.MaskRoundIcon(art, icon)
+    end
     local rank = SummaryLabel(art, layout.standingFont or "GameFontNormal", 0, 0)
     Place(rank, layout.standing)
     local setTrack = ProgressTrack(art, Place, scaleX, scaleY, item.tint, hasArt, layout)

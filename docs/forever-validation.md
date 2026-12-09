@@ -3388,7 +3388,7 @@ with the preceding underlay confirmed identical rows 178–739 and exact
 | --- | --- |
 | Map title | x = 724 center, y = 62 top, 644 × 50 |
 | Wins and losses | x = 410 / 1038 centers, y = 278 top, 316 × 200 each |
-| Reputation badge | x = 724 center, y = 254 top, 198 × 198 |
+| Reputation badge | x = 724 center, y = 233 top, 240 × 240 |
 | Standing | x = 724 center, y = 522 top, 600 × 78 |
 | Fill opening | x = 346 left, y = 647 top, 754 × 46 |
 | Honor, battles played and HK | x = 272 / 718 / 1164 centers, y = 863 top, 372 × 112 each |
@@ -3409,8 +3409,10 @@ channel and center ornaments. `AllianceProgressMask.tga` reveals the
 fixed-width texture from left to right. At zero or unavailable progress
 the fill is hidden. At maximum the reveal clears the aperture so that
 the fixed round end is visible. Warsong and PvP Rank share
-`CreateProgressGlint` and the existing `OverviewProgressGlint.tga` asset.
-The Warsong overlay is tinted green and clipped by its own fill alpha.
+`CreateProgressGlint`. Warsong uses a white variant of
+`OverviewProgressGlint.tga` with stronger alpha and additive blending.
+The Warsong fill alpha still clips the overlay to the green channel.
+Offline comparisons checked empty, short, half and full fills.
 At full progress its highlight anchors to the opening end while the
 reveal mask continues past the cap. The highlight fades in at small
 values and is hidden when progress is zero or unavailable.
@@ -3430,9 +3432,11 @@ native reputation icons.
 The ten owner-supplied 512 × 512 RGBA images round-trip to bottom-origin
 32-bit TGAs with the authored alpha intact. The medallion opens to about
 224 source pixels horizontally and narrows to 198 between the two gold
-points. A 198 × 198 slot preserves both points. The existing alpha shapes
-fit without a runtime circle mask or a crop. All ten combinations were
-inspected in 800 × 600 offline composites. Lua tests cover both factions
+points. The 240 × 240 art slot now clips through a separate 256 × 256
+mask measured from the inner rim, including both gold points. The
+art textures keep their original alpha and pixels. A smaller 198 × 198
+slot preserves the points if the mask fails to load. All ten combinations
+were inspected in 800 × 600 offline composites. Lua tests cover both factions
 and all five supported levels, hidden and missing emblems, absent metric
 tooltips and the surviving reputation tooltip. Native rendering remains
 a live check.
@@ -3442,5 +3446,7 @@ project a faction snapshot and optional standing onto each card at draw
 time. They never feed that projection back into the saved summary.
 Tests cover applying both overrides while the book is closed, all ten
 Warsong emblems, all four map tabs, independent resets and the test
-progress tooltip. The existing PvP Rank tests still cover its own
+progress tooltip. An explicit faction preview with inaccessible native
+reputation shows a Neutral emblem and 50% test progress, with the
+original character snapshot available again after resetting the preview. The existing PvP Rank tests still cover its own
 faction styling, rank and progress controls.
