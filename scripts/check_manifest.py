@@ -12,6 +12,13 @@ assets = {
     "Art/AllianceOverview.tga": (2048, 2048, 32),
     "Art/AllianceProgressFill.tga": (2048, 128, 32),
     "Art/AllianceProgressMask.tga": (1024, 64, 32),
+    "Art/BattlegroundAlterac.tga": (512, 512, 32),
+    "Art/BattlegroundArathi.tga": (512, 512, 32),
+    "Art/BattlegroundDarkspear.tga": (512, 512, 32),
+    "Art/BattlegroundWarsong.tga": (2048, 2048, 32),
+    "Art/BattlegroundWarsongFill.tga": (2048, 128, 32),
+    "Art/BattlegroundWarsongGlint.tga": (128, 128, 32),
+    "Art/WarsongMedallionMask.tga": (256, 256, 32),
     "Art/BattlegroundFinishingBlow.tga": (128, 128, 32),
     "Art/Battlefield.tga": (512, 512, 32),
     "Art/CrossedSwords.tga": (128, 128, 32),
@@ -24,6 +31,10 @@ assets = {
     "Art/OverviewProgressGlint.tga": (128, 128, 32),
     "Art/TooltipSkull.tga": (64, 64, 32),
 }
+for family in ("Silverwing", "WarsongOutriders"):
+    for standing in range(4, 9):
+        assets[f"Art/{family}Reputation{standing}.tga"] = (512, 512, 32)
+
 actual = {
     path.relative_to(root).as_posix()
     for path in root.rglob("*")

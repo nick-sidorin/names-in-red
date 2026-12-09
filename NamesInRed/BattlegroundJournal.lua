@@ -108,17 +108,6 @@ local function StatValue(player, key)
     return player[key]
 end
 
-local function LocalPlayer(match)
-    local found
-    for _, player in ipairs(match.players) do
-        if player.isSelf then
-            if found then return end
-            found = player
-        end
-    end
-    return found
-end
-
 local function CreateMetric(card, width, centered)
     local metric = CreateFrame("Frame", nil, card)
     metric:SetSize(width, metricHeight)
@@ -223,7 +212,7 @@ function addon.CreateBattlegroundCard(parent, width)
         timestamp:SetText(("%s  %s      %s"):format(day, time, MatchDuration(match)))
         addon.HideOwnedTooltip(action)
         setResult(addon.BattlegroundMatchOutcome(match), true, middle)
-        local player = LocalPlayer(match)
+        local player = addon.BattlegroundLocalPlayer(match)
         for index, stat in ipairs(stats) do
             local metric = common[index]
             metric:SetPoint("LEFT", card, "TOPLEFT", inset + (index - 1) * cellWidth, firstRow)
@@ -670,7 +659,11 @@ function addon.CreateBattlegroundJournal(parent, list, owner)
         dirty, previousArchive = false, archive
         if showingDemo and not demoMatches then demoMatches = DemoMatches() end
         local rows = showingDemo and demoMatches or addon.SortedBattlegroundMatches(archive)
-        title:SetText(showingDemo and L.battlegroundDemo or L.battlegroundJournal)
+        local text = showingDemo and L.battlegroundDemo or L.battlegroundHistory
+        title:SetText(text)
+        title:SetWidth(parent:GetWidth() - 62)
+        title:SetJustifyH("LEFT")
+        title:SetWordWrap(false)
         empty:SetShown(#rows == 0)
         list:SetEntries(rows)
         if shownMatch and not shownRival then

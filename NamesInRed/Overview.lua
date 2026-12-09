@@ -102,6 +102,10 @@ function addon.ReadOverviewCharacter()
     return data
 end
 
+function addon.OverviewDebugFaction()
+    return mockFaction
+end
+
 function addon.SetOverviewDebugValue(kind, value)
     if kind == "rank" then
         mockRank = value
@@ -109,6 +113,7 @@ function addon.SetOverviewDebugValue(kind, value)
         mockProgress = value
     elseif kind == "overviewfaction" then
         mockFaction = value
+        if addon.RefreshBattlegroundSummary then addon.RefreshBattlegroundSummary() end
     end
     if overviewPage and overviewPage:IsVisible() then overviewPage:RefreshCharacter() end
 end
@@ -195,7 +200,7 @@ local function FunctionalOverview(page, tips)
     local badge = rank:CreateTexture(nil, "ARTWORK")
     badge:SetPoint("TOP", 0, 0)
     badge:SetSize(120, 120)
-    local title = Label(rank, "GameFontNormalLarge", rank, 244, 48, -126)
+    local title = Label(rank, "GameFontNormalLarge2", rank, 244, 48, -126)
     local progress = RankBar(rank, title)
     Tooltip(progress, L.overviewRankProgress, tips.progress)
 
@@ -212,6 +217,28 @@ local function FunctionalOverview(page, tips)
         hk = Metric(page, width / 2, 366, false, L.honorableKills, addon.honorableKillIconPath, tips.hk),
         played = Metric(page, width * 5 / 6, 366, false, L.overviewTotal, journalIcon, tips.played),
     }
+end
+
+-- The highlight uses the fixed fill's alpha to stay inside the painted opening.
+function addon.CreateProgressGlint(track, fill, openingPath, width, height, style)
+    local glint = track:CreateTexture(nil, "OVERLAY")
+    glint:Hide()
+    local opening = track:CreateMaskTexture()
+    local path = style and style.path or "Interface\\AddOns\\NamesInRed\\Art\\OverviewProgressGlint.tga"
+    if not glint:SetTexture(path)
+        or not opening:SetTexture(openingPath, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE") then return end
+    opening:SetAllPoints(fill)
+    glint:SetSize(width, height)
+    glint:AddMaskTexture(opening)
+    if style then glint:SetBlendMode(style.blendMode) end
+    return function(edge)
+        local visible = edge and edge > 0
+        if visible then
+            glint:SetPoint("TOPRIGHT", fill, "TOPLEFT", edge, 0)
+            glint:SetAlpha(math.min(1, edge / width))
+        end
+        glint:SetShown(not not visible)
+    end
 end
 
 local function IllustratedOverview(page, tips)
@@ -259,8 +286,8 @@ local function IllustratedOverview(page, tips)
 
     local badge = canvas:CreateTexture(nil, "ARTWORK")
     badge:SetPoint("CENTER", canvas, "TOPLEFT", 724 * scale, -235 * scale)
-    local title = StyledLabel(canvas, "GameFontNormalLarge")
-    Position(title, 724, 403, 760, 62, -1.5)
+    local title = StyledLabel(canvas, "GameFontNormalLarge2")
+    Position(title, 724, 396, 760, 76, -1.5)
     title:SetWordWrap(true)
     title:SetMaxLines(2)
     local progress = CreateFrame("Frame", nil, canvas)
@@ -279,33 +306,19 @@ local function IllustratedOverview(page, tips)
         mask:SetSize(fillWidth + 25 * scale, fillHeight)
         fill:AddMaskTexture(mask)
     end
-    local glintWidth = 36 * scale
-    local glint = progress:CreateTexture(nil, "OVERLAY")
-    local opening = progress:CreateMaskTexture()
     -- Both faction fills share this alpha cutout, including the gold crest.
-    local hasGlint = hasMask and glint:SetTexture(artPath .. "OverviewProgressGlint.tga")
-        and opening:SetTexture(artPath .. "AllianceProgressFill.tga", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-    glint:Hide()
-    if hasGlint then
-        opening:SetAllPoints(fill)
-        glint:SetSize(glintWidth, fillHeight)
-        glint:SetPoint("TOPRIGHT", mask, "TOPRIGHT")
-        glint:AddMaskTexture(opening)
-    end
+    local setGlint = hasMask and addon.CreateProgressGlint(progress, fill,
+        artPath .. "AllianceProgressFill.tga", 36 * scale, fillHeight)
     function progress:SetFillPercent(fraction)
         -- The energy artwork stays fixed while the reveal edge carries its glint.
         local width = fillWidth * fraction
         if fraction > 0 then
             mask:SetPoint("TOPRIGHT", fill, "TOPLEFT", width, 0)
             fill:Show()
-            if hasGlint then
-                glint:SetAlpha(math.min(1, width / glintWidth))
-                glint:Show()
-            end
         else
             fill:Hide()
-            glint:Hide()
         end
+        if setGlint then setGlint(width) end
     end
     local heading = StyledLabel(canvas, "GameFontNormalLarge")
     Position(heading, 724, 646, 560, 50)

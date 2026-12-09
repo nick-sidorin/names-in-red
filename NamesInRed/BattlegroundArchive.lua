@@ -142,6 +142,8 @@ end
 
 local function Update(match)
     Snapshot(match)
+    addon.UpdateBattlegroundSummary(addon.db, match.id, match)
+    if addon.RefreshBattlegroundSummary then addon.RefreshBattlegroundSummary() end
     if addon.RefreshBattlegroundArchive then addon.RefreshBattlegroundArchive() end
     if addon.RefreshRivalModeSummary then addon.RefreshRivalModeSummary() end
 end
@@ -283,11 +285,15 @@ function addon.ImportBattlegroundArchive(db, diagnostics, research)
         end
     end
     db.battlegroundArchiveImport = 1
+    addon.RebuildBattlegroundSummary(db)
+    if addon.RefreshBattlegroundSummary then addon.RefreshBattlegroundSummary() end
 end
 
-function addon.SortedBattlegroundMatches(mixed)
+function addon.SortedBattlegroundMatches(mixed, map)
     local matches = {}
-    for _, match in pairs(mixed or {}) do matches[#matches + 1] = match end
+    for _, match in pairs(mixed or {}) do
+        if map == nil or match.map == map then matches[#matches + 1] = match end
+    end
     table.sort(matches, function(a, b)
         if a.finishedAt ~= b.finishedAt then return a.finishedAt > b.finishedAt end
         return a.id < b.id

@@ -125,9 +125,9 @@ the journal and can appear alongside the demo data.
 
 Use `/nirdebug overviewfaction horde` on any character to preview the
 Horde background, red fill and localized rank styling. Pass `alliance` to
-preview Alliance or `reset` to restore your character's faction. This
-preview applies only to PvP Rank, survives normal updates and clears on
-`/reload`.
+preview Alliance or `reset` to restore your character's faction. The same
+setting selects the faction whose reputation and emblems appear on all four
+Battlegrounds cards. It survives normal updates and clears on `/reload`.
 
 Open PvP Rank with `/nir`. Use `/nirdebug rank 0` for the unranked emblem
 and title, or pass any integer from 1 through 14 for the corresponding
@@ -141,6 +141,27 @@ and red Horde fill should follow the inner edge of the gold trim. Use `/nirdebug
 `/nirdebug rankprogress reset` to restore each real value independently.
 Both previews survive normal UI updates and clear on `/reload`. They affect
 only the displayed rank and progress.
+
+## Battleground reputation preview
+
+Use `/nirdebug reputation 1` for Neutral, `2` for Friendly, `3` for Honored,
+`4` for Revered and `5` for Exalted. This applies to all four cards.
+The bar shows 50% for levels 1–4 and 100% for level 5. Its tooltip labels
+the percentage as test progress. Use `/nirdebug reputation 0` or
+`/nirdebug reputation reset` to return to the selected faction's native
+standing and progress. With an explicit faction preview, an unavailable
+native track falls back to a test display. It uses Neutral when the
+standing is unavailable and 50% when progress is unavailable. The tooltip
+labels the test percentage. Reset the faction preview as well to see
+the character's normal unavailable state.
+
+Set either preview with the book open or closed. The selected faction
+and the test reputation level reset independently, survive tab switches
+and ordinary refreshes, and clear on `/reload`. The presentation
+overrides use session memory and leave character data, saved faction
+snapshots and battleground totals intact. The reputation command
+affects only Battlegrounds. The PvP Rank-specific `rank` and
+`rankprogress` commands keep their existing behavior.
 
 The Checks workflow packages commit-stamped installable previews for
 `feature/` pull requests and branch pushes after validation passes.

@@ -11,8 +11,8 @@ local sideTabs = {}
 local bookLayout = { contentWidth = 800, contentHeight = 600, leftInset = 5, rightInset = 7, bottomInset = 5,
     headerTop = 21, headerHeight = 44 }
 local overviewPage, rivalsPage, recentPage, recentList, recentEmpty
-local battlePage, battleList, selectedSkirmishID, battlegroundPage
-local overviewView, rivalsView, recentView, battlegroundView, battleView = 1, 2, 3, 4, 5
+local battlePage, battleList, selectedSkirmishID, battlegroundPage, battlegroundSummaryPage
+local overviewView, rivalsView, recentView, battlegroundSummaryView, battlegroundView, battleView = 1, 2, 3, 4, 5, 6
 local activeView, firstRivalsVisit = overviewView, true
 local recentLimit = 100
 local infoTab, historyTab, battlesTab = 1, 2, 3
@@ -292,6 +292,7 @@ local function SetBookView(view)
     recentPage:SetShown(view == recentView)
     battlePage:SetShown(view == battleView)
     battlegroundPage:SetShown(view == battlegroundView)
+    battlegroundSummaryPage:SetShown(view == battlegroundSummaryView)
     if view ~= battleView then selectedSkirmishID = nil end
     local sideView = view == battleView and rivalsView or view
     for index, tab in ipairs(sideTabs) do tab:SetChecked(index == sideView) end
@@ -308,6 +309,10 @@ function addon.RefreshBook(resetSearch)
     end
     if activeView == overviewView then
         overviewPage:Refresh()
+        return
+    end
+    if activeView == battlegroundSummaryView then
+        battlegroundSummaryPage:Refresh()
         return
     end
     if activeView == battlegroundView then
@@ -363,6 +368,7 @@ end
 
 function addon.CreateBookHeader(parent)
     local atlas = "Profession-Background-Template2"
+    local reportWidth = 0
     local info = C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(atlas)
     if addon.OpenIssueReport then
         local report = CreateFrame("Button", nil, parent, "SharedButtonSmallTemplate")
@@ -375,8 +381,9 @@ function addon.CreateBookHeader(parent)
         hint:SetPoint("RIGHT", report, "LEFT", -8, 0)
         hint:SetTextColor(0.72, 0.67, 0.59)
         hint:SetText(L.issuePrompt)
+        reportWidth = 24 + (report:GetWidth() or 0) + 8 + hint:GetStringWidth()
     end
-    if not info or info.width <= 0 or info.height <= 0 then return end
+    if not info or info.width <= 0 or info.height <= 0 then return reportWidth end
 
     -- Keep the crop that included the lower edge at the original 694-unit draw width.
     local sourceBand = math.min(1, (98 / 694) * info.width / info.height)
@@ -386,6 +393,7 @@ function addon.CreateBookHeader(parent)
     art:SetAtlas(atlas)
     art:SetTexCoord(info.leftTexCoord, info.rightTexCoord, info.topTexCoord,
         info.topTexCoord + sourceBand * (info.bottomTexCoord - info.topTexCoord))
+    return reportWidth
 end
 
 local function Pane(parent, x, y, width, height)
@@ -473,11 +481,36 @@ local function OpenSkirmish(id)
     addon.RefreshBook()
 end
 
-local function SelectRivalTab(id)
-    PanelTemplates_SetTab(tabBar, id)
-    for index, tab in ipairs(tabBar.Tabs) do
+local function SelectTopTab(bar, id)
+    PanelTemplates_SetTab(bar, id)
+    for index, tab in ipairs(bar.Tabs) do
         tab.SelectedHighlight:SetShown(index == id)
     end
+end
+
+local function CreateTopTab(bar, id, label, content)
+    local tab = CreateFrame("Button", nil, bar, "PanelTopTabButtonTemplate")
+    tab:SetID(id)
+    if id == 1 then tab:SetPoint("TOPLEFT") end
+    tab:SetText(label)
+    for _, texture in ipairs({ tab.LeftActive, tab.MiddleActive, tab.RightActive }) do
+        texture:SetVertexColor(0.68, 0.68, 0.68)
+    end
+    -- The transmog strip follows the tab's authored width and sits below its edge.
+    local highlight = CreateFrame("Frame", nil, tab)
+    highlight:SetFrameLevel(math.max(tab:GetFrameLevel(), content:GetFrameLevel()) + 1)
+    highlight:SetHeight(2)
+    highlight:SetPoint("BOTTOMLEFT", 2, -2)
+    highlight:SetPoint("BOTTOMRIGHT", -3, -2)
+    local glow = highlight:CreateTexture(nil, "ARTWORK")
+    glow:SetAllPoints()
+    addon.ApplyAtlas(glow, "transmog-tab-hl")
+    tab.SelectedHighlight = highlight
+    return tab
+end
+
+local function SelectRivalTab(id)
+    SelectTopTab(tabBar, id)
 end
 
 local function OpenRival(id)
@@ -521,11 +554,72 @@ local function CreateBattlegroundPage(leftInset, contentTop, contentWidth, conte
     end
 end
 
-local function CreateSideTabs(leftInset, contentTop, contentWidth, contentHeight)
+local function CreateBattlegroundSummaryPage(leftInset, contentTop, contentWidth, contentHeight, reportWidth)
+    local page = Pane(window, leftInset, -contentTop, contentWidth, contentHeight)
+    battlegroundSummaryPage = page
+    function page:Refresh()
+        local rows = addon.BattlegroundSummaryRows(addon.db)
+        local bar = CreateFrame("Frame", nil, self)
+        -- The native 62-unit portrait starts 5 units outside the left frame edge.
+        local headerLeft, reportGap = 76, 20
+        bar:SetPoint("BOTTOMLEFT", self, "TOPLEFT", headerLeft - leftInset, 5)
+        bar:SetSize(window:GetWidth() - headerLeft - reportWidth - reportGap, 32)
+        local cards, current = {}
+        local function Select(id)
+            if current then cards[current]:Hide() end
+            current = id
+            SelectTopTab(bar, id)
+            self:Refresh()
+        end
+        for id, row in ipairs(rows) do
+            local tab = CreateTopTab(bar, id, row.tab, self)
+            tab:SetScript("OnClick", function(button) Select(button:GetID()) end)
+            tab:HookScript("OnEnter", function(button)
+                local tip = GetAppropriateTooltip and GetAppropriateTooltip() or GameTooltip
+                tip:SetOwner(button, "ANCHOR_BOTTOM")
+                tip:SetText(addon.BattlegroundSummaryName(row))
+                tip:Show()
+            end)
+            tab:HookScript("OnLeave", HideTooltip)
+            tab:HookScript("OnHide", HideTooltip)
+        end
+        PanelTemplates_SetNumTabs(bar, #rows)
+        -- Use natural widths when the locale fits. Include the native gaps and art overhang.
+        local available = bar:GetWidth() - (#rows - 1) * 3 - 10
+        local used = 0
+        for _, tab in ipairs(bar.Tabs) do
+            PanelTemplates_TabResize(tab)
+            used = used + tab:GetWidth()
+        end
+        if used > available then
+            bar.maxTabWidth = math.floor(available / #rows)
+            for _, tab in ipairs(bar.Tabs) do
+                PanelTemplates_TabResize(tab, nil, nil, nil, bar.maxTabWidth)
+            end
+        end
+
+        function self:Refresh()
+            local row = addon.BattlegroundSummaryRows(addon.db)[current]
+            local card = cards[current] or addon.CreateBattlegroundSummaryCard(self, row.map)
+            cards[current] = card
+            card:SetSummary(row)
+            card:Show()
+        end
+        Select(1)
+    end
+end
+
+function addon.RefreshBattlegroundSummary()
+    if battlegroundSummaryPage and battlegroundSummaryPage:IsVisible() then battlegroundSummaryPage:Refresh() end
+end
+
+local function CreateSideTabs(leftInset, contentTop, contentWidth, contentHeight, reportWidth)
     CreateBattlegroundPage(leftInset, contentTop, contentWidth, contentHeight)
-    local labels = { L.overviewView, L.rivalsView, L.historyTab, L.battlegroundJournal }
+    CreateBattlegroundSummaryPage(leftInset, contentTop, contentWidth, contentHeight, reportWidth)
+    local labels = { L.overviewView, L.rivalsView, L.recentView, L.battlegroundJournal, L.battlegroundHistory }
     local icons = { unpack(addon.overviewTabIcons) }
     icons[4] = battlegroundIcon
+    icons[5] = "Interface\\Icons\\INV_Misc_Book_11"
     for view, icon in ipairs(icons) do
         local tab = CreateFrame("Frame", nil, window, "LargeSideTabButtonTemplate")
         tab:EnableMouse(true)
@@ -641,7 +735,7 @@ local function OpenBook()
             if window.TopTileStreaks then window.TopTileStreaks:Hide() end
         end
 
-        addon.CreateBookHeader(window)
+        local reportWidth = addon.CreateBookHeader(window)
         rivalsPage = CreateFrame("Frame", nil, window)
         rivalsPage:SetAllPoints()
         recentPage = CreateFrame("Frame", nil, window)
@@ -678,23 +772,7 @@ local function OpenBook()
         right:SetFrameLevel(tabBar:GetFrameLevel() + 2)
         local labels = { L.infoTab, L.historyTab, L.rivalBattlesTab }
         for id, label in ipairs(labels) do
-            local tab = CreateFrame("Button", nil, tabBar, "PanelTopTabButtonTemplate")
-            tab:SetID(id)
-            if id == infoTab then tab:SetPoint("TOPLEFT") end
-            tab:SetText(label)
-            for _, texture in ipairs({ tab.LeftActive, tab.MiddleActive, tab.RightActive }) do
-                texture:SetVertexColor(0.68, 0.68, 0.68)
-            end
-            -- The transmog strip follows the tab's authored width and sits below its edge.
-            local highlight = CreateFrame("Frame", nil, tab)
-            highlight:SetFrameLevel(math.max(tab:GetFrameLevel(), right:GetFrameLevel()) + 1)
-            highlight:SetHeight(2)
-            highlight:SetPoint("BOTTOMLEFT", 2, -2)
-            highlight:SetPoint("BOTTOMRIGHT", -3, -2)
-            local glow = highlight:CreateTexture(nil, "ARTWORK")
-            glow:SetAllPoints()
-            addon.ApplyAtlas(glow, "transmog-tab-hl")
-            tab.SelectedHighlight = highlight
+            local tab = CreateTopTab(tabBar, id, label, right)
             tab:SetScript("OnClick", function(self)
                 SelectRivalTab(self:GetID())
                 ShowDetails()
@@ -847,7 +925,7 @@ local function OpenBook()
             card:SetSkirmish(battle, selected, expanded, selectedSkirmishID)
         end, true)
 
-        CreateSideTabs(leftInset, contentTop, contentWidth, contentHeight)
+        CreateSideTabs(leftInset, contentTop, contentWidth, contentHeight, reportWidth)
         addon.CreateOverviewPage(overviewPage, functionalOverview, sideTabs[overviewView].Icon)
         SetBookView(activeView)
         window:HookScript("OnHide", function()

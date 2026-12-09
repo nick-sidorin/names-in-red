@@ -1,6 +1,6 @@
 # Names in Red — World PvP and Battlegrounds product direction
 
-**Decision checkpoint: 7 December 2026.** World skirmishes and battleground battles have distinct histories. The completed-battle archive is merged in #73. Separate rival profiles, battle history and historical personal-score projection are implemented in open #74, with final live acceptance pending. The next direction is independent battleground personal event capture, not full skirmish reconstruction. Read the [Character POV specification](skirmish-product-spec.md) for existing world PvP rules.
+**Decision checkpoint: 9 December 2026.** World skirmishes and battleground battles have distinct histories. The completed-battle archive is merged in #73. Separate rival profiles, battle history and historical personal-score projection are merged in #74; remaining live validation is distinct from merge status. The next direction is independent battleground personal event capture, not full skirmish reconstruction. Read the [Character POV specification](skirmish-product-spec.md) for existing world PvP rules.
 
 ## 1. Product intent
 
@@ -28,7 +28,7 @@ player metadata and native counters. The first archive does not create records
 for exits without a completion signal or infer earlier participation from an
 absent final row.
 
-The Battlegrounds tab uses the full journal width for compact,
+The Battle history tab uses the full journal width for compact,
 newest-first match cards. A card shows the battleground name, local date and
 time, duration, and the result for the character's team. Share the Skirmishes
 header geometry, border, divider, outcome art and scrolling behavior. Show the six personal
@@ -57,6 +57,115 @@ incomplete-roster label. Durable entries remain accessible after diagnostic
 eviction and reload. Demo battles are session-only. Opponent views and
 historical personal-event projection are in #74. New event capture and a
 complete observed-participant history remain separate work.
+
+### Battlegrounds progression overview — 7 December 2026
+
+Keep the outer journal tabs native and icon-only. Use full localized page
+titles and matching hover labels: World skirmish history (ruRU: «История
+стычек в открытом мире»), Battlegrounds («Поля боя»), and Battleground battle
+history («История сражений на полях боя»). The overview precedes Battle history.
+These are main journal views, not renames of the rival profile tabs.
+
+The owner rejected the illustrated 2 × 2 gallery after the live preview:
+four dense miniature cards made the text and artwork too small and visually
+noisy. Show one selected battleground at full content-pane size, like PvP Rank.
+Place four compact localized native-style tabs on the upper cloth/header
+strip, to the left of the issue-report controls, reusing the rival profile
+tab style. Display the full map name in the tooltip and artwork title.
+Keep the fixed order Warsong Gulch, Arathi Basin, Darkspear Islands,
+Alterac Valley, including maps with no recorded battles or unavailable queue
+eligibility. Preserve the existing outer book chrome and navigation.
+Do not add an interior page heading, shared backdrop, trim, scrollbars, or
+a separate overview grid in this iteration. Render one complete 4:3 underlay
+in the 800 × 600 content pane without cropping or stretching. Do not include
+Eye of the Storm, Strand of the Ancients, Isle of Conquest, Twin Peaks or
+Battle for Gilneas. Never reorder by play count, reputation or activity.
+Validate catalogue IDs against the actual Forever client; Darkspear Islands
+instance map 2997, BattlemasterList 1157, factions Horde 2798 and Alliance 2799
+are published client-data leads. Blizzard's [Darkspear Islands announcement](https://worldofwarcraft.blizzard.com/en-us/news/24307308/battle-for-the-darkspear-islands-in-world-of-warcraft-forever)
+confirms its 15v15 format and both reputation factions. Do not omit tabs because level or queue eligibility hides an entry from the current queue UI.
+
+The central focus is current reputation with the map's corresponding faction
+for the character's side. Use a prominent standing emblem with a themed
+progress bar below it, following the illustrated PvP Rank asset approach.
+Create four separate equal-dimension painted UI underlays, not a single
+combined sheet and not an assembly of generic runtime decorative panels.
+All four share the same content hierarchy and safe text areas, with geometry fitted to the actual artwork; they
+have distinct map-specific artwork and decorative progress-bar containers.
+Bake the frame and empty bar channel into each underlay; draw the actual
+progress fill, current standing emblem, localized text and all numeric
+values dynamically. Do not bake data, labels or the filled progress state
+into the artwork. Use the existing PvP Rank textures and layered rendering
+as the technical reference. The Warsong master candidate has a wide title
+niche integrated into the upper border, a compact central emblem surround,
+a clear standing-label area, a wooden leafy empty rail and one calm footer
+for three metrics. Fit runtime anchors to the approved painted apertures;
+validate actual localized glyphs and fill endpoints in the client before
+freezing common geometry for the remaining three underlays. Preserve the
+original art rather than regenerating it during engineering integration.
+The owner selected the 1536 × 1152 text-free, muted 4:3 Warsong illustration with the
+Silverwing Sentinels banner on the left and Horde banner on the right, no
+standing flourishes or added metric cups. Reuse the existing illustrated
+PvP Rank progress-fill artwork recolored green, preserving its depth and
+progressive reveal within the painted rail. Keep the title niche, move
+outcome anchors inward, center standing between emblem and rail, and lift
+footer values away from the border. Final client fit remains to be reviewed.
+For Warsong, reuse the same forest underlay for Alliance and Horde. The
+center is a high-resolution, faction-specific standing illustration fitted
+inside the painted medallion aperture; do not enlarge or crop a native
+low-resolution icon. Alliance uses Silverwing Sentinels (faction 890),
+Horde uses Warsong Outriders (889). Author five distinct illustrations for
+Neutral, Friendly, Honored, Revered and Exalted (reaction IDs 4–8), with
+recognizable visual progression rather than color changes alone. The
+owner approved both five-stage series: a silver tree developing from bare
+branches to green foliage, purple canopy and a flowering lunar crown for
+Silverwing; a white fanged face following the Warsong battle tabard on
+black cloth, progressing through red and gold embellishments for Outriders.
+Keep both sets inside the circular aperture, with no second painted border.
+The approved source package contains ten separately named 512 × 512 RGBA
+PNGs for reaction IDs 4–8. The actual aperture is approximately 224 source
+pixels in diameter on the 1448 × 1086 underlay; verify its exact native fit.
+Do not commission negative-standing art. Unknown standing must remain
+unknown and must not be presented as earned Neutral reputation.
+The shared map art and existing PvP Rank remain unchanged.
+
+The card also includes recorded Battles, Victories, Defeats, Honorable Kills
+and earned Honor. The owner explicitly retained victories and defeats after
+the initial reputation-focused discussion; they should be more prominent
+than the reward counters. Victories and defeats flank the reputation emblem.
+Remove the battle counter from the title area. The footer has three equal
+slots: Honor left, Total battles (ruRU: «Всего сражений») center, Honorable
+Kills right, consistent with PvP Rank's reward order. All four Forever maps
+have faction reputation tracks. When native reputation is unavailable, do
+not fabricate standing. Exact geometry and art await visual review. Do not
+add damage, healing or objective totals to this overview.
+
+Reputation is live native faction standing and progress, including activity
+before installation. It is not reconstructed from history. Update it from
+supported native reads/events. The other five counters are derived from
+the character's saved unique battles by stable map ID. Count only known
+team victories and defeats in their respective counters; draws and unknown
+outcomes may make their sum smaller than the battle count. Preserve partial HK/Honor coverage internally; do not add coverage tooltips to
+these five displayed statistics. Only the reputation progress bar has a
+content tooltip, showing its native reputation progress. The navigation tabs
+retain their existing full-name tooltips. This is a presentation change,
+not a change to the aggregation or history. Empty recorded history shows
+zero. Do not substitute native lifetime totals or current currency balance.
+
+Maintain the versioned per-character aggregate incrementally, replacing a
+battle's prior contribution on correction or retry. Recalculate from archive
+via the existing settings action; reset/import/schema changes must reconcile
+the cache. No full-history scan on ordinary view refresh. A repeated scoreboard
+is not another battle. The archive is the source of truth for the five counters.
+
+The card itself is informational, not a clickable history filter. The
+separate battle history remains independently accessible. PR #80's tabbed
+prototype reuses the approved subdued Warsong artwork, green masked fill
+and the tested uncompressed bottom-origin TGA convention. The other three
+underlays remain drafts. Verify native tab fit, localization, full-size
+readability, reputation rendering and fill endpoints in Forever before
+locking the template and commissioning the remaining art. No live acceptance
+or release of the progression page yet.
 
 ## 4. Rival profiles and personal BG score
 

@@ -2042,15 +2042,15 @@ frame:SetScript("OnEvent", function(self, event, ...)
             end
             return
         end
-        local limit = command == "rank" and 14 or command == "rankprogress" and 100
+        local limit = command == "rank" and 14 or command == "rankprogress" and 100 or command == "reputation" and 5
         if limit then
             local value = argument:match("^%d+$") and tonumber(argument)
-            if argument == "reset" then
-                addon.SetOverviewDebugValue(command, nil)
-            elseif value and value <= limit then
-                addon.SetOverviewDebugValue(command, value)
-            else
+            if argument ~= "reset" and (not value or value > limit) then
                 print(addon.title, ("/nirdebug %s 0-%d | reset"):format(command, limit))
+            elseif command == "reputation" then
+                addon.SetBattlegroundReputationDebug(value)
+            else
+                addon.SetOverviewDebugValue(command, value)
             end
             return
         end

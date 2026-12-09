@@ -1,6 +1,6 @@
 # Names in Red — Project context and conversation handoff
 
-**Snapshot: 7 December 2026.** Read this first when starting a fresh ChatGPT,
+**Snapshot: 9 December 2026.** Read this first when starting a fresh ChatGPT,
 Codex or other coding session. This is a compact record of decisions, evidence
 and status, not a raw chat transcript. Verify live repository and release state
 before acting. The authoritative target behavior is
@@ -8,13 +8,22 @@ before acting. The authoritative target behavior is
 GitHub 2.0.1 is published. CurseForge availability and listing updates have
 separate verification status.
 
-## Current product checkpoint — 7 December 2026
+## Current product checkpoint — 9 December 2026
 
-Read [World PvP and Battlegrounds product direction](docs/battleground-product-direction.md) before continuing BG work. The owner favors separate world skirmishes, one record per BG match, a unified rival identity with separate world/BG statistics and Information / Skirmishes / Battles profile tabs. BG personal score focuses on reliably attributed direct finishing blows and deaths, not full skirmish reconstruction. PR #69 introduced the illustrated PvP Rank page with native lifetime battleground totals; #71 merged the Honor repair and paused automatic BG skirmish capture. Merged PR #73 adds the standalone completed-match archive with automatic native scoreboard capture and a diagnostic import. The Battlegrounds tab now uses full-width cards for the character’s match results, combat totals and objectives. Each card opens a separate scoreboard. The approved polish shares the Skirmishes header and journal window behavior, uses icon-only counters with anchored tooltips and gives Warsong flag captures the opposing team's banner. The final pass centers a larger result in its own sector, uses K for large
+Read [World PvP and Battlegrounds product direction](docs/battleground-product-direction.md) before continuing BG work. The owner favors separate world skirmishes, one record per BG match, a unified rival identity with separate world/BG statistics and Information / Skirmishes / Battles profile tabs. BG personal score focuses on reliably attributed direct finishing blows and deaths, not full skirmish reconstruction. PR #69 introduced the illustrated PvP Rank page with native lifetime battleground totals; #71 merged the Honor repair and paused automatic BG skirmish capture. Merged PR #73 adds the standalone completed-match archive with automatic native scoreboard capture and a diagnostic import. The Battle history tab uses full-width cards for the character’s match results, combat totals and objectives. Each card opens a separate scoreboard. The approved polish shares the Skirmishes header and journal window behavior, uses icon-only counters with anchored tooltips and gives Warsong flag captures the opposing team's banner. The final pass centers a larger result in its own sector, uses K for large
 damage/healing displays and restores localized race badges from the Forever
 race catalog. Session-only demo matches exercise both factions and both views. New frag attribution remains future work.
 
-PRs #69, #71 and #73 are merged; GitHub's latest published version remains 2.0.1. The 3 December live WSG capture verified the final scoreboard, nine named local-death recaps and the Honor repair, but outgoing victim attribution remains incomplete. PR #74 is open; its runtime preview `cfec160` addresses both independent review findings, with green CI reported and final live acceptance outstanding. PM review independently reproduced the missing-final-roster case from extracted historical fields, not a full SavedVariables replay. Stacked PR #78 implements the separately scoped world pursuit/NPC-finisher fix; the owner screenshot shows the corrected Defeat card. The full timeline and migration are not independently live-verified from that screenshot. No runtime merge or release is authorized yet.
+PRs #74 and #78 are squash-merged into main at da648d8 and 3a2197c,
+respectively; #78 includes #79's world-card documentation and #82's late
+ally intervention fix. Exact-head Checks passed before those merges.
+GitHub 2.0.1 remains the published version; merge is not release.
+The owner accepted the rival card layout and observed the corrected world
+Defeat presentation. Historical replays and regression tests cover pursuit
+continuity, NPC finishing blows, delayed combat flags and late intervention;
+live outside-group event delivery and final release validation remain open.
+The 3 December WSG evidence verifies final scoreboard, nine named local-death
+recaps and Honor repair, but outgoing victim attribution remains incomplete.
 
 Rival Information shows separate world skirmish and battleground statistics.
 The owner has accepted the current skirmish-card appearance except for the
@@ -54,6 +63,75 @@ rewards, identities, distinct lives and idempotence. PR #78 implements the fix a
 the owner screenshot confirms the Defeat presentation, not the complete
 migration or NPC timeline. Final live acceptance is still outstanding. Keep this world-PvP correction separately scoped from
 #74's battleground work. Raw private capture stays private.
+
+### Battlegrounds progression overview — 9 December 2026
+
+The owner rejected the live illustrated 2 × 2 gallery as too small and noisy.
+The current #80 direction is one full-size 4:3 map card in the 800 × 600
+content pane, four localized tabs on the upper cloth strip left of the
+issue-report controls, full names on hover, no separate gallery or interior
+heading. Fixed catalogue: Warsong Gulch, Arathi Basin, Darkspear Islands,
+Alterac Valley. Keep map-specific subdued artwork, standing and green
+Warsong rank-style reveal, five archive counters (outcomes prominent;
+Honor / Total battles / HK footer), and live native faction reputation.
+No click-through to history. Preserve original muted 1536 × 1152 Warsong
+art and proven bottom-origin 32-bit TGA pipeline; the attempted BLP2 path
+corrupted live rendering. The tabbed prototype aadc76d has green Checks
+and an offline composite, but is not yet live accepted. #80 synchronized
+with completed main fixes at 1478bc7. Remaining art and client fit are
+the only active product implementation milestone. See the progression
+contract in battleground-product-direction.md.
+
+The latest full-page Warsong underlay is the quiet 1448 × 1086 art with
+edge-fit polish; #80 head cb2763f has the current client-oriented layout.
+The owner requested high-resolution faction-specific medallions instead of
+pixelated native badges, five levels from Neutral to Exalted only, and
+removal of the five statistics' hover tooltips. Keep the reputation bar
+and navigation tooltips. Both five-stage series are owner-approved: Silverwing tree growth and
+Warsong Outriders' fanged tabard face with increasing red/gold cloth
+ornamentation. Ten separate 512 × 512 RGBA PNGs were prepared and reviewed
+offline inside the same painted aperture. Integration and native validation
+remain pending. Shared forest underlay for both factions. No runtime merge
+or release.
+
+
+### World continuity and late intervention follow-up
+
+#78 handles the confirmed 1.241-second gap with delayed hostile combat flag,
+a harmful-aura opening and superseded meter; replay reports one Defeat,
+two segments, independently verified participants, both deaths and original
+attribution/rewards. #82 adds bounded one-hop identity lookup and qualified
+late ally/finisher evidence without inferring an attacker from mere focus
+or presence. Feralas world:93 remains a Victory with unknown helper and
+finisher; another retained encounter gains a verified late ally. Raw saves
+stay private. Live API coverage remains distinct from offline regression.
+
+### New world-capture regressions — 9 December 2026
+
+Private Forever build 71346 capture (revision cb2763f) shows three issues:
+a standalone harmful-aura opening finalized after a 0.502-second observation,
+then the same opponent fought once in a confirmed 2v1 victory; a 42.54-second
+PvP window with two observed enemy deaths omitted because Current overlaps
+the preceding PvE window; and a later recorded victory with a participating
+group ally missing. The first omitted window has complete before/after
+meter totals: unchanged NPC damage and outgoing deltas equal the named
+PvP contributions exactly, plus two HK and six Honor. A second window has
+a small NPC row that prevents whole-matrix player-only matching. Recover
+only independently qualified participants, life transitions and rewards,
+not guessed finishers or unseen opponents. Preserve negative regressions,
+same-life boundaries and idempotence. Full repair/replay pending; private
+save stays private. Keep engineering fix separate from the active artwork PR.
+
+### Pull request completion rule
+
+Finish each accepted work item with review, exact-head green Checks,
+squash merge and verification that its changes reached main before moving
+to the next independent item. A preview containing stacked branches is
+not completion. Use dependent PRs only when necessary; track their bases
+and resolve/close them promptly after acceptance. Keep unfinished work
+separate, reconcile product documentation as PM, and distinguish merge
+from release authorization. Report any real blocker explicitly rather
+than silently carrying old PRs into subsequent work.
 
 ## Owner intent and workflow
 

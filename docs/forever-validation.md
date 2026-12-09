@@ -2828,7 +2828,8 @@ titles and metric labels. The lower counters align to x coordinates 286,
 724 and 1163 in the art, matching the retouched icons and dividers, and use
 the native 24-unit `GameFontHighlightHuge2` font in place of the 20-unit
 `GameFontHighlightHuge`. The two top numbers move up two UI units and the
-rank title moves down 1.5 UI units.
+rank title has a 1.5 UI-unit downward offset. The illustrated title uses
+`GameFontNormalLarge2` and a taller two-line box with the same center.
 
 Forever's `Blizzard_SharedXML/Camelot/ProgressBars/ColoredProgressBar.xml`
 uses a native `MaskTexture` with `CLAMPTOBLACKADDITIVE`. The functional
@@ -3247,3 +3248,205 @@ The other 86 records, including Feralas, retain their content and
 the results repeat after a copied SavedVariables reload. The input
 archive stays private. Live delivery of outside-group events and
 identity-token readability remain open client checks.
+
+### Saved battleground map summaries
+
+The book places the map summary before Battleground battle history. These
+pages and Open-world skirmish history use icon-only
+`LargeSideTabButtonTemplate` buttons from
+`Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml`. Both history pages
+use matching localized headings and side-button tooltips. The map summary
+has a side-button tooltip and four short map tabs above the artwork.
+The tabs use the same `PanelTopTabButtonTemplate` and selected highlight
+as the rival profile. The template is defined in
+`Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml` and sized by
+`PanelTemplates_TabResize`. The first tab starts 76 UI units from the
+book's left edge. The native `PortraitFrameBaseTemplate` portrait is
+62 units wide and starts 5 units outside that edge. Tabs use their
+natural localized widths when they fit before the measured issue-report
+controls. Hover shows the full map name.
+The first visit selects Warsong Gulch. The selection persists for the UI
+session. Only the selected card is shown. The reputation bar is the only
+tooltip target within the card. The header tabs retain their full-name
+tooltips. The history page opens separately
+and lists the complete archive.
+
+The fixed Forever order follows the four supported level unlocks. The
+Blizzard CDN `BattlemasterList.db2` and `BattlemasterListXMap.db2` data
+(file IDs 1360265 and 5916746, static build 70399) verified the list IDs,
+level requirements, team sizes and instance maps below. The native queue
+UI filters by eligibility, so it only supplies localized names for
+matching entries and does not determine card visibility. Rows outside
+the summary catalog are retained in the archive.
+
+| Map | Unlock | Team size | Instance map | Battlemaster list | Alliance faction | Horde faction |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Warsong Gulch | 10 | 10 | 489 | 2 | 890 | 889 |
+| Arathi Basin | 20 | 15 | 529 | 3 | 509 | 510 |
+| Darkspear Islands | 30 | 15 | 2997 | 1157 | 2799 | 2798 |
+| Alterac Valley | 51 | 40 | 30 | 1 | 730 | 729 |
+
+The same CDN's `Faction.db2` (1361972) confirms Darkspear Raiders (2798)
+and Theramore Expeditionary Force (2799), also named in
+[Blizzard's announcement](https://worldofwarcraft.blizzard.com/en-us/news/24307308/battle-for-the-darkspear-islands-in-world-of-warcraft-forever).
+`C_Reputation.GetFactionDataByID` reads the corresponding faction for the
+local side. The bar uses signed standings and reaction thresholds as in
+`Blizzard_UIPanels_Game/Camelot/ReputationFrame.lua`. Exalted shows full
+progress and incomplete readings keep the unavailable state.
+
+The per-character version 2 cache records archive totals by instance map
+and the last projected contribution by archive key. Delayed or repeated
+scoreboard reads replace their previous contribution. Draws and unresolved
+results count toward battles. Only explicit wins and defeats increment
+those totals. HK and Honor sum readable values from the unique confirmed
+local scoreboard row. Known counts distinguish a partial subtotal,
+unavailable values and observed zero. The separate `reputation` table
+contains native snapshots, refreshed on `PLAYER_ENTERING_WORLD`,
+`UPDATE_FACTION`, rebuild and archive updates.
+
+One-time archive import and Recalculate rebuild from the archive. A first
+read of a missing or outdated cache also rebuilds. Normal page refreshes
+read the cache in catalog order. Full reset clears the cache with the
+archive. Tests cover both factions and Darkspear IDs, unavailable
+reputation, signed thresholds, draw and unresolved outcomes, retries,
+import, reset, rebuild, tab order and selection, full-name tooltips, card visibility and footer layout.
+
+#### Battleground artwork and overlay contract
+
+As in illustrated PvP Rank, each overlay is anchored in source-image
+pixels. The 812 × 670 book has a 65-unit header, 5-unit bottom inset
+and 5 / 7-unit left / right insets. The 800 × 600 content pane is the
+full-size card viewport. The card shares this pane's bounds. Warsong
+places overlays at native font sizes and scales its source-image anchors
+to the pane. Draft cards retain their 400 × 300 reference frame at scale
+2. Physical pixel size depends on UI scale.
+The sidebar retains the localized page tooltip.
+
+The three draft maps keep their 500 × 350 art in 512 × 512 TGAs.
+The Warsong artwork is 1448 × 1086, so the complete 4:3 image fills the
+800 × 600 content pane at a uniform scale. The native-size rectangle
+sits at the top-left of a 2048 × 2048 texture. The visible UV extent is
+`1448 / 2048` by `1086 / 2048`. Both PvP Rank faction textures use
+the same visible rectangle and fill the same pane. There is no vertical
+inset inside the pane. The pane starts directly below the header strip
+and ends 5 UI units above the outside edge of the book.
+
+The decoded visible rectangles have opaque alpha throughout. The previous
+Warsong underlay had dark pixels above and below its painted frame. The PvP Rank images
+have dark fades at those edges, with no separate painted perimeter.
+Transparent TGA padding remains outside the sampled UV rectangle.
+The window retains its 812 × 670 size. Shortening the content pane
+would break its 4:3 fit at the current width. Client UI-scale and
+native-frame rendering remain a live check.
+
+| Draft placement | Source pixel coordinates (top-left origin) |
+| --- | --- |
+| Map title | x = 250 center, y = 17 top, 404 × 38 |
+| Wins and losses | x = 94 / 406 centers, y = 75 top, 110 × 100 each |
+| Reputation badge | x = 250 center, y = 79 top, 74 × 74 |
+| Standing | x = 250 center, y = 169 top, 280 × 34 |
+| Fill opening | x = 110 left, y = 220 top, 280 × 16 |
+| Honor, battles played and HK | x = 92 / 250 / 408 centers, y = 264 top, 134 × 60 each |
+
+The upper-left anchor of each fill stays fixed. For the draft cards, at fraction `p` it spans
+`280 × p` source pixels and samples U coordinates `0..p`. This reveals a
+fixed horizontal texture interval at each fraction. The baked rail stays
+visible at zero and the fill disappears if progress is unavailable.
+The preview uses a shared native status-bar texture tinted per map.
+A custom fill texture can be supplied separately if the final art needs
+one. Its visible content must fit the 280 × 16 opening and its alpha can
+define the desired highlights and edges.
+
+The three other packaged underlays are geometric drafts. Tests check four
+separate textures and their UVs, absence of a scroll frame, card bounds, overlay
+positions, and zero, partial, unavailable and maximum progress. Open the
+preview in Forever to evaluate actual glyph fit, texture loading and fill
+edges.
+
+##### Warsong Gulch Silverwing artwork and reputation bar
+
+Forever showed visual noise on preview `aa9735a`. The shipped
+`BattlegroundWarsong.blp` matched the source commit's bytes. Independent
+BGRA decoding reproduced the approved 1536 × 1024 PNG exactly at level
+zero. Its full 2048 × 2048 uncompressed direct-BGRA (encoding 3) canvas,
+8-bit alpha depth, alpha tag 0, and all 12 mip offsets, byte counts and
+pixel payloads were verified. The working gallery drafts use
+uncompressed 32-bit TGA. The PvP Rank texture establishes the same
+2048 × 2048 canvas size in that working TGA path. The damaged rendering
+was on the manually packed BLP2 path with explicit trilinear filtering.
+The precise interpretation of that encoding or filter by Forever
+cannot be established from offline decoding.
+
+The approved edge-fit 4:3 PNG uses the tested uncompressed 32-bit BGRA
+TGA export with bottom-origin scanlines, descriptor 0x08, and the same
+2048 × 2048 canvas size as PvP Rank. The full visible 1448 × 1086
+rectangle decodes pixel-for-pixel against the supplied PNG. Comparison
+with the preceding underlay confirmed identical rows 178–739 and exact
+17-pixel moves of the title and statistic windows up and down respectively.
+
+| Warsong placement | Source pixel coordinates (top-left origin) |
+| --- | --- |
+| Map title | x = 724 center, y = 62 top, 644 × 50 |
+| Wins and losses | x = 410 / 1038 centers, y = 278 top, 316 × 200 each |
+| Reputation badge | x = 724 center, y = 233 top, 240 × 240 |
+| Standing | x = 724 center, y = 522 top, 600 × 78 |
+| Fill opening | x = 346 left, y = 647 top, 754 × 46 |
+| Honor, battles played and HK | x = 272 / 718 / 1164 centers, y = 863 top, 372 × 112 each |
+
+The map title and metric labels use `GameFontNormal`. The numerals use
+the same `GameFontHighlightHuge` and `GameFontHighlightHuge2` styles
+as PvP Rank. The title starts at 125% of its localized font size
+(15 UI units with the 12-unit Cyrillic face) and scales down to fit its
+one-line niche. The card captures the original font metrics before its
+first explicit `SetFont` call. Refreshes always fit from that fixed base.
+The regression mock preserves the assigned size across `SetFontObject`
+and exercises repeated refresh and short/long/short title changes. The reputation standing shares PvP
+Rank's `GameFontNormalLarge2` style. Its taller text box keeps the same
+center between the medallion and the progress track.
+`BattlegroundWarsongFill.tga` combines the existing green recolor of the
+PvP Rank energy source with an alpha cutout fitted to the rounded
+channel and center ornaments. `AllianceProgressMask.tga` reveals the
+fixed-width texture from left to right. At zero or unavailable progress
+the fill is hidden. At maximum the reveal clears the aperture so that
+the fixed round end is visible. Warsong and PvP Rank share
+`CreateProgressGlint`. Warsong uses a white variant of
+`OverviewProgressGlint.tga` with stronger alpha and additive blending.
+The Warsong fill alpha still clips the overlay to the green channel.
+Offline comparisons checked empty, short, half and full fills.
+At full progress its highlight anchors to the opening end while the
+reveal mask continues past the cap. The highlight fades in at small
+values and is hidden when progress is zero or unavailable.
+
+Prior 800 × 600 offline comparisons used the Roman and Cyrillic Friz
+fonts for Russian and French and verified the bar at 0%, 1%, 25%, 50%,
+75%, 99% and 100%. The header was measured across all ten localizations,
+with substitute fonts for CJK.
+
+Warsong selects the emblem by the faction ID in the native reputation
+snapshot and reaction 4–8. Silverwing Sentinels (890) uses the tree
+series. Warsong Outriders (889) uses the fanged-tabard series. Lower and
+unavailable standings have no emblem. The tooltip and standing label
+still show the available reputation data. Draft maps retain their own
+native reputation icons.
+
+The ten owner-supplied 512 × 512 RGBA images round-trip to bottom-origin
+32-bit TGAs with the authored alpha intact. The medallion opens to about
+224 source pixels horizontally and narrows to 198 between the two gold
+points. The 240 × 240 art slot now clips through a separate 256 × 256
+mask measured from the inner rim, including both gold points. The
+art textures keep their original alpha and pixels. A smaller 198 × 198
+slot preserves the points if the mask fails to load. All ten combinations
+were inspected in 800 × 600 offline composites. Lua tests cover both factions
+and all five supported levels, hidden and missing emblems, absent metric
+tooltips and the surviving reputation tooltip. Native rendering remains
+a live check.
+
+The [debug commands](debug-preview.md#battleground-reputation-preview)
+project a faction snapshot and optional standing onto each card at draw
+time. They never feed that projection back into the saved summary.
+Tests cover applying both overrides while the book is closed, all ten
+Warsong emblems, all four map tabs, independent resets and the test
+progress tooltip. An explicit faction preview with inaccessible native
+reputation shows a Neutral emblem and 50% test progress, with the
+original character snapshot available again after resetting the preview. The existing PvP Rank tests still cover its own
+faction styling, rank and progress controls.
