@@ -2828,7 +2828,8 @@ titles and metric labels. The lower counters align to x coordinates 286,
 724 and 1163 in the art, matching the retouched icons and dividers, and use
 the native 24-unit `GameFontHighlightHuge2` font in place of the 20-unit
 `GameFontHighlightHuge`. The two top numbers move up two UI units and the
-rank title moves down 1.5 UI units.
+rank title has a 1.5 UI-unit downward offset. The illustrated title uses
+`GameFontNormalLarge2` and a taller two-line box with the same center.
 
 Forever's `Blizzard_SharedXML/Camelot/ProgressBars/ColoredProgressBar.xml`
 uses a native `MaskTexture` with `CLAMPTOBLACKADDITIVE`. The functional
@@ -3386,14 +3387,16 @@ with the preceding underlay confirmed identical rows 178–739 and exact
 | Map title | x = 724 center, y = 62 top, 644 × 50 |
 | Wins and losses | x = 410 / 1038 centers, y = 278 top, 316 × 200 each |
 | Reputation badge | x = 724 center, y = 251 top, 204 × 204 |
-| Standing | x = 724 center, y = 538 top, 600 × 46 |
+| Standing | x = 724 center, y = 522 top, 600 × 78 |
 | Fill opening | x = 346 left, y = 647 top, 754 × 46 |
 | Honor, battles played and HK | x = 272 / 718 / 1164 centers, y = 863 top, 372 × 112 each |
 
 The map title and metric labels use `GameFontNormal`. The numerals use
 the same `GameFontHighlightHuge` and `GameFontHighlightHuge2` styles
 as PvP Rank. The title starts at 112.5% of its localized font size and
-scales down to fit its one-line niche.
+scales down to fit its one-line niche. The reputation standing shares PvP
+Rank's `GameFontNormalLarge2` style. Its taller text box keeps the same
+center between the medallion and the progress track.
 `BattlegroundWarsongFill.tga` combines the existing green recolor of the
 PvP Rank energy source with an alpha cutout fitted to the rounded
 channel and center ornaments. `AllianceProgressMask.tga` reveals the
