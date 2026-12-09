@@ -82,6 +82,17 @@ with completed main fixes at 1478bc7. Remaining art and client fit are
 the only active product implementation milestone. See the progression
 contract in battleground-product-direction.md.
 
+The latest full-page Warsong underlay is the quiet 1448 × 1086 art with
+edge-fit polish; #80 head cb2763f has the current client-oriented layout.
+The owner requested high-resolution faction-specific medallions instead of
+pixelated native badges, five levels from Neutral to Exalted only, and
+removal of the five statistics' hover tooltips. Keep the reputation bar
+and navigation tooltips. A five-stage Silverwing tree series has been
+created and checked in the exact painted aperture offline; final artwork
+acceptance and client integration are pending. The Horde Warsong Outriders
+use their clan's fanged-skull tabard as a heraldic reference. Shared forest
+underlay for both factions; Horde badge art is still to be designed.
+
 ### World continuity and late intervention follow-up
 
 #78 handles the confirmed 1.241-second gap with delayed hostile combat flag,

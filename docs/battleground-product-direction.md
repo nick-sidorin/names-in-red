@@ -110,6 +110,20 @@ PvP Rank progress-fill artwork recolored green, preserving its depth and
 progressive reveal within the painted rail. Keep the title niche, move
 outcome anchors inward, center standing between emblem and rail, and lift
 footer values away from the border. Final client fit remains to be reviewed.
+For Warsong, reuse the same forest underlay for Alliance and Horde. The
+center is a high-resolution, faction-specific standing illustration fitted
+inside the painted medallion aperture; do not enlarge or crop a native
+low-resolution icon. Alliance uses Silverwing Sentinels (faction 890),
+Horde uses Warsong Outriders (889). Author five distinct illustrations for
+Neutral, Friendly, Honored, Revered and Exalted (reaction IDs 4–8), with
+recognizable visual progression rather than color changes alone. The
+Silverwing tree series is a candidate for owner review. The Horde series
+should draw on the Warsong clan's white fanged-skull battle-tabard motif,
+not simply the generic Horde crest; final Horde art remains undecided.
+Do not commission negative-standing art. Unknown standing must remain
+unknown and must not be presented as earned Neutral reputation.
+The shared map art and existing PvP Rank remain unchanged.
+
 The card also includes recorded Battles, Victories, Defeats, Honorable Kills
 and earned Honor. The owner explicitly retained victories and defeats after
 the initial reputation-focused discussion; they should be more prominent
@@ -126,8 +140,11 @@ before installation. It is not reconstructed from history. Update it from
 supported native reads/events. The other five counters are derived from
 the character's saved unique battles by stable map ID. Count only known
 team victories and defeats in their respective counters; draws and unknown
-outcomes may make their sum smaller than the battle count. Preserve partial
-HK/Honor coverage and disclose it in tooltips. Empty recorded history shows
+outcomes may make their sum smaller than the battle count. Preserve partial HK/Honor coverage internally; do not add coverage tooltips to
+these five displayed statistics. Only the reputation progress bar has a
+content tooltip, showing its native reputation progress. The navigation tabs
+retain their existing full-name tooltips. This is a presentation change,
+not a change to the aggregation or history. Empty recorded history shows
 zero. Do not substitute native lifetime totals or current currency balance.
 
 Maintain the versioned per-character aggregate incrementally, replacing a
