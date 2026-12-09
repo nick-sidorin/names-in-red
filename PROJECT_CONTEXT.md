@@ -95,6 +95,17 @@ remain pending. Shared forest underlay for both factions. No runtime merge
 or release.
 
 
+The owner confirmed the new Silverwing Neutral medallion in a live screenshot
+and requested shared session-only faction and numeric reputation previews
+for all four map pages. Use /nirdebug overviewfaction and the new
+/nirdebug reputation 0–5 (0/reset live, 1–5 Neutral–Exalted). Real data stays
+unchanged. Two live screenshots show the Warsong title changing size after
+close/reopen. The current SetSummary scales GetFont() after SetFontObject();
+a stable font baseline and moderate title size are required. Root cause
+requires a client or faithful font-state reproduction. Do not redraw art.
+World capture repair was sent to a separate Codex conversation; keep its
+engineering branch independent.
+
 ### World continuity and late intervention follow-up
 
 #78 handles the confirmed 1.241-second gap with delayed hostile combat flag,
