@@ -117,9 +117,14 @@ low-resolution icon. Alliance uses Silverwing Sentinels (faction 890),
 Horde uses Warsong Outriders (889). Author five distinct illustrations for
 Neutral, Friendly, Honored, Revered and Exalted (reaction IDs 4–8), with
 recognizable visual progression rather than color changes alone. The
-Silverwing tree series is a candidate for owner review. The Horde series
-should draw on the Warsong clan's white fanged-skull battle-tabard motif,
-not simply the generic Horde crest; final Horde art remains undecided.
+owner approved both five-stage series: a silver tree developing from bare
+branches to green foliage, purple canopy and a flowering lunar crown for
+Silverwing; a white fanged face following the Warsong battle tabard on
+black cloth, progressing through red and gold embellishments for Outriders.
+Keep both sets inside the circular aperture, with no second painted border.
+The approved source package contains ten separately named 512 × 512 RGBA
+PNGs for reaction IDs 4–8. The actual aperture is approximately 224 source
+pixels in diameter on the 1448 × 1086 underlay; verify its exact native fit.
 Do not commission negative-standing art. Unknown standing must remain
 unknown and must not be presented as earned Neutral reputation.
 The shared map art and existing PvP Rank remain unchanged.
