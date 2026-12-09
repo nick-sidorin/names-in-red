@@ -87,11 +87,13 @@ edge-fit polish; #80 head cb2763f has the current client-oriented layout.
 The owner requested high-resolution faction-specific medallions instead of
 pixelated native badges, five levels from Neutral to Exalted only, and
 removal of the five statistics' hover tooltips. Keep the reputation bar
-and navigation tooltips. A five-stage Silverwing tree series has been
-created and checked in the exact painted aperture offline; final artwork
-acceptance and client integration are pending. The Horde Warsong Outriders
-use their clan's fanged-skull tabard as a heraldic reference. Shared forest
-underlay for both factions; Horde badge art is still to be designed.
+and navigation tooltips. Both five-stage series are owner-approved: Silverwing tree growth and
+Warsong Outriders' fanged tabard face with increasing red/gold cloth
+ornamentation. Ten separate 512 × 512 RGBA PNGs were prepared and reviewed
+offline inside the same painted aperture. Integration and native validation
+remain pending. Shared forest underlay for both factions. No runtime merge
+or release.
+
 
 ### World continuity and late intervention follow-up
 
@@ -103,6 +105,22 @@ late ally/finisher evidence without inferring an attacker from mere focus
 or presence. Feralas world:93 remains a Victory with unknown helper and
 finisher; another retained encounter gains a verified late ally. Raw saves
 stay private. Live API coverage remains distinct from offline regression.
+
+### New world-capture regressions — 9 December 2026
+
+Private Forever build 71346 capture (revision cb2763f) shows three issues:
+a standalone harmful-aura opening finalized after a 0.502-second observation,
+then the same opponent fought once in a confirmed 2v1 victory; a 42.54-second
+PvP window with two observed enemy deaths omitted because Current overlaps
+the preceding PvE window; and a later recorded victory with a participating
+group ally missing. The first omitted window has complete before/after
+meter totals: unchanged NPC damage and outgoing deltas equal the named
+PvP contributions exactly, plus two HK and six Honor. A second window has
+a small NPC row that prevents whole-matrix player-only matching. Recover
+only independently qualified participants, life transitions and rewards,
+not guessed finishers or unseen opponents. Preserve negative regressions,
+same-life boundaries and idempotence. Full repair/replay pending; private
+save stays private. Keep engineering fix separate from the active artwork PR.
 
 ### Pull request completion rule
 
