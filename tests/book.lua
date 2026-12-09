@@ -2163,7 +2163,9 @@ local function CheckBookLifecycle()
         assert(FindText(book, addon.L.noRivalBattles))
     end
     do
-        local nativeText = GetText
+        local nativeText, previousFaction = GetText, UnitFactionGroup
+        local faction = "Alliance"
+        UnitFactionGroup = function() return faction end
         GetText = function(key) return key == "FACTION_STANDING_LABEL5" and "Friendly fixture" or nil end
         local standing, current, minimum, maximum = 5, 1000, 0, 4000
         C_Reputation = { GetFactionDataByID = function(id)
@@ -2222,12 +2224,45 @@ local function CheckBookLifecycle()
         assert(honor.anchor[5] == -863 * (800 / 1448))
         assert(not FindRegion(canvas, "atlas", "common-insideframe"))
         assert(not FindRegion(canvas, "texture", addon.battlefieldArtPath))
-        local emblem = assert(FindRegion(first, "texture", "Interface\\Icons\\Achievement_Reputation_05"))
-        assert(emblem.anchor[4] == 724 * (800 / 1448) and emblem.anchor[5] == -251 * (800 / 1448))
+        local emblem = assert(FindRegion(first, "texture", "Interface\\AddOns\\NamesInRed\\Art\\SilverwingReputation5.tga"))
+        local scale = 800 / 1448
+        assert(emblem.anchor[4] == 724 * scale and emblem.anchor[5] == -254 * scale)
+        assert(emblem.width == 198 * scale and emblem.height == emblem.width and emblem.mask == nil)
+        for _, metric in ipairs({ wins, losses, honor, battles, hk }) do
+            assert(not metric.scripts.OnEnter and not metric.scripts.OnLeave and not metric.scripts.OnHide)
+        end
+        for _, choice in ipairs({ { "Alliance", "Silverwing" }, { "Horde", "WarsongOutriders" } }) do
+            faction = choice[1]
+            for reaction = 4, 8 do
+                standing = reaction
+                addon.RebuildBattlegroundSummary(addon.db)
+                addon.RefreshBattlegroundSummary()
+                assert(emblem.shown and emblem.texture ==
+                    ("Interface\\AddOns\\NamesInRed\\Art\\%sReputation%d.tga"):format(choice[2], reaction))
+            end
+        end
+        for _, reaction in ipairs({ 1, 2, 3, 0 }) do
+            standing = reaction
+            addon.RebuildBattlegroundSummary(addon.db)
+            addon.RefreshBattlegroundSummary()
+            assert(not emblem.shown)
+        end
+        standing, faction = 5, "Alliance"
+        addon.RebuildBattlegroundSummary(addon.db)
+        addon.RefreshBattlegroundSummary()
+        unavailableTexture = emblem.texture
+        addon.RefreshBattlegroundSummary()
+        assert(not emblem.shown)
+        unavailableTexture = nil
+        addon.RefreshBattlegroundSummary()
+        assert(emblem.shown)
         assert(FindRegion(first, "texture", addon.swordsIconPath))
         assert(FindRegion(first, "texture", addon.defeatShieldPath))
         local fill = assert(FindRegion(first, "texture", "Interface\\AddOns\\NamesInRed\\Art\\BattlegroundWarsongFill.tga"))
-        local scale = 800 / 1448
+        local track = fill.parent
+        track.scripts.OnEnter(track)
+        assert(GameTooltip.title == "Faction fixture" and tooltipLines[#tooltipLines] == "1000 / 4000")
+        track.scripts.OnLeave(track)
         local openingWidth, openingHeight = 754 * scale, 46 * scale
         local reveal = assert(fill.mask)
         assert(reveal.texture == "Interface\\AddOns\\NamesInRed\\Art\\AllianceProgressMask.tga")
@@ -2312,7 +2347,7 @@ local function CheckBookLifecycle()
         assert(sideTabs[5].checked and FindText(book, addon.L.battlegroundHistory))
         assert(FindText(book, "Warsong Fixture") and FindText(book, "Arathi Fixture"))
         addon.db.battlegroundArchive, addon.db.battlegroundSummary = nil, nil
-        GetText, C_Reputation = nativeText, nil
+        GetText, C_Reputation, UnitFactionGroup = nativeText, nil, previousFaction
         addon.RefreshBattlegroundArchive()
     end
     sideTabs[5].scripts.OnClick(sideTabs[5], "LeftButton", true)

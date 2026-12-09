@@ -221,10 +221,11 @@ local draftArt = {
     wins = { 94, 75, 110, 100 }, losses = { 406, 75, 110, 100 },
     honorPoints = { 92, 264, 134, 60 }, battles = { 250, 264, 134, 60 }, honorKills = { 408, 264, 134, 60 },
 }
+local warsongReputationArt = { [890] = "Silverwing", [889] = "WarsongOutriders" }
 local warsongArt = {
     width = 1448, height = 1086, canvas = 2048, preserveAspect = true, singleLineTitle = true,
     titleFont = "GameFontNormal", titleScale = 1.125, standingFont = "GameFontNormalLarge2",
-    title = { 724, 62, 644, 50 }, emblem = { 724, 251, 204, 204 }, standing = { 724, 522, 600, 78 },
+    title = { 724, 62, 644, 50 }, emblem = { 724, 254, 198, 198 }, reputationArt = warsongReputationArt, standing = { 724, 522, 600, 78 },
     rail = { 723, 630, 754, 80 }, fill = { 346, 647, 754, 46 }, illustratedFill = true,
     wins = { 410, 278, 316, 200 }, losses = { 1038, 278, 316, 200 },
     honorPoints = { 272, 863, 372, 112 }, battles = { 718, 863, 372, 112 }, honorKills = { 1164, 863, 372, 112 },
@@ -250,9 +251,8 @@ local function SummaryLabel(parent, font, width, height)
     return label
 end
 
-local function CoverageMetric(parent, title, field, known, width, scale, style, icon)
+local function SummaryMetric(parent, title, field, known, width, scale, style, icon)
     local cell = CreateFrame("Frame", nil, parent)
-    cell:SetMouseMotionEnabled(true)
     local labelTop = 0
     if icon then
         local marker = addon.CreateMarker(cell, style.iconSize * scale, icon, nil, nil, false)
@@ -266,18 +266,6 @@ local function CoverageMetric(parent, title, field, known, width, scale, style, 
     local value = SummaryLabel(cell, font, width, (icon and style.iconValueHeight or style.valueHeight) * scale)
     value:SetPoint("TOP", label, "BOTTOM")
     value:SetWordWrap(false)
-    cell:SetScript("OnEnter", function(self)
-        local tip = GetAppropriateTooltip and GetAppropriateTooltip() or GameTooltip
-        local row = parent.entry.totals
-        local count = row and row.battles or 0
-        tip:SetOwner(self, "ANCHOR_TOP")
-        tip:SetText(title)
-        tip:AddLine(L.battlegroundSummaryCoverage:format(row and (known and row[known] or row.battles) or 0, count),
-            1, 1, 1, true)
-        tip:Show()
-    end)
-    cell:SetScript("OnLeave", addon.HideOwnedTooltip)
-    cell:SetScript("OnHide", addon.HideOwnedTooltip)
     return cell, function(row)
         local amount = row and row[field] or 0
         local available = known == "outcomes" or not known or not row or row[known] > 0
@@ -399,7 +387,7 @@ function addon.CreateBattlegroundSummaryCard(parent, map)
     end
     local icon = art:CreateTexture(nil, "ARTWORK")
     Place(icon, layout.emblem)
-    addon.MaskRoundIcon(art, icon)
+    if not layout.reputationArt then addon.MaskRoundIcon(art, icon) end
     local rank = SummaryLabel(art, layout.standingFont or "GameFontNormal", 0, 0)
     Place(rank, layout.standing)
     local setTrack = ProgressTrack(art, Place, scaleX, scaleY, item.tint, hasArt, layout)
@@ -408,7 +396,7 @@ function addon.CreateBattlegroundSummaryCard(parent, map)
     local updates = {}
     local function Metric(label, field, known, marker)
         local slot = layout[field]
-        local cell, update = CoverageMetric(art, label, field, known, slot[3] * scaleX, metricScale, layout.metric or draftMetric, marker)
+        local cell, update = SummaryMetric(art, label, field, known, slot[3] * scaleX, metricScale, layout.metric or draftMetric, marker)
         Place(cell, slot)
         updates[#updates + 1] = update
     end
@@ -433,8 +421,18 @@ function addon.CreateBattlegroundSummaryCard(parent, map)
             local fittedSize = math.min(layout.title[4] * scaleY, size * width / textWidth)
             if fittedSize < size then title:SetFont(font, math.max(8, math.floor(fittedSize)), flags) end
         end
-        icon:SetShown(standing ~= nil)
-        if standing then icon:SetTexture(("Interface\\Icons\\Achievement_Reputation_%02d"):format(standing)) end
+        local emblem
+        if standing then
+            if layout.reputationArt then
+                local family = layout.reputationArt[snapshot.factionID]
+                if family and standing >= 4 and standing <= 8 then
+                    emblem = (artPath .. "%sReputation%d.tga"):format(family, standing)
+                end
+            else
+                emblem = ("Interface\\Icons\\Achievement_Reputation_%02d"):format(standing)
+            end
+        end
+        icon:SetShown(emblem ~= nil and icon:SetTexture(emblem) == true)
         rank:SetText(StandingText(standing))
         setTrack(Progress(snapshot))
         for _, update in ipairs(updates) do update(entry.totals) end

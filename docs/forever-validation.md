@@ -3266,7 +3266,9 @@ book's left edge. The native `PortraitFrameBaseTemplate` portrait is
 natural localized widths when they fit before the measured issue-report
 controls. Hover shows the full map name.
 The first visit selects Warsong Gulch. The selection persists for the UI
-session. Only the selected card is shown. The history page opens separately
+session. Only the selected card is shown. The reputation bar is the only
+tooltip target within the card. The header tabs retain their full-name
+tooltips. The history page opens separately
 and lists the complete archive.
 
 The fixed Forever order follows the four supported level unlocks. The
@@ -3386,7 +3388,7 @@ with the preceding underlay confirmed identical rows 178–739 and exact
 | --- | --- |
 | Map title | x = 724 center, y = 62 top, 644 × 50 |
 | Wins and losses | x = 410 / 1038 centers, y = 278 top, 316 × 200 each |
-| Reputation badge | x = 724 center, y = 251 top, 204 × 204 |
+| Reputation badge | x = 724 center, y = 254 top, 198 × 198 |
 | Standing | x = 724 center, y = 522 top, 600 × 78 |
 | Fill opening | x = 346 left, y = 647 top, 754 × 46 |
 | Honor, battles played and HK | x = 272 / 718 / 1164 centers, y = 863 top, 372 × 112 each |
@@ -3409,10 +3411,24 @@ At full progress its highlight anchors to the opening end while the
 reveal mask continues past the cap. The highlight fades in at small
 values and is hidden when progress is zero or unavailable.
 
-An 800 × 600 offline composite with the Forever Roman and Cyrillic Friz
-fonts and the native reputation badge was compared with the PvP Rank
-layout and the previous Warsong preview. It checked the Russian and
-French card text and fill at 0%, 1%, 25%, 50%, 75%, 99% and 100%.
-The header was measured across all ten
-localizations, using substitute fonts for CJK. Native client rendering
-remains a live check.
+Prior 800 × 600 offline comparisons used the Roman and Cyrillic Friz
+fonts for Russian and French and verified the bar at 0%, 1%, 25%, 50%,
+75%, 99% and 100%. The header was measured across all ten localizations,
+with substitute fonts for CJK.
+
+Warsong selects the emblem by the faction ID in the native reputation
+snapshot and reaction 4–8. Silverwing Sentinels (890) uses the tree
+series. Warsong Outriders (889) uses the fanged-tabard series. Lower and
+unavailable standings have no emblem. The tooltip and standing label
+still show the available reputation data. Draft maps retain their own
+native reputation icons.
+
+The ten owner-supplied 512 × 512 RGBA images round-trip to bottom-origin
+32-bit TGAs with the authored alpha intact. The medallion opens to about
+224 source pixels horizontally and narrows to 198 between the two gold
+points. A 198 × 198 slot preserves both points. The existing alpha shapes
+fit without a runtime circle mask or a crop. All ten combinations were
+inspected in 800 × 600 offline composites. Lua tests cover both factions
+and all five supported levels, hidden and missing emblems, absent metric
+tooltips and the surviving reputation tooltip. Native rendering remains
+a live check.
