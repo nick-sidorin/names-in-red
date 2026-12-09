@@ -129,6 +129,19 @@ Do not commission negative-standing art. Unknown standing must remain
 unknown and must not be presented as earned Neutral reputation.
 The shared map art and existing PvP Rank remain unchanged.
 
+For visual testing, extend the existing session-only overviewfaction
+Alliance/Horde/reset switch to all battleground progression pages. Add one
+independent global reputation preview: /nirdebug reputation 1–5 selects
+Neutral through Exalted (native reactions 4–8), and 0 or reset restores live
+standing. No map or faction argument is needed. Both switches work with the
+book closed, survive view changes and ordinary refreshes, and clear on reload.
+Use presentation-only snapshots, label mock progress as test data, and never
+change character faction, native reputation, saved aggregates or rival scores.
+A faction-only preview may show unavailable reputation if the opposite faction
+cannot be read. The title must use a stable, moderately sized localized font
+baseline and fit long names without accumulating scale across refreshes.
+
+
 The card also includes recorded Battles, Victories, Defeats, Honorable Kills
 and earned Honor. The owner explicitly retained victories and defeats after
 the initial reputation-focused discussion; they should be more prominent
