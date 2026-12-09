@@ -3395,8 +3395,12 @@ with the preceding underlay confirmed identical rows 178–739 and exact
 
 The map title and metric labels use `GameFontNormal`. The numerals use
 the same `GameFontHighlightHuge` and `GameFontHighlightHuge2` styles
-as PvP Rank. The title starts at 112.5% of its localized font size and
-scales down to fit its one-line niche. The reputation standing shares PvP
+as PvP Rank. The title starts at 125% of its localized font size
+(15 UI units with the 12-unit Cyrillic face) and scales down to fit its
+one-line niche. The card captures the original font metrics before its
+first explicit `SetFont` call. Refreshes always fit from that fixed base.
+The regression mock preserves the assigned size across `SetFontObject`
+and exercises repeated refresh and short/long/short title changes. The reputation standing shares PvP
 Rank's `GameFontNormalLarge2` style. Its taller text box keeps the same
 center between the medallion and the progress track.
 `BattlegroundWarsongFill.tga` combines the existing green recolor of the
@@ -3432,3 +3436,11 @@ inspected in 800 × 600 offline composites. Lua tests cover both factions
 and all five supported levels, hidden and missing emblems, absent metric
 tooltips and the surviving reputation tooltip. Native rendering remains
 a live check.
+
+The [debug commands](debug-preview.md#battleground-reputation-preview)
+project a faction snapshot and optional standing onto each card at draw
+time. They never feed that projection back into the saved summary.
+Tests cover applying both overrides while the book is closed, all ten
+Warsong emblems, all four map tabs, independent resets and the test
+progress tooltip. The existing PvP Rank tests still cover its own
+faction styling, rank and progress controls.

@@ -1,6 +1,7 @@
 local _, addon = ...
 local L, Read = addon.L, addon.SafeRead
 local version = 2
+local previewStanding
 local rewardFields = { honorKills = "honorableKills", honorPoints = "honorGained" }
 
 -- Forever unlock order is independent of the character's queue eligibility.
@@ -195,6 +196,26 @@ frame:SetScript("OnEvent", function(_, event)
     if addon.RefreshBattlegroundSummary then addon.RefreshBattlegroundSummary() end
 end)
 
+function addon.SetBattlegroundReputationDebug(level)
+    previewStanding = level and level > 0 and level + 3 or nil
+    if addon.RefreshBattlegroundSummary then addon.RefreshBattlegroundSummary() end
+end
+
+local function PresentedReputation(item, snapshot)
+    local side = addon.OverviewDebugFaction()
+    local factionID = side and item[side]
+    if factionID and (not snapshot or snapshot.factionID ~= factionID) then
+        snapshot = ReadReputation(item, side)
+    end
+    if not previewStanding then return snapshot end
+    -- The preview record belongs to the card. Leave the persisted snapshot intact.
+    return {
+        factionID = factionID or (snapshot and snapshot.factionID) or item[addon.PlayerFaction()],
+        name = snapshot and snapshot.name,
+        standing = previewStanding,
+    }, previewStanding == 8 and 100 or 50
+end
+
 local function StandingText(standing)
     if not standing then return L.overviewUnavailable end
     local key = "FACTION_STANDING_LABEL" .. standing
@@ -224,7 +245,7 @@ local draftArt = {
 local warsongReputationArt = { [890] = "Silverwing", [889] = "WarsongOutriders" }
 local warsongArt = {
     width = 1448, height = 1086, canvas = 2048, preserveAspect = true, singleLineTitle = true,
-    titleFont = "GameFontNormal", titleScale = 1.125, standingFont = "GameFontNormalLarge2",
+    titleFont = "GameFontNormal", titleScale = 1.25, standingFont = "GameFontNormalLarge2",
     title = { 724, 62, 644, 50 }, emblem = { 724, 254, 198, 198 }, reputationArt = warsongReputationArt, standing = { 724, 522, 600, 78 },
     rail = { 723, 630, 754, 80 }, fill = { 346, 647, 754, 46 }, illustratedFill = true,
     wins = { 410, 278, 316, 200 }, losses = { 1038, 278, 316, 200 },
@@ -311,13 +332,15 @@ local function ProgressTrack(card, Place, scaleX, scaleY, tint, hasArt, layout)
     end
     track:SetScript("OnEnter", function(self)
         local tip = GetAppropriateTooltip and GetAppropriateTooltip() or GameTooltip
-        local snapshot = card.entry.reputation
+        local snapshot = card.reputation
         local standing = snapshot and snapshot.standing
         local _, amount, span = Progress(snapshot)
         tip:SetOwner(self, "ANCHOR_TOP")
         tip:SetText(snapshot and snapshot.name or L.battlegroundReputation)
         if standing then tip:AddLine(StandingText(standing), 1, 1, 1, true) end
-        if span then
+        if card.testProgress then
+            tip:AddLine(L.overviewTestProgress:format(card.testProgress), 1, 1, 1, true)
+        elseif span then
             local format = BreakUpLargeNumbers or tostring
             tip:AddLine(("%s / %s"):format(format(amount), format(span)), 1, 1, 1, true)
         elseif standing ~= 8 then
@@ -381,9 +404,12 @@ function addon.CreateBattlegroundSummaryCard(parent, map)
     local titleFont = layout.titleFont or "GameFontNormalLarge"
     local title = SummaryLabel(art, titleFont, 0, 0)
     Place(title, layout.title)
+    local titleFile, titleSize, titleFlags
     if layout.singleLineTitle then
         title:SetWordWrap(false)
         title:SetMaxLines(1)
+        local file, baseSize, flags = title:GetFont()
+        titleFile, titleSize, titleFlags = file, baseSize * layout.titleScale, flags
     end
     local icon = art:CreateTexture(nil, "ARTWORK")
     Place(icon, layout.emblem)
@@ -407,19 +433,17 @@ function addon.CreateBattlegroundSummaryCard(parent, map)
     Metric(L.honorableKills, "honorKills", "honorKillsKnown")
 
     function card:SetSummary(entry)
-        art.entry = entry
-        local snapshot = entry.reputation
+        local snapshot, testProgress = PresentedReputation(item, entry.reputation)
+        art.reputation, art.testProgress = snapshot, testProgress
         local standing = snapshot and snapshot.standing
-        if layout.singleLineTitle then title:SetFontObject(titleFont) end
         title:SetText(addon.BattlegroundSummaryName(entry))
         if layout.singleLineTitle then
             local width = title:GetWidth()
-            local font, size, flags = title:GetFont()
-            size = size * layout.titleScale
-            title:SetFont(font, size, flags)
+            -- GetFont on the live string would return the last explicitly fitted size.
+            title:SetFont(titleFile, titleSize, titleFlags)
             local textWidth = math.max(1, title:GetUnboundedStringWidth())
-            local fittedSize = math.min(layout.title[4] * scaleY, size * width / textWidth)
-            if fittedSize < size then title:SetFont(font, math.max(8, math.floor(fittedSize)), flags) end
+            local fittedSize = math.min(layout.title[4] * scaleY, titleSize * width / textWidth)
+            if fittedSize < titleSize then title:SetFont(titleFile, math.max(8, math.floor(fittedSize)), titleFlags) end
         end
         local emblem
         if standing then
@@ -434,7 +458,7 @@ function addon.CreateBattlegroundSummaryCard(parent, map)
         end
         icon:SetShown(emblem ~= nil and icon:SetTexture(emblem) == true)
         rank:SetText(StandingText(standing))
-        setTrack(Progress(snapshot))
+        setTrack(testProgress and testProgress / 100 or Progress(snapshot))
         for _, update in ipairs(updates) do update(entry.totals) end
     end
     return card

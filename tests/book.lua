@@ -361,7 +361,11 @@ local function MockRegion(parent)
         self.text = text
     end
     function region:GetText() return self.text end
-    function region:GetFont() return "ClientFont", 10, "OUTLINE" end
+    function region:GetFont()
+        local style = rawget(self, "textStyle")
+        if style then return unpack(style) end
+        return "ClientFont", 10, "OUTLINE"
+    end
     function region:SetFont(path, size, flags) self.textStyle = { path, size, flags } end
     function region:SetSnapToPixelGrid(enabled) self.snapToGrid = enabled end
     function region:SetTexelSnappingBias(bias) self.texelBias = bias end
@@ -2272,7 +2276,19 @@ local function CheckBookLifecycle()
         local title = assert(FindText(first, addon.L.battlegroundWarsong))
         assert(title.anchor[4] == 724 * scale and title.anchor[5] == -62 * scale
             and title.maxLines == 1 and not title.wordWrap)
-        local longTitle = string.rep("W", 75)
+        function title:GetUnboundedStringWidth()
+            local _, size = self:GetFont()
+            return self:GetStringWidth() * size / 10
+        end
+        title:SetFont("ClientFont", 10, "OUTLINE")
+        addon.RefreshBattlegroundSummary()
+        local _, startingSize = title:GetFont()
+        for _ = 1, 4 do
+            addon.RefreshBattlegroundSummary()
+            local _, refreshedSize = title:GetFont()
+            assert(refreshedSize == startingSize, "Warsong title size drifted after refresh")
+        end
+        local longTitle = string.rep("W", 70)
         local summaryName = addon.BattlegroundSummaryName
         addon.BattlegroundSummaryName = function(entry)
             return entry.map == 489 and longTitle or summaryName(entry)
@@ -2282,10 +2298,72 @@ local function CheckBookLifecycle()
         addon.BattlegroundSummaryName = summaryName
         addon.RefreshBattlegroundSummary()
         assert(title:GetText() == addon.L.battlegroundWarsong and title.font == "GameFontNormal")
-        assert(title.textStyle[2] == 10 * 1.125)
+        assert(title.textStyle[2] == 10 * 1.25)
         assert(fill.anchor[1] == "TOPLEFT" and fill.anchor[2] == title.parent
             and fill.anchor[4] == 346 * scale and fill.anchor[5] == -647 * scale and fill.height == openingHeight)
         assert(fill:GetWidth() == openingWidth)
+
+        local saved = addon.db.battlegroundSummary
+        local reads = 0
+        local getFaction = C_Reputation.GetFactionDataByID
+        C_Reputation.GetFactionDataByID = function(id)
+            reads = reads + 1
+            local data = getFaction(id)
+            data.name = "Faction " .. id
+            if id == 889 then data.reaction = 6 end
+            return data
+        end
+        CloseEscape()
+        addon.SetOverviewDebugValue("overviewfaction", "Horde")
+        addon.SetBattlegroundReputationDebug(2)
+        assert(not book:IsShown() and reads == 0)
+        SlashCmdList.NAMESINREDOPEN("")
+        assert(book:IsShown() and sideTabs[4].checked and bgTabs.selectedTab == 1)
+        assert(emblem.texture:match("WarsongOutridersReputation5%.tga$"))
+        assert(title.textStyle[2] == 10 * 1.25)
+        for _, factionAndFamily in ipairs({ { "Alliance", "Silverwing" }, { "Horde", "WarsongOutriders" } }) do
+            addon.SetOverviewDebugValue("overviewfaction", factionAndFamily[1])
+            for level = 1, 5 do
+                addon.SetBattlegroundReputationDebug(level)
+                addon.RefreshBook()
+                assert(emblem.texture:match(factionAndFamily[2] .. "Reputation" .. (level + 3) .. "%.tga$"))
+                track.scripts.OnEnter(track)
+                local percent = level == 5 and 100 or 50
+                assert(tooltipLines[#tooltipLines] == addon.L.overviewTestProgress:format(percent))
+                local edge = openingWidth * percent / 100 + (level == 5 and openingHeight or 0)
+                assert(math.abs(reveal.anchor[4] - edge) < 0.001)
+                track.scripts.OnLeave(track)
+            end
+        end
+        addon.SetBattlegroundReputationDebug(3)
+        for index, id in ipairs({ 889, 510, 2798, 729 }) do
+            bgTabs.Tabs[index].scripts.OnClick(bgTabs.Tabs[index])
+            local activeCard = assert(FindText(book, fullNames[index])).parent.parent
+            local activeFill = index == 1 and fill or assert(FindRegion(activeCard, "texture",
+                "Interface\\TargetingFrame\\UI-StatusBar"))
+            local activeTrack = activeFill.parent
+            activeTrack.scripts.OnEnter(activeTrack)
+            assert(GameTooltip.title == "Faction " .. id)
+            assert(tooltipLines[#tooltipLines] == addon.L.overviewTestProgress:format(50))
+            activeTrack.scripts.OnLeave(activeTrack)
+            if index ~= 1 then
+                assert(FindRegion(activeCard, "texture", "Interface\\Icons\\Achievement_Reputation_06"))
+            end
+        end
+        bgTabs.Tabs[1].scripts.OnClick(bgTabs.Tabs[1])
+        addon.SetBattlegroundReputationDebug(0)
+        assert(emblem.texture:match("WarsongOutridersReputation6%.tga$"))
+        track.scripts.OnEnter(track)
+        assert(tooltipLines[#tooltipLines] == "1000 / 4000")
+        addon.SetBattlegroundReputationDebug(5)
+        addon.SetOverviewDebugValue("overviewfaction", nil)
+        assert(emblem.texture:match("SilverwingReputation8%.tga$"))
+        addon.SetBattlegroundReputationDebug(nil)
+        assert(emblem.texture:match("SilverwingReputation5%.tga$"))
+        assert(addon.db.battlegroundSummary == saved
+            and saved.reputation[489].factionID == 890
+            and saved.reputation[489].standing == 5 and saved.reputation[489].current == 1000)
+        C_Reputation.GetFactionDataByID = getFaction
         for _, percent in ipairs({ 0, 1, 25, 50, 75, 99, 100 }) do
             current = minimum + (maximum - minimum) * percent / 100
             addon.RebuildBattlegroundSummary(addon.db)

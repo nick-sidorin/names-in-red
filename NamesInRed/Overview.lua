@@ -102,6 +102,10 @@ function addon.ReadOverviewCharacter()
     return data
 end
 
+function addon.OverviewDebugFaction()
+    return mockFaction
+end
+
 function addon.SetOverviewDebugValue(kind, value)
     if kind == "rank" then
         mockRank = value
@@ -109,6 +113,7 @@ function addon.SetOverviewDebugValue(kind, value)
         mockProgress = value
     elseif kind == "overviewfaction" then
         mockFaction = value
+        if addon.RefreshBattlegroundSummary then addon.RefreshBattlegroundSummary() end
     end
     if overviewPage and overviewPage:IsVisible() then overviewPage:RefreshCharacter() end
 end

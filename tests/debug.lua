@@ -91,6 +91,8 @@ local debugPrint, printed = print
 print = function(title, message) printed = title .. " " .. message end
 local overrides = {}
 function standardAddon.SetOverviewDebugValue(kind, value) overrides[kind] = value end
+local reputation
+function standardAddon.SetBattlegroundReputationDebug(level) reputation = level end
 local beforeMocks = db.rows[1000]
 for _, command in ipairs({ "RANK 0", "rankprogress 100  ", "rank 15", "rankprogress 101", "rank -1",
     "rankprogress 9.5", "rank 14 extra", "rankprogress", "rankprogress +12" }) do
@@ -108,7 +110,21 @@ assert(overrides.overviewfaction == "Alliance")
 SlashCmdList.NAMESINREDDEBUG("overviewfaction HoRdE")
 SlashCmdList.NAMESINREDDEBUG("overviewfaction neutral")
 assert(overrides.overviewfaction == "Horde")
+for level = 1, 5 do
+    SlashCmdList.NAMESINREDDEBUG(("Reputation %d  "):format(level))
+    assert(reputation == level and overrides.overviewfaction == "Horde")
+end
+for _, invalid in ipairs({ "", "6", "-1", "3.5", "+2", "3 extra" }) do
+    SlashCmdList.NAMESINREDDEBUG("reputation " .. invalid)
+    assert(reputation == 5)
+end
+SlashCmdList.NAMESINREDDEBUG("reputation 0")
+assert(reputation == 0 and overrides.overviewfaction == "Horde")
+SlashCmdList.NAMESINREDDEBUG("reputation 2")
 SlashCmdList.NAMESINREDDEBUG("overviewfaction reset")
+assert(reputation == 2)
+SlashCmdList.NAMESINREDDEBUG("reputation reset")
+assert(reputation == nil)
 assert(not next(overrides) and not next(standardAddon.db) and db.rows[1000] == beforeMocks)
 SlashCmdList.NAMESINREDDEBUG("sample")
 print = debugPrint
