@@ -2681,3 +2681,222 @@ if not arg[1] or arg[1] == "outside-intervention" then
     end
     print("Confirmed outside-group contacts and finishing blows remain scoped to their world fight")
 end
+
+if not arg[1] or arg[1] == "world-evidence" then
+    local ledger = addon.Ledger
+    C_Map = { GetBestMapForUnit = function() return 1431 end,
+        GetPlayerMapPosition = function() return { GetXY = function() return 0.3, 0.4 end } end }
+    C_AddOns = { GetAddOnMetadata = function() return string.rep("a", 40) end }
+    local function WindowRows()
+        local result = {}
+        for _, row in ipairs(NamesInRedDebugDB.rows) do
+            if row.kind == "COMBAT_START" or row.kind == "COMBAT_END" then result[#result + 1] = row end
+        end
+        return result
+    end
+
+    for _, scenario in ipairs({ "same-focus", "changed-focus", "historical" }) do
+        Reset()
+        Fire("PLAYER_ENTERING_WORLD")
+        units.target, units.playertarget = first, first
+        units.targettarget, units.party1target = friend, first
+        first.active, friend.active = true, true
+        Aura("player", "target")
+        Advance(2)
+        if scenario ~= "same-focus" then units.targettarget = localPlayer end
+        Begin()
+        Advance(2)
+        Kill(ally, first)
+        HK()
+        Chat(3, 500 + #WindowRows() + hk)
+        first.active, friend.active = nil, nil
+        End()
+        Advance(16)
+        local battle = assert(addon.db.skirmishes["world:1"])
+        if scenario == "historical" then
+            local following = assert(addon.db.skirmishes["world:2"])
+            battle.observation.participation.boundary = "quiet-timeout"
+            battle.personalOutcome.finalizedBy = "quiet-timeout"
+            local phase = following.observation.segments[1]
+            phase.contributionLinks = { { category = "EnemyDamageTaken", actorID = me, targetID = one } }
+            local rows = WindowRows()
+            rows[#rows].contacts[one].initial.targetGUID = ally
+            ledger.Open(addon.db, NamesInRedDebugDB)
+        end
+        if scenario ~= "changed-focus" then
+            assert(not addon.db.skirmishes["world:2"] and #battle.observation.segments == 2, scenario)
+            assert(ledger.JournalOutcome(battle) == "win" and #battle.allies == 2 and #battle.enemies == 1, scenario)
+            assert(#battle.events == 1 and battle.events[1].actorID == ally and battle.events[1].segmentIndex == 2)
+            assert(battle.observation.segments[1].actions[1].spellID == 14)
+            assert(#ledger.RivalSkirmishes(addon.db, one) == 1 and ledger.PersonalCombatScore(addon.db, one) == 0)
+            local awards, honor = ledger.SkirmishRewards(battle)
+            assert(awards == 1 and honor == 3)
+        else
+            assert(addon.db.skirmishes["world:2"] and #battle.observation.segments == 1)
+        end
+        first.active, friend.active = nil, nil
+    end
+
+    -- The native no-spell format carries the full-name attacker and row
+    -- total even when the detail's own amount is zero.
+    local function Named(player, amount)
+        return { spellID = 0, totalAmount = amount, creatureName = "",
+            combatSpellDetails = { unitName = player.name, unitClassFilename = "", amount = 0,
+                isMob = false, isPet = false } }
+    end
+    local function Received(actor, amount, mob)
+        return { spellID = 6603, totalAmount = amount,
+            combatSpellDetails = { unitName = actor.name, unitClassFilename = actor.class, amount = amount,
+                isMob = mob, isPet = false } }
+    end
+    Enum.DamageMeterType = { DamageDone = 0, DamageTaken = 2, EnemyDamageTaken = 10 }
+    local function SetRead(seconds, done, taken, incoming, npc)
+        duration = seconds
+        local categories = { [0] = done, [10] = taken, [2] = incoming }
+        C_DamageMeter.GetCombatSessionFromType = function(_, category)
+            local rows, total = {}, 0
+            for guid, row in pairs(categories[category] or {}) do
+                total = total + row.amount
+                rows[#rows + 1] = { sourceGUID = guid, totalAmount = row.amount }
+            end
+            if category == 10 then
+                rows[#rows + 1] = { sourceCreatureID = 89, totalAmount = npc }
+                total = total + npc
+            end
+            return { combatSources = rows, durationSeconds = duration, totalAmount = total }
+        end
+        C_DamageMeter.GetCombatSessionSourceFromType = function(_, category, guid)
+            local row = categories[category] and categories[category][guid]
+            return { combatSpells = row and row.spells or {} }
+        end
+    end
+    local npc = { id = "Creature-fixture", name = "Fixture Boar", faction = "Horde", class = "WARRIOR" }
+    local helper = { id = "Player-fixture-helper", name = "Fixture Helper", faction = "Alliance", class = "PRIEST" }
+    for _, scenario in ipairs({ "cumulative", "fresh-npc", "reset", "no-incoming", "mixed" }) do
+        Reset()
+        Fire("PLAYER_ENTERING_WORLD")
+        units.target, units.playertarget, units.party1target = npc, npc, npc
+        Begin()
+        Advance(2)
+        SetRead(4, { [me] = { amount = 800 }, [ally] = { amount = 900 } }, {},
+            { [me] = { amount = 20, spells = { Received(npc, 20, true) } } }, 1700)
+        Update(0, 2, 10)
+        Advance(2)
+        End()
+        Advance(scenario == "mixed" and 15 or 3)
+
+        if scenario == "reset" then Fire("DAMAGE_METER_RESET") end
+        units.target, units.playertarget, units.party1target, units.targettarget = first, first, first, friend
+        units.nameplate1, units.nameplate1target = second, localPlayer
+        Fire("NAME_PLATE_UNIT_ADDED", "nameplate1")
+        if scenario == "cumulative" then
+            units.targettarget, units.nameplate2, units.nameplate2target = helper, helper, first
+            Fire("NAME_PLATE_UNIT_ADDED", "nameplate2")
+        end
+        if scenario == "mixed" then
+            first.active = true
+            Aura("player", "target")
+            Advance(0.2)
+        end
+        Begin()
+        Advance(2)
+        if scenario == "fresh-npc" then
+            SetRead(11, { [me] = { amount = 850 }, [ally] = { amount = 950 } }, {},
+                { [me] = { amount = 25, spells = { Received(npc, 25, true) } } }, 1800)
+        elseif scenario == "mixed" then
+            SetRead(9, { [me] = { amount = 305 }, [ally] = { amount = 206 } },
+                { [one] = { amount = 499, spells = { Named(localPlayer, 305), Named(friend, 194) } } }, {}, 12)
+        else
+            local incoming = { Received(npc, 20, true) }
+            if scenario ~= "no-incoming" then
+                incoming[2], incoming[3] = Received(first, 15, false), Received(second, 30, false)
+            end
+            SetRead(11, { [me] = { amount = 1130 }, [ally] = { amount = 1090 } }, {
+                [one] = { amount = 390, spells = { Named(localPlayer, 200), Named(friend, 190) } },
+                [two] = { amount = 130, spells = { Named(localPlayer, 130) } },
+            }, { [me] = { amount = scenario == "no-incoming" and 20 or 65, spells = incoming } }, 1700)
+        end
+        Update(0, 2, 10)
+        if scenario == "cumulative" then
+            duration = 14
+            first.dead = true
+            Fire("UNIT_FLAGS", "target")
+            Fire("CURRENCY_DISPLAY_UPDATE", addon.characterHonorCurrencyID, 53, 4)
+            HK()
+            Chat(4, 901)
+            Advance(3)
+            second.dead = true
+            Fire("UNIT_FLAGS", "nameplate1")
+            Fire("CURRENCY_DISPLAY_UPDATE", addon.characterHonorCurrencyID, 55, 2)
+            HK()
+            Chat(2, 902)
+            Update(0, 2, 10)
+        elseif scenario == "mixed" then
+            first.dead, first.active = true, nil
+            Fire("UNIT_FLAGS", "target")
+        end
+        Advance(2)
+        End()
+        Advance(16)
+
+        local battle = addon.db.skirmishes and addon.db.skirmishes["world:1"]
+        if scenario == "cumulative" then
+            assert(battle and #battle.allies == 3 and battle.allies[3].id == helper.id and #battle.enemies == 2, "cumulative live roster")
+            assert(ledger.JournalOutcome(battle) == "win" and #battle.events == 2)
+            for _, event in ipairs(battle.events) do assert(event.observedDead and not event.actorID) end
+            local log = SavedCopy(NamesInRedDebugDB)
+            local rows = WindowRows()
+            local start = rows[#rows - 1]
+            local old = { version = 1, rivals = {}, unassignedRewards = { honorableKills = 17, honor = 49 } }
+            for _, row in ipairs(log.rows) do
+                if row.kind == "COMBAT_END" and row.combatSequence == start.combatSequence and row.session == start.session then
+                    row.pvpReasons = { ["reward-unassigned-skirmish"] = 2 }
+                    row.status.meterWindow = "no-linked-pvp"
+                end
+            end
+            local unchanged = SavedCopy(old)
+            local awards, honor = ledger.SkirmishRewards(battle)
+            assert(awards == 2 and honor == 6)
+            for _ = 1, 2 do
+                ledger.Open(old, log)
+                local restored = assert(old.skirmishes["world:1"])
+                assert(ledger.JournalOutcome(restored) == "win" and #restored.events == 2)
+                assert(#restored.allies == 3 and restored.allies[3].id == helper.id)
+                for _, event in ipairs(restored.events) do assert(not event.actorID and event.observedDead) end
+                awards, honor = ledger.SkirmishRewards(restored)
+                assert(awards == 2 and honor == 6 and not restored.rewards)
+                assert(old.unassignedRewards.honorableKills == 15 and old.unassignedRewards.honor == 43)
+                assert(ledger.JournalRewards(old, true).honor == 49 and not old.skirmishes["world:2"])
+                assert(#ledger.RivalSkirmishes(old, one) == 1 and #ledger.RivalSkirmishes(old, two) == 1)
+                old = SavedCopy(old)
+            end
+            -- A delayed chat line outside its death's interval cannot move the award.
+            for _, row in ipairs(log.rows) do
+                if row.session == start.session and row.combatSequence == start.combatSequence
+                    and row.kind == "CHAT_MSG_COMBAT_HONOR_GAIN" and row.lineID == 901 then row.uptime = row.uptime + 3 end
+            end
+            ledger.Open(unchanged, log)
+            assert(ledger.SkirmishRewards(assert(unchanged.skirmishes["world:1"])) == 0)
+            assert(unchanged.unassignedRewards.honorableKills == 17 and unchanged.unassignedRewards.honor == 49)
+        elseif scenario == "mixed" then
+            assert(battle and #battle.allies == 2 and battle.allies[2].id == ally, "mixed live roster")
+            local damage = battle.observation.segments[1].combatAggregates
+            assert(#damage == 2 and damage[1].amount + damage[2].amount == 499 and #battle.enemies == 1)
+            local saved, log = SavedCopy(addon.db), SavedCopy(NamesInRedDebugDB)
+            local old = saved.skirmishes["world:1"]
+            local segment = old.observation.segments[1]
+            old.allies[2], segment.combatAggregates, segment.contributionLinks = nil, nil, nil
+            segment.meter.hostileLinks = {}
+            ledger.Open(saved, log)
+            assert(#old.allies == 2 and old.allies[2].id == ally and #old.enemies == 1)
+            assert(#segment.combatAggregates == 2 and ledger.JournalOutcome(old) == "win")
+        else
+            assert(not battle, scenario)
+        end
+        first.active = nil
+        Fire("NAME_PLATE_UNIT_REMOVED", "nameplate1")
+        Fire("NAME_PLATE_UNIT_REMOVED", "nameplate2")
+        units.nameplate2, units.nameplate2target = nil, nil
+    end
+    print("Aura preludes, cumulative Current deltas, and mixed world damage evidence passed")
+end

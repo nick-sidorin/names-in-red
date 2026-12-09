@@ -4,7 +4,7 @@ local frame = CreateFrame("Frame")
 local db
 local deathSequence = 0
 local combatSequence = 0
-local combat, settling, passive, lastCombatEnd
+local combat, settling, passive, lastCombatEnd, lastMeterSnapshot
 local bgMatch, bgMatchSequence, bgDuring
 local earlyContacts = {}
 local limit = 1000
@@ -20,7 +20,7 @@ local function ClearDiagnostics()
     end
     db.rows, db.dropped = {}, 0
     deathSequence = deathSequence + 1
-    combatSequence, combat, settling, passive, lastCombatEnd = 0, nil, nil, nil, nil
+    combatSequence, combat, settling, passive, lastCombatEnd, lastMeterSnapshot = 0, nil, nil, nil, nil, nil
     bgMatch, bgMatchSequence, bgDuring = nil, nil, nil
 end
 
@@ -853,13 +853,15 @@ local function CaptureMeter(row, window, evidence, finalAttempt, enemies, factio
     end
     local sourceTotals, outgoing
     if canQualify then
-        local done, taken = types.DamageDone, types.EnemyDamageTaken
+        local done, taken, received = types.DamageDone, types.EnemyDamageTaken, types.DamageTaken
         local prefix = (id or 0) .. ":"
         if done and taken then
             local context = window.context
             local victims = addon.MeterSegmentVictims(context.record and context.record.battle, context.segment)
             sourceTotals, outgoing = addon.MatchMeterSourceTotals(evidence, row, victims, window.startedUptime, window.previousEnd,
-                window.meterUpdates[prefix .. done], window.meterUpdates[prefix .. taken])
+                window.meterUpdates[prefix .. done], window.meterUpdates[prefix .. taken],
+                { previous = window.previousMeter, receivedUpdate = received and window.meterUpdates[prefix .. received],
+                    auraTargets = addon.MeterSegmentAuraTargets(context.record and context.record.battle, context.segment, context.self) })
             evidence:ApplySourceTotalLinks(sourceTotals)
         end
     end
@@ -1101,10 +1103,13 @@ function handlers.PLAYER_REGEN_DISABLED()
         row.mapID, row.x, row.y = place.mapID, place.x, place.y
     end
     local baseline = C_DamageMeter and SessionIDs(row, C_DamageMeter)
+    local prior = lastMeterSnapshot
+    lastMeterSnapshot = nil
     combat = {
         baseline = baseline, contacts = {}, contactSamples = {}, unresolved = {}, previousPending = previousPending,
         startedAt = row.time, startedUptime = row.uptime, startInstanceType = row.instanceType, previousEnd = lastCombatEnd,
         startInstanceMapID = row.instanceMapID,
+        previousMeter = prior and row.mapID and prior.mapID == row.mapID and prior.row or nil,
         earlyContacts = earlyContacts,
         auraUpdates = {}, auraSignals = {}, currentUpdates = {},
         petOwners = {}, petSamples = {}, petCount = 0, petChecks = 0, petSignals = {},
@@ -1416,6 +1421,9 @@ function handlers.PLAYER_REGEN_ENABLED()
             if not context.record and not row.status.meterWindow then row.status.meterWindow = "no-linked-pvp" end
         end
         AttachReport()
+        if row.status.meter == "sampled" and finished.startRow.mapID then
+            lastMeterSnapshot = { row = row, mapID = finished.startRow.mapID }
+        end
         ResearchSnapshot("window-settled", true, false)
         local predecessor = finished.superseded
         if predecessor and not finished.hadPartyKill and (not context or not context.record) and addon.ReconcileSupersededMeter then
@@ -1610,17 +1618,18 @@ function handlers.DAMAGE_METER_CURRENT_SESSION_UPDATED()
 end
 
 function handlers.DAMAGE_METER_RESET()
+    lastMeterSnapshot = nil
     ResearchMeterSignal("reset")
     if passive then
         addon.WorldMeterObservation(passive.window, "reset")
         passive = nil
     end
     local window = combat or settling
-    if window then window.meterReset = true end
+    if window then window.meterReset = true else Add("DAMAGE_METER_RESET") end
 end
 
 local function AreaChanged(event)
-    passive, lastCombatEnd = nil, nil
+    passive, lastCombatEnd, lastMeterSnapshot = nil, nil, nil
     earlyContacts = {}
     if combat and combat.primary and not combat.areaChanged then addon.EndCombatDiagnostics(combat.primary, "area-changed") end
     local window = combat or settling
@@ -1907,7 +1916,7 @@ function addon.ObserveHonorQuest(questID, status, amount)
 end
 
 function addon.CancelDiagnosticCombat()
-    combat, settling, passive, lastCombatEnd = nil, nil, nil, nil
+    combat, settling, passive, lastCombatEnd, lastMeterSnapshot = nil, nil, nil, nil, nil
     earlyContacts = {}
     deathSequence = deathSequence + 1
     bgMatch, bgDuring = nil, nil

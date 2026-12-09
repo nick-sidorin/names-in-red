@@ -9,6 +9,7 @@ local bridgeAge = 5
 local continuationWait = 12
 local terminalSignalAge = continuationWait
 local lifeSettle = 0.5
+local auraWindow = 0.5
 
 local Origin = addon.RecordingPvPOrigin
 
@@ -527,14 +528,71 @@ function addon.OpenWorldGapPair(battle, close, me, enemy, allowPursuit)
         and not Ledger.IndicatesDeath(Ledger.LatestParticipantLife(battle, enemy))
 end
 
+-- A mark can precede native combat even after its short observation
+-- closes. It needs continuous focus and a fresh directed PvP confirmation.
+function addon.WorldAuraPrelude(battle, segment, me, enemy)
+    if battle.origin ~= "world" or #battle.observation.segments ~= 1
+        or #battle.allies ~= 1 or #battle.enemies ~= 1 or battle.enemies[1].id ~= enemy
+        or #battle.events ~= 0 or #(battle.observation.life or {}) ~= 0
+        or battle.observation.playerState ~= "alive"
+        or segment.startReason ~= "harmful-aura" or segment.confirmedBy ~= "harmful-aura"
+        or segment.endReason ~= "local-observation-ended" or segment.localCombatAt or segment.observationStopped
+        or type(segment.duration) ~= "number" or segment.duration < 0 or segment.duration > auraWindow + 0.05
+        or segment.localNpcDamage or segment.localNpcPressure
+        or not addon.SegmentLocalHostility(segment, me, enemy) then return end
+    return true
+end
+
+function addon.WorldAuraFocus(before, entry, me, enemy)
+    local player, opponent = before and before[me], before and before[enemy]
+    local localEntry, hostile = entry[me], entry[enemy]
+    if player and player.dead == false and player.combat == false and player.targetID == enemy
+        and opponent and opponent.dead == false and opponent.combat == true
+        and localEntry and localEntry.dead == false and localEntry.combat == true and localEntry.targetID == enemy
+        and hostile and hostile.dead == false and hostile.combat == true
+        and opponent.targetID == hostile.targetID then
+        local focus = entry[hostile.targetID]
+        return focus and focus.dead == false and focus.combat == true and focus.targetID == enemy
+    end
+end
+
+local function ReserveAuraPrelude(window, previous, before)
+    local battle, me = previous.battle, window.self
+    local enemy = battle.enemies[1] and battle.enemies[1].id
+    if before ~= tail or not enemy or not addon.WorldAuraPrelude(battle, before.segment, me, enemy)
+        or before.place.zone ~= window.place.zone or not before.place.mapID or before.place.mapID ~= window.place.mapID
+        or addon.SafeRead(UnitGUID, "target") ~= enemy or addon.SafeRead(UnitCanAttack, "player", "target") ~= true then return end
+    local closing = Assessment(previous).first
+    closing = closing and closing.units or before.auraExit
+    local focus = closing and closing[enemy] and closing[enemy].targetID
+    if type(focus) ~= "string" or not focus:match("^Player%-.+") then return end
+    if focus ~= me then
+        local token = addon.WorldAllyUnit(focus)
+        if not token or addon.SafeRead(UnitFactionGroup, token) ~= addon.PlayerFaction()
+            or addon.SafeRead(UnitGUID, token) ~= focus then return end
+    end
+    local entry = addon.ReadWorldOutcomeUnits({ [me] = true, [enemy] = true, [focus] = true }, nil, true, true)
+    if addon.WorldAuraFocus(closing, entry, me, enemy) then
+        window.continuationOpponents = { [enemy] = "aura-prelude" }
+        window.auraPreludeFocus = focus
+        window.pursuitContinuation = true
+        previous.continuationCandidate = window
+    end
+end
+
 local function ReserveContinuation(window)
     local previous = window.previous
-    if not Pending(previous) or previous.continuationCandidate or not previous.endingContact
+    if not Pending(previous) or previous.continuationCandidate
         or not previous.quietUntil or window.began > previous.quietUntil then return end
     local before = previous.lastWindow
     if not Valid(before) or before.area ~= area or before.self ~= window.self or before.segment.observationStopped
-        or before.segment.endReason ~= "local-combat-ended" or not before.ended
+        or not before.ended
         or not addon.FitsWorldCombatGap(window.began - before.ended) then return end
+    if before.segment.endReason == "local-observation-ended" then
+        ReserveAuraPrelude(window, previous, before)
+        return
+    end
+    if before.segment.endReason ~= "local-combat-ended" or not previous.endingContact then return end
     local possible, me = {}, window.self
     if not UnitIsDeadOrGhost or Readable(UnitIsDeadOrGhost("player")) ~= false then return end
     for _, rival in ipairs(previous.battle.enemies) do
@@ -582,7 +640,7 @@ local function Confirm(window, opponents, basis, localPairs, evidenceAt)
         local gap = window.began - previous.lastWindow.ended
         for id in pairs(localPairs) do
             local contact = window.continuationOpponents[id]
-            local timely = contact == "pursuit" or addon.FitsWorldCombatGap(gap, (evidenceAt or GetTime()) - window.began)
+            local timely = contact == "pursuit" or contact == "aura-prelude" or addon.FitsWorldCombatGap(gap, (evidenceAt or GetTime()) - window.began)
             if contact and timely then linked, observedGap = true, true; break end
         end
     end
@@ -668,6 +726,8 @@ local function Close(window, place, reason)
             record.endingContact = SampleEnding(record, nil, nil, true).units
             local player = record.endingContact[window.self]
             window.segment.localExitAlive = player and player.dead == false and player.combat == false or nil
+        elseif reason == "local-observation-ended" and window.place.origin == "world" then
+            window.auraExit = SampleEnding(record, nil, nil, true).units
         end
         local life = record.battle.observation.playerState
         local preserveDeadline = record.quietUntil and (life == "dead" or life == "ghost")
@@ -1023,7 +1083,10 @@ function addon.RecordWorldEncounter(guid, name, direction, context)
         if not record and context.petFinisher then record = Confirm(bound, {}, "pet-death-recap") end
         if not record then return end
     else
-        local localPair = (not outgoing or not context.actorID or context.actorID == window.self) and { [guid] = true }
+        local alliedPreludeFinish = outgoing and window.auraPreludeFocus and context.actorID == window.auraPreludeFocus
+            and window.continuationOpponents[guid] == "aura-prelude"
+        local localPair = (not outgoing or not context.actorID or context.actorID == window.self or alliedPreludeFinish)
+            and { [guid] = true }
         record = Confirm(window, { [guid] = true }, "kill", localPair, context.killUptime)
     end
     local battle = record.battle
@@ -1281,7 +1344,7 @@ local function ObserveHarmfulAura(targetUnit, aura)
                 Close(window, addon.EncounterContext(), "local-observation-ended")
             end
         end
-        if C_Timer and C_Timer.After then C_Timer.After(0.5, CloseUnpaired) end
+        if C_Timer and C_Timer.After then C_Timer.After(auraWindow, CloseUnpaired) end
     end
     if friendly ~= self and not Present(record.battle.enemies, hostile) then return end
     local opponents = { [hostile] = true }
