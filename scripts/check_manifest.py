@@ -13,7 +13,7 @@ assets = {
     "Art/AllianceProgressFill.tga": (2048, 128, 32),
     "Art/AllianceProgressMask.tga": (1024, 64, 32),
     "Art/BattlegroundAlterac.tga": (512, 512, 32),
-    "Art/BattlegroundArathi.tga": (512, 512, 32),
+    "Art/BattlegroundArathi.tga": (2048, 2048, 32),
     "Art/BattlegroundDarkspear.tga": (512, 512, 32),
     "Art/BattlegroundWarsong.tga": (2048, 2048, 32),
     "Art/BattlegroundWarsongFill.tga": (2048, 128, 32),
