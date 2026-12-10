@@ -90,8 +90,7 @@ for the character's side. Use a prominent standing emblem with a themed
 progress bar below it, following the illustrated PvP Rank asset approach.
 Create four separate equal-dimension painted UI underlays, not a single
 combined sheet and not an assembly of generic runtime decorative panels.
-All four share the same content hierarchy and safe text areas, with geometry fitted to the actual artwork; they
-have distinct map-specific artwork and decorative progress-bar containers.
+All four share one fixed geometry, taken from the owner-approved Warsong Gulch layout at 1448 × 1086 visible source pixels (800 × 600 content pane). Map-specific art changes the theme, not the layout. Keep the title niche, central medallion opening and outer envelope, outcome slots, standing-label clearance, progress rail and fill opening, footer boundary and dividers, and all dynamic anchors and sizes identical. Do not fit per-map anchors to newly generated art; fit the art to the master. Preserve comparable frame thickness, decorative mass and negative space. Use subdued, low-detail scenery in the text and marker zones; bright daylight may be suggested by the scene but must be graded down behind the UI. Arathi retains its wheat, timber, stone and settlement motifs with sunny daylight, not gloomy storm clouds. No changes to the approved Warsong art or geometry.
 Bake the frame and empty bar channel into each underlay; draw the actual
 progress fill, current standing emblem, localized text and all numeric
 values dynamically. Do not bake data, labels or the filled progress state
@@ -99,9 +98,7 @@ into the artwork. Use the existing PvP Rank textures and layered rendering
 as the technical reference. The Warsong master candidate has a wide title
 niche integrated into the upper border, a compact central emblem surround,
 a clear standing-label area, a wooden leafy empty rail and one calm footer
-for three metrics. Fit runtime anchors to the approved painted apertures;
-validate actual localized glyphs and fill endpoints in the client before
-freezing common geometry for the remaining three underlays. Preserve the
+for three metrics. Use the existing Warsong runtime anchors as the fixed master for every illustrated map; validate actual localized glyphs and fill endpoints in the client. Preserve the
 original art rather than regenerating it during engineering integration.
 The owner selected the 1536 × 1152 text-free, muted 4:3 Warsong illustration with the
 Silverwing Sentinels banner on the left and Horde banner on the right, no
@@ -129,6 +126,9 @@ Do not commission negative-standing art. Unknown standing must remain
 unknown and must not be presented as earned Neutral reputation.
 The shared map art and existing PvP Rank remain unchanged.
 
+
+**Fixed geometry contract (10 December 2026).** The reference is `BattlegroundWarsong.tga` and its `Warsong` layout in `BattlegroundSummary.lua` (as packaged in PR #87 preview `95dce6514c61e24e3d3288551bbc7bd41cfd3503`). Slots are `(center x, top y, width, height)` in visible 1448 × 1086 pixels, except fill `(left x, top y, width, height)`: title `(724,62,644,50)`; emblem `(724,233,240,240)`; standing `(724,522,600,78)`; wins `(410,278,316,200)`; losses `(1038,278,316,200)`; rail `(723,630,754,80)`; fill `(346,647,754,46)`; honor `(272,863,372,112)`; battles `(718,863,372,112)`; HK `(1164,863,372,112)`. The visible circular aperture is smaller than the emblem texture slot; reproduce the approved rim and mask fit, including fallback alignment. These are shared, not per-map adjustable defaults. Validate artwork apertures independently of Lua coordinates. Compare overlay composites and same-scale in-game switching with representative values, both factions, all standings, localized labels, and progress endpoints. Do not approve on CI alone.
+
 The card also includes recorded Battles, Victories, Defeats, Honorable Kills
 and earned Honor. The owner explicitly retained victories and defeats after
 the initial reputation-focused discussion; they should be more prominent
@@ -137,7 +137,7 @@ Remove the battle counter from the title area. The footer has three equal
 slots: Honor left, Total battles (ruRU: «Всего сражений») center, Honorable
 Kills right, consistent with PvP Rank's reward order. All four Forever maps
 have faction reputation tracks. When native reputation is unavailable, do
-not fabricate standing. Exact geometry and art await visual review. Do not
+not fabricate standing. Warsong geometry is the fixed master; other artwork awaits visual acceptance. Do not
 add damage, healing or objective totals to this overview.
 
 Reputation is live native faction standing and progress, including activity
@@ -162,10 +162,7 @@ The card itself is informational, not a clickable history filter. The
 separate battle history remains independently accessible. PR #80's tabbed
 prototype reuses the approved subdued Warsong artwork, green masked fill
 and the tested uncompressed bottom-origin TGA convention. The other three
-underlays remain drafts. Verify native tab fit, localization, full-size
-readability, reputation rendering and fill endpoints in Forever before
-locking the template and commissioning the remaining art. No live acceptance
-or release of the progression page yet.
+underlays remain drafts. The owner accepted the Warsong geometry as the master in the live comparison of 10 December; the Arathi preview was rejected for mismatched apertures, heavier frame and busy scenery. Before accepting any other underlay, overlay the master geometry at source resolution and compare same-scale populated client views by switching tabs. Only the theme and data should change; no position or size jumps. No release acceptance is implied.
 
 ## 4. Rival profiles and personal BG score
 

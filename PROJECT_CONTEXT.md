@@ -95,6 +95,10 @@ remain pending. Shared forest underlay for both factions. No runtime merge
 or release.
 
 
+### Battlegrounds artwork geometry — 10 December 2026
+
+The owner compared the Warsong and Arathi pages in Forever and accepted Warsong as the fixed visual geometry master; Arathi was rejected for displaced and differently sized components, heavier decoration and distracting scenery. PR #87 remains open at the audited preview revision 95dce6514c61e24e3d3288551bbc7bd41cfd3503; the owner screenshots show the earlier native-handshake Arathi state, so they do not validate the latest reputation emblems. The packaged underlays and runtime layout confirm geometry differences. All future underlays must match the Warsong title, medallion opening, outcome and standing clearances, rail/fill and footer geometry, with one shared dynamic layout. Preserve Warsong unchanged. Arathi retains its map-specific architecture and wheat/timber theme, with subdued sunny scenery. See the fixed geometry contract in battleground-product-direction.md. All eight five-stage reputation illustration families have been prepared; integration and real-client acceptance remain separate. Next redesign Arathi against the locked master, then Darkspear and Alterac; holiday banner art remains deferred pending reference confirmation. No runtime merge or release authorized by this audit.
+
 ### World continuity and late intervention follow-up
 
 #78 handles the confirmed 1.241-second gap with delayed hostile combat flag,
