@@ -2364,7 +2364,7 @@ local function CheckBookLifecycle()
             elseif index == 3 then
                 assert(FindRegion(activeCard, "texture", "Interface\\AddOns\\NamesInRed\\Art\\DarkspearRaidersReputation6.tga"))
             elseif index == 4 then
-                assert(FindRegion(activeCard, "texture", "Interface\\Icons\\Achievement_Reputation_06"))
+                assert(FindRegion(activeCard, "texture", "Interface\\AddOns\\NamesInRed\\Art\\FrostwolfReputation6.tga"))
             end
         end
         bgTabs.Tabs[1].scripts.OnClick(bgTabs.Tabs[1])
@@ -2469,40 +2469,45 @@ local function CheckBookLifecycle()
         addon.RebuildBattlegroundSummary(addon.db)
         bgTabs.Tabs[1].scripts.OnClick(bgTabs.Tabs[1])
         assert(emblem.shown and emblem.texture == emblemPath .. "SilverwingReputation5.tga")
-        do
-            bgTabs.Tabs[3].scripts.OnClick(bgTabs.Tabs[3])
-            local darkspearCard = assert(FindText(book, addon.L.battlegroundDarkspear)).parent.parent
-            local darkspearEmblem = assert(FindRegion(darkspearCard, "texture", emblemPath .. "TheramoreReputation5.tga"))
-            assert(math.abs(darkspearEmblem.width - darkspearEmblem.height) < 0.001)
-            assert(darkspearEmblem.width == 80)
-            assert(darkspearEmblem.mask.bounds == darkspearEmblem
-                and darkspearEmblem.mask.texture == emblemPath .. "DarkspearMedallionMask.tga")
-            local darkspearFill = assert(FindRegion(darkspearCard, "texture", "Interface\\TargetingFrame\\UI-StatusBar"))
-            local saved = addon.db.battlegroundSummary.reputation[2997]
-            for _, sample in ipairs({ { "Alliance", 2799, "Theramore" }, { "Horde", 2798, "DarkspearRaiders" } }) do
+        for _, map in ipairs({
+            { 3, 2997, 2799, 2798, "Theramore", "DarkspearRaiders" },
+            { 4, 30, 730, 729, "Stormpike", "Frostwolf" },
+        }) do
+            local tabIndex, mapID, alliance, horde, allianceArt, hordeArt = unpack(map)
+            local nativeEmblemPath = emblemPath .. allianceArt .. "Reputation5.tga"
+            bgTabs.Tabs[tabIndex].scripts.OnClick(bgTabs.Tabs[tabIndex])
+            local draftCard = assert(FindText(book, fullNames[tabIndex])).parent.parent
+            local draftEmblem = assert(FindRegion(draftCard, "texture", nativeEmblemPath))
+            assert(math.abs(draftEmblem.width - draftEmblem.height) < 0.001)
+            assert(draftEmblem.width == 80)
+            assert(draftEmblem.mask.bounds == draftEmblem
+                and draftEmblem.mask.texture == emblemPath .. "DarkspearMedallionMask.tga")
+            local draftFill = assert(FindRegion(draftCard, "texture", "Interface\\TargetingFrame\\UI-StatusBar"))
+            local saved = addon.db.battlegroundSummary.reputation[mapID]
+            for _, sample in ipairs({ { "Alliance", alliance, allianceArt }, { "Horde", horde, hordeArt } }) do
                 addon.SetOverviewDebugValue("overviewfaction", sample[1])
                 for level = 1, 5 do
                     addon.SetBattlegroundReputationDebug(level)
-                    assert(darkspearEmblem.shown and darkspearEmblem.texture ==
+                    assert(draftEmblem.shown and draftEmblem.texture ==
                         ("%s%sReputation%d.tga"):format(emblemPath, sample[3], level + 3))
-                    darkspearFill.parent.scripts.OnEnter(darkspearFill.parent)
+                    draftFill.parent.scripts.OnEnter(draftFill.parent)
                     assert(tooltipLines[#tooltipLines] == addon.L.overviewTestProgress:format(level == 5 and 100 or 50))
-                    assert(darkspearEmblem.parent.reputation.factionID == sample[2])
-                    darkspearFill.parent.scripts.OnLeave(darkspearFill.parent)
+                    assert(draftEmblem.parent.reputation.factionID == sample[2])
+                    draftFill.parent.scripts.OnLeave(draftFill.parent)
                 end
             end
             addon.SetOverviewDebugValue("overviewfaction", nil)
             addon.SetBattlegroundReputationDebug(0)
-            assert(addon.db.battlegroundSummary.reputation[2997] == saved)
-            assert(darkspearEmblem.texture == emblemPath .. "TheramoreReputation5.tga")
-            darkspearFill.parent.scripts.OnEnter(darkspearFill.parent)
+            assert(addon.db.battlegroundSummary.reputation[mapID] == saved)
+            assert(draftEmblem.texture == nativeEmblemPath)
+            draftFill.parent.scripts.OnEnter(draftFill.parent)
             assert(tooltipLines[#tooltipLines] == "4000 / 4000")
-            darkspearFill.parent.scripts.OnLeave(darkspearFill.parent)
+            draftFill.parent.scripts.OnLeave(draftFill.parent)
             for _, reaction in ipairs({ 3, 0 }) do
                 standing = reaction
                 addon.RebuildBattlegroundSummary(addon.db)
                 addon.RefreshBattlegroundSummary()
-                assert(not darkspearEmblem.shown)
+                assert(not draftEmblem.shown)
             end
             standing = 5
             addon.RebuildBattlegroundSummary(addon.db)

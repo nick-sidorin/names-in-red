@@ -3508,3 +3508,18 @@ Self-review covered ten 800 × 600 offline composites. Lua tests cover
 both factions and all five debug standings, the inactive standings,
 switching back to Arathi and Warsong, and reset to the native progress
 tooltip and reputation. Actual in-client rendering remains a live check.
+
+##### Alterac Valley reputation emblems
+
+Alterac's draft has the same 83 × 83 source-pixel opening as the
+Darkspear draft. The extracted inner contours match pixel-for-pixel,
+so both draft cards share the same mask and square emblem placement.
+The existing faction IDs 730 and 729 select Stormpike and Frostwolf
+respectively. Reactions 4–8 display the supplied textures. Lower and
+unavailable standings retain the empty medallion state.
+
+All ten 512 × 512 images round-trip as uncompressed bottom-origin TGAs
+and were reviewed on 800 × 600 offline composites. Lua fixture tests
+cover the two factions, five preview levels, reset to the native
+reputation and tooltip, and switching between all supported maps.
+Actual renderer behavior remains a live Forever check.

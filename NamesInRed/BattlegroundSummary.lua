@@ -241,7 +241,10 @@ end
 -- vertical top, except the fill opening, which gives its top-left corner.
 local draftArt = {
     width = 500, height = 350, canvas = 512,
-    title = { 250, 17, 404, 38 }, emblem = { 250, 79, 74, 74 }, standing = { 250, 169, 280, 34 },
+    title = { 250, 17, 404, 38 }, standing = { 250, 169, 280, 34 },
+    -- Both draft underlays have the same opening. Compensate for unequal pane scales.
+    emblem = { 250.5, 70, 100, 280 / 3 }, fallbackEmblem = { 250.5, 79, 80, 224 / 3 },
+    emblemMask = "DarkspearMedallionMask.tga",
     rail = { 250, 209, 296, 38 }, fill = { 110, 220, 280, 16 },
     wins = { 94, 75, 110, 100 }, losses = { 406, 75, 110, 100 },
     honorPoints = { 92, 264, 134, 60 }, battles = { 250, 264, 134, 60 }, honorKills = { 408, 264, 134, 60 },
@@ -274,10 +277,10 @@ local layouts = {
         honorPoints = { 272, 863, 372, 112 }, battles = { 724, 863, 372, 112 }, honorKills = { 1176, 863, 372, 112 },
     }, illustratedArt),
     Darkspear = setmetatable({
-        -- Counter the draft pane's different horizontal and vertical scales for the emblem.
-        emblem = { 250.5, 70, 100, 280 / 3 }, fallbackEmblem = { 250.5, 79, 80, 224 / 3 },
         reputationArt = { [2799] = "Theramore", [2798] = "DarkspearRaiders" },
-        emblemMask = "DarkspearMedallionMask.tga",
+    }, { __index = draftArt }),
+    Alterac = setmetatable({
+        reputationArt = { [730] = "Stormpike", [729] = "Frostwolf" },
     }, { __index = draftArt }),
 }
 local draftMetric = {

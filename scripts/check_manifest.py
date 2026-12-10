@@ -33,7 +33,7 @@ assets = {
     "Art/OverviewProgressGlint.tga": (128, 128, 32),
     "Art/TooltipSkull.tga": (64, 64, 32),
 }
-for family in ("Arathor", "DarkspearRaiders", "Defilers", "Silverwing", "Theramore", "WarsongOutriders"):
+for family in ("Arathor", "DarkspearRaiders", "Defilers", "Frostwolf", "Silverwing", "Stormpike", "Theramore", "WarsongOutriders"):
     for standing in range(4, 9):
         assets[f"Art/{family}Reputation{standing}.tga"] = (512, 512, 32)
 
