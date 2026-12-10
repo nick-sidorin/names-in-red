@@ -273,6 +273,12 @@ local layouts = {
         wins = { 410, 278, 316, 200 }, losses = { 1038, 278, 316, 200 },
         honorPoints = { 272, 863, 372, 112 }, battles = { 724, 863, 372, 112 }, honorKills = { 1176, 863, 372, 112 },
     }, illustratedArt),
+    Darkspear = setmetatable({
+        -- Counter the draft pane's different horizontal and vertical scales for the emblem.
+        emblem = { 250.5, 70, 100, 280 / 3 }, fallbackEmblem = { 250.5, 79, 80, 224 / 3 },
+        reputationArt = { [2799] = "Theramore", [2798] = "DarkspearRaiders" },
+        emblemMask = "DarkspearMedallionMask.tga",
+    }, { __index = draftArt }),
 }
 local draftMetric = {
     labelFont = "GameFontNormalSmall", valueFont = "GameFontHighlight", outcomeFont = "GameFontHighlightLarge",
@@ -440,7 +446,7 @@ function addon.CreateBattlegroundSummaryCard(parent, map)
             mask:SetAllPoints(icon)
             icon:AddMaskTexture(mask)
         else
-            -- The smaller inset keeps the two gold points clear if the mask fails to load.
+            -- Use the safe inset if the artwork mask is unavailable.
             Place(icon, layout.fallbackEmblem)
         end
     else

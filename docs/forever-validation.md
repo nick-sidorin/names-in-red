@@ -3489,3 +3489,22 @@ over the supplied PNG and sampled the fill at 0%, 1%, 17%, 50%, 75%,
 faction IDs, all five preview levels, independent reset and the returning
 native tooltip. Existing Warsong layout and archive tests remain in
 the suite. Final in-client rendering remains a live check.
+
+##### Darkspear Islands reputation emblems
+
+The existing draft underlay is retained. The renderer selects Theramore
+(2799) or Darkspear Raiders (2798) by faction ID and the existing reaction
+4–8. The supplied 512 × 512 images round-trip as uncompressed bottom-origin
+TGAs with their original pixels and alpha. Lower and unavailable standings
+leave the medallion empty.
+
+The draft background renders its 500 × 350 painted area into an
+800 × 600 pane. The Darkspear emblem compensates for the unequal scales
+to remain square at 160 × 160 UI units. Its 256 × 256 mask follows the
+inner opening in the scaled draft. All ten artworks share the same center
+and scale. The existing background, metrics and progress bar are retained.
+
+Self-review covered ten 800 × 600 offline composites. Lua tests cover
+both factions and all five debug standings, the inactive standings,
+switching back to Arathi and Warsong, and reset to the native progress
+tooltip and reputation. Actual in-client rendering remains a live check.
