@@ -3463,7 +3463,7 @@ Both factions use the same background.
 | --- | --- |
 | Map title | x = 724 center, y = 79 top, 688 × 50 |
 | Wins and losses | x = 410 / 1038 centers, y = 278 top, 316 × 200 each |
-| Reputation badge | x = 724 center, y = 254 top, 204 × 204 |
+| Reputation badge | x = 724 center, y = 226 top, 260 × 260 |
 | Standing | x = 724 center, y = 522 top, 600 × 78 |
 | Fill opening | x = 326 left, y = 629 top, 790 × 40 |
 | Honor, battles played and HK | x = 272 / 724 / 1176 centers, y = 863 top, 372 × 112 each |
@@ -3471,9 +3471,17 @@ Both factions use the same background.
 Arathi uses the same illustrated fonts, metric markers and green fill
 renderer as Warsong. The map-specific channel places the shared
 `BattlegroundWarsongFill.tga`, reveal mask and white end glint within
-the wooden track. Arathi keeps the round-masked native
-`Achievement_Reputation_XX` icons for the League of Arathor (509)
-and The Defilers (510). The reputation tooltip and debug controls are shared.
+the wooden track. Arathi uses the same faction and reaction selection
+as Warsong. Reactions 4–8 select the supplied Arathor or Defilers emblems
+for faction IDs 509 and 510 respectively. Lower and unavailable standings
+leave the medallion empty. The reputation tooltip and debug controls are shared.
+
+The ten 512 × 512 images round-trip to 32-bit bottom-origin TGAs
+with their original pixels and alpha. Arathi's wider asymmetric rim and
+gold points use their own 256 × 256 mask. The 260 × 260 art slot keeps
+every emblem on the same center without stretching. The smaller
+204 × 204 inset is used if the mask fails to load. All ten combinations
+were reviewed in 800 × 600 offline composites.
 
 The full-size offline composite checked the title, markers and footer
 over the supplied PNG and sampled the fill at 0%, 1%, 17%, 50%, 75%,

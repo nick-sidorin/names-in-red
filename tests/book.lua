@@ -2359,7 +2359,9 @@ local function CheckBookLifecycle()
             assert(GameTooltip.title == "Faction " .. id)
             assert(tooltipLines[#tooltipLines] == addon.L.overviewTestProgress:format(50))
             activeTrack.scripts.OnLeave(activeTrack)
-            if index ~= 1 then
+            if index == 2 then
+                assert(FindRegion(activeCard, "texture", "Interface\\AddOns\\NamesInRed\\Art\\DefilersReputation6.tga"))
+            elseif index > 2 then
                 assert(FindRegion(activeCard, "texture", "Interface\\Icons\\Achievement_Reputation_06"))
             end
         end
@@ -2430,12 +2432,18 @@ local function CheckBookLifecycle()
             end
         end
         local originalSnapshot = addon.db.battlegroundSummary.reputation[529]
-        for _, sample in ipairs({ { "Alliance", 509 }, { "Horde", 510 } }) do
+        local emblemPath = "Interface\\AddOns\\NamesInRed\\Art\\"
+        local arathiEmblem = assert(FindRegion(arathiCard, "texture", emblemPath .. "ArathorReputation5.tga"))
+        assert(arathiEmblem.anchor[4] == 724 * scale and arathiEmblem.anchor[5] == -226 * scale)
+        assert(arathiEmblem.width == 260 * scale and arathiEmblem.height == arathiEmblem.width)
+        assert(arathiEmblem.mask.bounds == arathiEmblem
+            and arathiEmblem.mask.texture == emblemPath .. "ArathiMedallionMask.tga")
+        for _, sample in ipairs({ { "Alliance", 509, "Arathor" }, { "Horde", 510, "Defilers" } }) do
             addon.SetOverviewDebugValue("overviewfaction", sample[1])
             for level = 1, 5 do
                 addon.SetBattlegroundReputationDebug(level)
-                local iconPath = ("Interface\\Icons\\Achievement_Reputation_%02d"):format(level + 3)
-                assert(FindRegion(arathiCard, "texture", iconPath))
+                local iconPath = ("%s%sReputation%d.tga"):format(emblemPath, sample[3], level + 3)
+                assert(arathiEmblem.shown and arathiEmblem.texture == iconPath)
                 arathiTrack.scripts.OnEnter(arathiTrack)
                 assert(tooltipLines[#tooltipLines] == addon.L.overviewTestProgress:format(level == 5 and 100 or 50))
                 assert(arathiArt.parent.reputation.factionID == sample[2])
@@ -2448,8 +2456,17 @@ local function CheckBookLifecycle()
         assert(GameTooltip.title == "Faction fixture" and tooltipLines[#tooltipLines] == "4000 / 4000")
         arathiTrack.scripts.OnLeave(arathiTrack)
         assert(addon.db.battlegroundSummary.reputation[529] == originalSnapshot)
-        assert(FindRegion(arathiCard, "texture", "Interface\\Icons\\Achievement_Reputation_05"))
+        assert(arathiEmblem.shown and arathiEmblem.texture == emblemPath .. "ArathorReputation5.tga")
+        for _, reaction in ipairs({ 1, 2, 3, 0 }) do
+            standing = reaction
+            addon.RebuildBattlegroundSummary(addon.db)
+            addon.RefreshBattlegroundSummary()
+            assert(not arathiEmblem.shown)
+        end
+        standing = 5
+        addon.RebuildBattlegroundSummary(addon.db)
         bgTabs.Tabs[1].scripts.OnClick(bgTabs.Tabs[1])
+        assert(emblem.shown and emblem.texture == emblemPath .. "SilverwingReputation5.tga")
         local archive = {}
         local function Save(id, map, name, honor)
             local match = { id = id, map = map, name = name, localTeam = 1, winner = 1,

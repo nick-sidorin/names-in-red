@@ -266,7 +266,9 @@ local layouts = {
         honorPoints = { 272, 863, 372, 112 }, battles = { 718, 863, 372, 112 }, honorKills = { 1164, 863, 372, 112 },
     }, illustratedArt),
     Arathi = setmetatable({
-        title = { 724, 79, 688, 50 }, emblem = { 724, 254, 204, 204 }, standing = { 724, 522, 600, 78 },
+        title = { 724, 79, 688, 50 }, emblem = { 724, 226, 260, 260 }, standing = { 724, 522, 600, 78 },
+        reputationArt = { [509] = "Arathor", [510] = "Defilers" },
+        emblemMask = "ArathiMedallionMask.tga", fallbackEmblem = { 724, 254, 204, 204 },
         rail = { 721, 611, 790, 80 }, fill = { 326, 629, 790, 40 },
         wins = { 410, 278, 316, 200 }, losses = { 1038, 278, 316, 200 },
         honorPoints = { 272, 863, 372, 112 }, battles = { 724, 863, 372, 112 }, honorKills = { 1176, 863, 372, 112 },
