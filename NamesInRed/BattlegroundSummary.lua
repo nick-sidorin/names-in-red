@@ -263,6 +263,7 @@ local illustratedArt = { __index = {
 local layouts = {
     Warsong = setmetatable({ reputationArt = { [890] = "Silverwing", [889] = "WarsongOutriders" } }, illustratedArt),
     Arathi = setmetatable({ reputationArt = { [509] = "Arathor", [510] = "Defilers" } }, illustratedArt),
+    Darkspear = setmetatable({ reputationArt = { [2799] = "Theramore", [2798] = "DarkspearRaiders" } }, illustratedArt),
 }
 local draftMetric = {
     labelFont = "GameFontNormalSmall", valueFont = "GameFontHighlight", outcomeFont = "GameFontHighlightLarge",

@@ -3318,11 +3318,12 @@ pixels. The 812 × 670 book has a 65-unit header, 5-unit bottom inset
 and 5 / 7-unit left / right insets. The 800 × 600 content pane is the
 full-size card viewport. The card shares this pane's bounds. Warsong
 places overlays at native font sizes and scales its source-image anchors
-to the pane. Arathi uses the same illustrated display scale. The two
-remaining draft cards retain their 400 × 300 reference frame at scale 2. Physical pixel size depends on UI scale.
+to the pane. Arathi and Darkspear use the same illustrated display scale.
+The remaining Alterac draft uses its 400 × 300 reference frame at scale 2.
+Physical pixel size depends on UI scale.
 The sidebar retains the localized page tooltip.
 
-The two remaining draft maps keep their 500 × 350 art in 512 × 512 TGAs.
+The Alterac draft keeps its 500 × 350 art in a 512 × 512 TGA.
 The Warsong artwork is 1448 × 1086, so the complete 4:3 image fills the
 800 × 600 content pane at a uniform scale. The native-size rectangle
 sits at the top-left of a 2048 × 2048 texture. The visible UV extent is
@@ -3357,7 +3358,7 @@ A custom fill texture can be supplied separately if the final art needs
 one. Its visible content must fit the 280 × 16 opening and its alpha can
 define the desired highlights and edges.
 
-The three other packaged underlays are geometric drafts. Tests check four
+The remaining Alterac underlay is a geometric draft. Tests check four
 separate textures and their UVs, absence of a scroll frame, card bounds, overlay
 positions, and zero, partial, unavailable and maximum progress. Open the
 preview in Forever to evaluate actual glyph fit, texture loading and fill
@@ -3384,7 +3385,7 @@ rectangle decodes pixel-for-pixel against the supplied PNG. Comparison
 with the preceding underlay confirmed identical rows 178–739 and exact
 17-pixel moves of the title and statistic windows up and down respectively.
 
-| Shared illustrated placement (Warsong and Arathi) | Source pixel coordinates (top-left origin) |
+| Shared illustrated placement (Warsong, Arathi and Darkspear) | Source pixel coordinates (top-left origin) |
 | --- | --- |
 | Map title | x = 724 center, y = 62 top, 644 × 50 |
 | Wins and losses | x = 410 / 1038 centers, y = 278 top, 316 × 200 each |
@@ -3473,3 +3474,26 @@ alpha stayed inside the new rail. The Warsong comparison was pixel-exact. Lua te
 faction IDs, all five preview levels, independent reset and the returning
 native tooltip. Existing Warsong layout and archive tests remain in
 the suite. Final in-client rendering remains a live check.
+
+##### Darkspear Islands illustrated underlay and emblems
+
+The supplied 1448 × 1086 underlay decodes pixel-for-pixel after
+packing into a 2048 × 2048 uncompressed 32-bit bottom-origin TGA.
+Darkspear uses the shared Warsong placement, medallion mask, fallback,
+green fill, reveal and glint. The existing faction IDs 2799 and 2798
+select the Theramore and Darkspear Raiders emblems respectively.
+Reactions 4–8 use the ten 512 × 512 artwork textures. Lower and
+unavailable standings retain the empty medallion state.
+
+The three-way offline composite used identical fixture values at
+800 × 600 per map. All ten Darkspear emblems and the fill at 0%, 1%,
+17%, 50%, 75%, 99% and 100% were checked. The source has a faint
+horizontal tonal boundary below the rail. The full-width fill touches
+small areas of the inner gold trim near both rounded ends. The supplied
+art and shared coordinates were retained for client review. Warsong
+and Arathi reference composites matched the preceding preview exactly.
+
+Lua tests compare anchors and dimensions across the illustrated cards,
+verify all Darkspear standings and masks, and exercise progress, tab
+changes and reset to native data. Final in-client rendering remains a
+live check.
