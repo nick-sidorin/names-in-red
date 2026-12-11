@@ -246,33 +246,23 @@ local draftArt = {
     wins = { 94, 75, 110, 100 }, losses = { 406, 75, 110, 100 },
     honorPoints = { 92, 264, 134, 60 }, battles = { 250, 264, 134, 60 }, honorKills = { 408, 264, 134, 60 },
 }
--- Illustrated maps share typography and progress rendering. Slots follow each underlay.
+-- Illustrated underlays are authored against this shared Warsong geometry.
 local illustratedArt = { __index = {
     width = 1448, height = 1086, canvas = 2048, preserveAspect = true, singleLineTitle = true,
     titleFont = "GameFontNormal", titleScale = 1.25, standingFont = "GameFontNormalLarge2",
-    illustratedFill = true,
+    title = { 724, 62, 644, 50 }, emblem = { 724, 233, 240, 240 }, standing = { 724, 522, 600, 78 },
+    emblemMask = "WarsongMedallionMask.tga", fallbackEmblem = { 724, 254, 198, 198 },
+    rail = { 723, 630, 754, 80 }, fill = { 346, 647, 754, 46 }, illustratedFill = true,
+    wins = { 410, 278, 316, 200 }, losses = { 1038, 278, 316, 200 },
+    honorPoints = { 272, 863, 372, 112 }, battles = { 718, 863, 372, 112 }, honorKills = { 1164, 863, 372, 112 },
     metric = {
         labelFont = "GameFontNormal", valueFont = "GameFontHighlightHuge", outcomeFont = "GameFontHighlightHuge2",
         iconSize = 52, labelHeight = 24, iconLabelHeight = 24, valueHeight = 30, iconValueHeight = 32,
     },
 } }
 local layouts = {
-    Warsong = setmetatable({
-        title = { 724, 62, 644, 50 }, emblem = { 724, 233, 240, 240 }, standing = { 724, 522, 600, 78 },
-        reputationArt = { [890] = "Silverwing", [889] = "WarsongOutriders" },
-        emblemMask = "WarsongMedallionMask.tga", fallbackEmblem = { 724, 254, 198, 198 },
-        rail = { 723, 630, 754, 80 }, fill = { 346, 647, 754, 46 },
-        wins = { 410, 278, 316, 200 }, losses = { 1038, 278, 316, 200 },
-        honorPoints = { 272, 863, 372, 112 }, battles = { 718, 863, 372, 112 }, honorKills = { 1164, 863, 372, 112 },
-    }, illustratedArt),
-    Arathi = setmetatable({
-        title = { 724, 79, 688, 50 }, emblem = { 724, 226, 260, 260 }, standing = { 724, 522, 600, 78 },
-        reputationArt = { [509] = "Arathor", [510] = "Defilers" },
-        emblemMask = "ArathiMedallionMask.tga", fallbackEmblem = { 724, 254, 204, 204 },
-        rail = { 721, 611, 790, 80 }, fill = { 326, 629, 790, 40 },
-        wins = { 410, 278, 316, 200 }, losses = { 1038, 278, 316, 200 },
-        honorPoints = { 272, 863, 372, 112 }, battles = { 724, 863, 372, 112 }, honorKills = { 1176, 863, 372, 112 },
-    }, illustratedArt),
+    Warsong = setmetatable({ reputationArt = { [890] = "Silverwing", [889] = "WarsongOutriders" } }, illustratedArt),
+    Arathi = setmetatable({ reputationArt = { [509] = "Arathor", [510] = "Defilers" } }, illustratedArt),
 }
 local draftMetric = {
     labelFont = "GameFontNormalSmall", valueFont = "GameFontHighlight", outcomeFont = "GameFontHighlightLarge",

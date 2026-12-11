@@ -3384,7 +3384,7 @@ rectangle decodes pixel-for-pixel against the supplied PNG. Comparison
 with the preceding underlay confirmed identical rows 178–739 and exact
 17-pixel moves of the title and statistic windows up and down respectively.
 
-| Warsong placement | Source pixel coordinates (top-left origin) |
+| Shared illustrated placement (Warsong and Arathi) | Source pixel coordinates (top-left origin) |
 | --- | --- |
 | Map title | x = 724 center, y = 62 top, 644 × 50 |
 | Wins and losses | x = 410 / 1038 centers, y = 278 top, 316 × 200 each |
@@ -3459,33 +3459,17 @@ packing into a 2048 × 2048 uncompressed 32-bit bottom-origin TGA.
 The visible UV rectangle and 800 × 600 display scale match Warsong.
 Both factions use the same background.
 
-| Arathi placement | Source pixel coordinates (top-left origin) |
-| --- | --- |
-| Map title | x = 724 center, y = 79 top, 688 × 50 |
-| Wins and losses | x = 410 / 1038 centers, y = 278 top, 316 × 200 each |
-| Reputation badge | x = 724 center, y = 226 top, 260 × 260 |
-| Standing | x = 724 center, y = 522 top, 600 × 78 |
-| Fill opening | x = 326 left, y = 629 top, 790 × 40 |
-| Honor, battles played and HK | x = 272 / 724 / 1176 centers, y = 863 top, 372 × 112 each |
+Arathi uses the shared Warsong geometry above, including the 240 × 240
+emblem slot, Warsong rim mask, 198 × 198 fallback and full progress track.
+Map-specific configuration selects Arathor (509) or Defilers (510) emblems.
+Reactions 4–8 select the supplied 512 × 512 TGAs, which retain the
+original pixels and alpha. Lower and unavailable standings leave the
+medallion empty. The reputation tooltip and debug controls are shared.
 
-Arathi uses the same illustrated fonts, metric markers and green fill
-renderer as Warsong. The map-specific channel places the shared
-`BattlegroundWarsongFill.tga`, reveal mask and white end glint within
-the wooden track. Arathi uses the same faction and reaction selection
-as Warsong. Reactions 4–8 select the supplied Arathor or Defilers emblems
-for faction IDs 509 and 510 respectively. Lower and unavailable standings
-leave the medallion empty. The reputation tooltip and debug controls are shared.
-
-The ten 512 × 512 images round-trip to 32-bit bottom-origin TGAs
-with their original pixels and alpha. Arathi's wider asymmetric rim and
-gold points use their own 256 × 256 mask. The 260 × 260 art slot keeps
-every emblem on the same center without stretching. The smaller
-204 × 204 inset is used if the mask fails to load. All ten combinations
-were reviewed in 800 × 600 offline composites.
-
-The full-size offline composite checked the title, markers and footer
-over the supplied PNG and sampled the fill at 0%, 1%, 17%, 50%, 75%,
-99% and 100%. Lua tests cover the same fill fractions, both native
+Side-by-side 800 × 600 offline composites use identical metric values
+on both cards. All ten Arathi emblems and the fill at 0%, 1%, 17%, 50%,
+75%, 99% and 100% were checked against the new underlay. The full fill
+alpha stayed inside the new rail. The Warsong comparison was pixel-exact. Lua tests cover the same fill fractions, both native
 faction IDs, all five preview levels, independent reset and the returning
 native tooltip. Existing Warsong layout and archive tests remain in
 the suite. Final in-client rendering remains a live check.

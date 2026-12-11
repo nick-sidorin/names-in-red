@@ -2414,9 +2414,27 @@ local function CheckBookLifecycle()
         local arathiFill = assert(FindRegion(arathiCard, "texture", fillPath))
         local arathiTrack = arathiFill.parent
         local arathiGlint = assert(FindRegion(arathiTrack, "texture", glint.texture))
-        local arathiWidth, arathiHeight = 790 * scale, 40 * scale
+        local arathiWidth, arathiHeight = openingWidth, openingHeight
+        local function SameGeometry(expected, actual)
+            assert(actual.width == expected.width and actual.height == expected.height and actual.font == expected.font)
+            for _, index in ipairs({ 1, 3, 4, 5 }) do
+                assert(actual.anchor[index] == expected.anchor[index])
+            end
+        end
         assert(arathiArt.texcoords[2] == texture.texcoords[2] and arathiArt.texcoords[4] == texture.texcoords[4])
-        assert(arathiFill.anchor[4] == 326 * scale and arathiFill.anchor[5] == -629 * scale)
+        SameGeometry(fill, arathiFill)
+        SameGeometry(track, arathiTrack)
+        assert(arathiGlint.width == glint.width and arathiGlint.height == glint.height)
+        SameGeometry(title, assert(FindText(arathiCard, addon.L.battlegroundArathi)))
+        SameGeometry(standingLabel, assert(FindText(arathiCard, "Friendly fixture")))
+        for _, sample in ipairs({
+            { wins, addon.L.wins }, { losses, addon.L.losses }, { honor, addon.L.honor },
+            { battles, addon.L.overviewTotal }, { hk, addon.L.honorableKills },
+        }) do
+            local label = assert(FindText(arathiCard, sample[2]))
+            SameGeometry(sample[1], label.parent)
+            SameGeometry(assert(FindText(sample[1], sample[2])), label)
+        end
         assert(arathiFill.mask.texture == reveal.texture and arathiGlint.mask.texture == arathiFill.texture)
         assert(arathiGlint.blend == glint.blend)
         for _, percent in ipairs({ 0, 1, 17, 50, 75, 99, 100 }) do
@@ -2434,10 +2452,8 @@ local function CheckBookLifecycle()
         local originalSnapshot = addon.db.battlegroundSummary.reputation[529]
         local emblemPath = "Interface\\AddOns\\NamesInRed\\Art\\"
         local arathiEmblem = assert(FindRegion(arathiCard, "texture", emblemPath .. "ArathorReputation5.tga"))
-        assert(arathiEmblem.anchor[4] == 724 * scale and arathiEmblem.anchor[5] == -226 * scale)
-        assert(arathiEmblem.width == 260 * scale and arathiEmblem.height == arathiEmblem.width)
-        assert(arathiEmblem.mask.bounds == arathiEmblem
-            and arathiEmblem.mask.texture == emblemPath .. "ArathiMedallionMask.tga")
+        SameGeometry(emblem, arathiEmblem)
+        assert(arathiEmblem.mask.bounds == arathiEmblem and arathiEmblem.mask.texture == emblem.mask.texture)
         for _, sample in ipairs({ { "Alliance", 509, "Arathor" }, { "Horde", 510, "Defilers" } }) do
             addon.SetOverviewDebugValue("overviewfaction", sample[1])
             for level = 1, 5 do
