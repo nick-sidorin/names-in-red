@@ -13,7 +13,7 @@ assets = {
     "Art/AllianceProgressFill.tga": (2048, 128, 32),
     "Art/AllianceProgressMask.tga": (1024, 64, 32),
     "Art/BattlegroundAlterac.tga": (512, 512, 32),
-    "Art/BattlegroundArathi.tga": (512, 512, 32),
+    "Art/BattlegroundArathi.tga": (2048, 2048, 32),
     "Art/BattlegroundDarkspear.tga": (512, 512, 32),
     "Art/BattlegroundWarsong.tga": (2048, 2048, 32),
     "Art/BattlegroundWarsongFill.tga": (2048, 128, 32),
@@ -31,7 +31,7 @@ assets = {
     "Art/OverviewProgressGlint.tga": (128, 128, 32),
     "Art/TooltipSkull.tga": (64, 64, 32),
 }
-for family in ("Silverwing", "WarsongOutriders"):
+for family in ("Arathor", "Defilers", "Silverwing", "WarsongOutriders"):
     for standing in range(4, 9):
         assets[f"Art/{family}Reputation{standing}.tga"] = (512, 512, 32)
 

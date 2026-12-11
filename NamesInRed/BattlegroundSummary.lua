@@ -246,11 +246,12 @@ local draftArt = {
     wins = { 94, 75, 110, 100 }, losses = { 406, 75, 110, 100 },
     honorPoints = { 92, 264, 134, 60 }, battles = { 250, 264, 134, 60 }, honorKills = { 408, 264, 134, 60 },
 }
-local warsongReputationArt = { [890] = "Silverwing", [889] = "WarsongOutriders" }
-local warsongArt = {
+-- Illustrated underlays are authored against this shared Warsong geometry.
+local illustratedArt = { __index = {
     width = 1448, height = 1086, canvas = 2048, preserveAspect = true, singleLineTitle = true,
     titleFont = "GameFontNormal", titleScale = 1.25, standingFont = "GameFontNormalLarge2",
-    title = { 724, 62, 644, 50 }, emblem = { 724, 233, 240, 240 }, reputationArt = warsongReputationArt, standing = { 724, 522, 600, 78 },
+    title = { 724, 62, 644, 50 }, emblem = { 724, 233, 240, 240 }, standing = { 724, 522, 600, 78 },
+    emblemMask = "WarsongMedallionMask.tga", fallbackEmblem = { 724, 254, 198, 198 },
     rail = { 723, 630, 754, 80 }, fill = { 346, 647, 754, 46 }, illustratedFill = true,
     wins = { 410, 278, 316, 200 }, losses = { 1038, 278, 316, 200 },
     honorPoints = { 272, 863, 372, 112 }, battles = { 718, 863, 372, 112 }, honorKills = { 1164, 863, 372, 112 },
@@ -258,6 +259,10 @@ local warsongArt = {
         labelFont = "GameFontNormal", valueFont = "GameFontHighlightHuge", outcomeFont = "GameFontHighlightHuge2",
         iconSize = 52, labelHeight = 24, iconLabelHeight = 24, valueHeight = 30, iconValueHeight = 32,
     },
+} }
+local layouts = {
+    Warsong = setmetatable({ reputationArt = { [890] = "Silverwing", [889] = "WarsongOutriders" } }, illustratedArt),
+    Arathi = setmetatable({ reputationArt = { [509] = "Arathor", [510] = "Defilers" } }, illustratedArt),
 }
 local draftMetric = {
     labelFont = "GameFontNormalSmall", valueFont = "GameFontHighlight", outcomeFont = "GameFontHighlightLarge",
@@ -376,7 +381,7 @@ end
 
 function addon.CreateBattlegroundSummaryCard(parent, map)
     local item = maps[map]
-    local layout = item.art == "Warsong" and warsongArt or draftArt
+    local layout = layouts[item.art] or draftArt
     -- Use native font sizes on the illustrated card and retain the draft proportions.
     local pageScale = parent:GetWidth() / (layout.metric and 800 or 400)
     local width, height = parent:GetWidth() / pageScale, parent:GetHeight() / pageScale
@@ -419,14 +424,14 @@ function addon.CreateBattlegroundSummaryCard(parent, map)
     end
     local icon = art:CreateTexture(nil, "ARTWORK")
     Place(icon, layout.emblem)
-    if layout.reputationArt then
+    if layout.emblemMask then
         local mask = art:CreateMaskTexture()
-        if mask:SetTexture(artPath .. "WarsongMedallionMask.tga", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE") then
+        if mask:SetTexture(artPath .. layout.emblemMask, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE") then
             mask:SetAllPoints(icon)
             icon:AddMaskTexture(mask)
         else
             -- The smaller inset keeps the two gold points clear if the mask fails to load.
-            Place(icon, { 724, 254, 198, 198 })
+            Place(icon, layout.fallbackEmblem)
         end
     else
         addon.MaskRoundIcon(art, icon)

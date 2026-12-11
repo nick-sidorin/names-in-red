@@ -3318,11 +3318,11 @@ pixels. The 812 × 670 book has a 65-unit header, 5-unit bottom inset
 and 5 / 7-unit left / right insets. The 800 × 600 content pane is the
 full-size card viewport. The card shares this pane's bounds. Warsong
 places overlays at native font sizes and scales its source-image anchors
-to the pane. Draft cards retain their 400 × 300 reference frame at scale
-2. Physical pixel size depends on UI scale.
+to the pane. Arathi uses the same illustrated display scale. The two
+remaining draft cards retain their 400 × 300 reference frame at scale 2. Physical pixel size depends on UI scale.
 The sidebar retains the localized page tooltip.
 
-The three draft maps keep their 500 × 350 art in 512 × 512 TGAs.
+The two remaining draft maps keep their 500 × 350 art in 512 × 512 TGAs.
 The Warsong artwork is 1448 × 1086, so the complete 4:3 image fills the
 800 × 600 content pane at a uniform scale. The native-size rectangle
 sits at the top-left of a 2048 × 2048 texture. The visible UV extent is
@@ -3384,7 +3384,7 @@ rectangle decodes pixel-for-pixel against the supplied PNG. Comparison
 with the preceding underlay confirmed identical rows 178–739 and exact
 17-pixel moves of the title and statistic windows up and down respectively.
 
-| Warsong placement | Source pixel coordinates (top-left origin) |
+| Shared illustrated placement (Warsong and Arathi) | Source pixel coordinates (top-left origin) |
 | --- | --- |
 | Map title | x = 724 center, y = 62 top, 644 × 50 |
 | Wins and losses | x = 410 / 1038 centers, y = 278 top, 316 × 200 each |
@@ -3450,3 +3450,26 @@ progress tooltip. An explicit faction preview with inaccessible native
 reputation shows a Neutral emblem and 50% test progress, with the
 original character snapshot available again after resetting the preview. The existing PvP Rank tests still cover its own
 faction styling, rank and progress controls.
+
+
+##### Arathi Basin artwork
+
+The owner-supplied Arathi 1448 × 1086 PNG decodes pixel-for-pixel after
+packing into a 2048 × 2048 uncompressed 32-bit bottom-origin TGA.
+The visible UV rectangle and 800 × 600 display scale match Warsong.
+Both factions use the same background.
+
+Arathi uses the shared Warsong geometry above, including the 240 × 240
+emblem slot, Warsong rim mask, 198 × 198 fallback and full progress track.
+Map-specific configuration selects Arathor (509) or Defilers (510) emblems.
+Reactions 4–8 select the supplied 512 × 512 TGAs, which retain the
+original pixels and alpha. Lower and unavailable standings leave the
+medallion empty. The reputation tooltip and debug controls are shared.
+
+Side-by-side 800 × 600 offline composites use identical metric values
+on both cards. All ten Arathi emblems and the fill at 0%, 1%, 17%, 50%,
+75%, 99% and 100% were checked against the new underlay. The full fill
+alpha stayed inside the new rail. The Warsong comparison was pixel-exact. Lua tests cover the same fill fractions, both native
+faction IDs, all five preview levels, independent reset and the returning
+native tooltip. Existing Warsong layout and archive tests remain in
+the suite. Final in-client rendering remains a live check.

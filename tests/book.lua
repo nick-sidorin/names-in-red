@@ -2347,18 +2347,21 @@ local function CheckBookLifecycle()
                 track.scripts.OnLeave(track)
             end
         end
+        local fillPath = "Interface\\AddOns\\NamesInRed\\Art\\BattlegroundWarsongFill.tga"
         addon.SetBattlegroundReputationDebug(3)
         for index, id in ipairs({ 889, 510, 2798, 729 }) do
             bgTabs.Tabs[index].scripts.OnClick(bgTabs.Tabs[index])
             local activeCard = assert(FindText(book, fullNames[index])).parent.parent
-            local activeFill = index == 1 and fill or assert(FindRegion(activeCard, "texture",
-                "Interface\\TargetingFrame\\UI-StatusBar"))
+            local activeFill = assert(FindRegion(activeCard, "texture",
+                index <= 2 and fillPath or "Interface\\TargetingFrame\\UI-StatusBar"))
             local activeTrack = activeFill.parent
             activeTrack.scripts.OnEnter(activeTrack)
             assert(GameTooltip.title == "Faction " .. id)
             assert(tooltipLines[#tooltipLines] == addon.L.overviewTestProgress:format(50))
             activeTrack.scripts.OnLeave(activeTrack)
-            if index ~= 1 then
+            if index == 2 then
+                assert(FindRegion(activeCard, "texture", "Interface\\AddOns\\NamesInRed\\Art\\DefilersReputation6.tga"))
+            elseif index > 2 then
                 assert(FindRegion(activeCard, "texture", "Interface\\Icons\\Achievement_Reputation_06"))
             end
         end
@@ -2402,6 +2405,84 @@ local function CheckBookLifecycle()
         addon.RebuildBattlegroundSummary(addon.db)
         addon.RefreshBattlegroundSummary()
         assert(not fill.shown and not glint.shown)
+        current, minimum, maximum = 1000, 0, 4000
+        addon.RebuildBattlegroundSummary(addon.db)
+        bgTabs.Tabs[2].scripts.OnClick(bgTabs.Tabs[2])
+        local arathiCard = assert(FindText(book, addon.L.battlegroundArathi)).parent.parent
+        local arathiArt = assert(FindRegion(arathiCard, "texture",
+            "Interface\\AddOns\\NamesInRed\\Art\\BattlegroundArathi.tga"))
+        local arathiFill = assert(FindRegion(arathiCard, "texture", fillPath))
+        local arathiTrack = arathiFill.parent
+        local arathiGlint = assert(FindRegion(arathiTrack, "texture", glint.texture))
+        local arathiWidth, arathiHeight = openingWidth, openingHeight
+        local function SameGeometry(expected, actual)
+            assert(actual.width == expected.width and actual.height == expected.height and actual.font == expected.font)
+            for _, index in ipairs({ 1, 3, 4, 5 }) do
+                assert(actual.anchor[index] == expected.anchor[index])
+            end
+        end
+        assert(arathiArt.texcoords[2] == texture.texcoords[2] and arathiArt.texcoords[4] == texture.texcoords[4])
+        SameGeometry(fill, arathiFill)
+        SameGeometry(track, arathiTrack)
+        assert(arathiGlint.width == glint.width and arathiGlint.height == glint.height)
+        SameGeometry(title, assert(FindText(arathiCard, addon.L.battlegroundArathi)))
+        SameGeometry(standingLabel, assert(FindText(arathiCard, "Friendly fixture")))
+        for _, sample in ipairs({
+            { wins, addon.L.wins }, { losses, addon.L.losses }, { honor, addon.L.honor },
+            { battles, addon.L.overviewTotal }, { hk, addon.L.honorableKills },
+        }) do
+            local label = assert(FindText(arathiCard, sample[2]))
+            SameGeometry(sample[1], label.parent)
+            SameGeometry(assert(FindText(sample[1], sample[2])), label)
+        end
+        assert(arathiFill.mask.texture == reveal.texture and arathiGlint.mask.texture == arathiFill.texture)
+        assert(arathiGlint.blend == glint.blend)
+        for _, percent in ipairs({ 0, 1, 17, 50, 75, 99, 100 }) do
+            current = maximum * percent / 100
+            addon.RebuildBattlegroundSummary(addon.db)
+            addon.RefreshBattlegroundSummary()
+            assert(arathiFill:GetWidth() == arathiWidth and arathiFill.height == arathiHeight)
+            assert(arathiFill.shown == (percent > 0) and arathiGlint.shown == arathiFill.shown)
+            if percent > 0 then
+                local edge = arathiWidth * percent / 100
+                assert(math.abs(arathiGlint.anchor[4] - edge) < 0.001)
+                assert(math.abs(arathiFill.mask.anchor[4] - edge - (percent == 100 and arathiHeight or 0)) < 0.001)
+            end
+        end
+        local originalSnapshot = addon.db.battlegroundSummary.reputation[529]
+        local emblemPath = "Interface\\AddOns\\NamesInRed\\Art\\"
+        local arathiEmblem = assert(FindRegion(arathiCard, "texture", emblemPath .. "ArathorReputation5.tga"))
+        SameGeometry(emblem, arathiEmblem)
+        assert(arathiEmblem.mask.bounds == arathiEmblem and arathiEmblem.mask.texture == emblem.mask.texture)
+        for _, sample in ipairs({ { "Alliance", 509, "Arathor" }, { "Horde", 510, "Defilers" } }) do
+            addon.SetOverviewDebugValue("overviewfaction", sample[1])
+            for level = 1, 5 do
+                addon.SetBattlegroundReputationDebug(level)
+                local iconPath = ("%s%sReputation%d.tga"):format(emblemPath, sample[3], level + 3)
+                assert(arathiEmblem.shown and arathiEmblem.texture == iconPath)
+                arathiTrack.scripts.OnEnter(arathiTrack)
+                assert(tooltipLines[#tooltipLines] == addon.L.overviewTestProgress:format(level == 5 and 100 or 50))
+                assert(arathiArt.parent.reputation.factionID == sample[2])
+                arathiTrack.scripts.OnLeave(arathiTrack)
+            end
+        end
+        addon.SetOverviewDebugValue("overviewfaction", nil)
+        addon.SetBattlegroundReputationDebug(0)
+        arathiTrack.scripts.OnEnter(arathiTrack)
+        assert(GameTooltip.title == "Faction fixture" and tooltipLines[#tooltipLines] == "4000 / 4000")
+        arathiTrack.scripts.OnLeave(arathiTrack)
+        assert(addon.db.battlegroundSummary.reputation[529] == originalSnapshot)
+        assert(arathiEmblem.shown and arathiEmblem.texture == emblemPath .. "ArathorReputation5.tga")
+        for _, reaction in ipairs({ 1, 2, 3, 0 }) do
+            standing = reaction
+            addon.RebuildBattlegroundSummary(addon.db)
+            addon.RefreshBattlegroundSummary()
+            assert(not arathiEmblem.shown)
+        end
+        standing = 5
+        addon.RebuildBattlegroundSummary(addon.db)
+        bgTabs.Tabs[1].scripts.OnClick(bgTabs.Tabs[1])
+        assert(emblem.shown and emblem.texture == emblemPath .. "SilverwingReputation5.tga")
         local archive = {}
         local function Save(id, map, name, honor)
             local match = { id = id, map = map, name = name, localTeam = 1, winner = 1,
@@ -2425,7 +2506,7 @@ local function CheckBookLifecycle()
             for other, name in ipairs(fullNames) do assert((FindText(book, name) ~= nil) == (other == index)) end
             local card = assert(FindText(book, fullNames[index])).parent.parent
             local bg = assert(FindRegion(card, "texture", "Interface\\AddOns\\NamesInRed\\Art\\Battleground" .. key .. ".tga"))
-            assert(card.bounds == canvas and bg.parent.scale == (index == 1 and 1 or 2) and not card.scripts.OnMouseUp)
+            assert(card.bounds == canvas and bg.parent.scale == (index <= 2 and 1 or 2) and not card.scripts.OnMouseUp)
             if index == 2 then assert(FindText(card, "13") and FindText(card, "-")) end
         end
         assert(#scrollFrames == scrollCount)
