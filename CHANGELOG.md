@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.1.0
+
+- **PvP Rank** is the journal's landing page. See your current rank, progress, earned Honor and lifetime Honorable Kills. Battlegrounds played and won use the game's lifetime statistics. Unavailable totals display a dash.
+- **Battlegrounds** has four illustrated pages for Warsong Gulch, Arathi Basin, Darkspear Islands and Alterac Valley. See faction reputation, five standing emblems for each faction, map-themed progress bars and battle, victory, defeat, Honor and Honorable Kill totals from your saved history.
+- **Battle History** archives completed battlegrounds. Browse personal results and open the saved, sortable scoreboard, including available rosters, combat statistics and map objectives. Team results and confirmed personal finishing blows are displayed separately. Unknown values stay unknown.
+- Opponent profiles separate open-world skirmish statistics from battleground statistics. Review opposing battleground appearances and confirmed personal finishing blows and deaths. Historical events without a verified battle can still count in your opponent summary.
+- Earned Honor now includes reliably identified non-combat grants, including quest rewards. Spending Honor does not reduce the earned total, and repeated evidence does not award it twice.
+- World skirmishes better retain confirmed early and late allies and join supported pursuits across brief combat gaps. Historical recovery can restore sufficiently documented rosters, outcomes, rewards and battle segments without duplicating them after reload.
+- Mixed PvE and PvP Damage Meter data now uses corroborated player activity. When a creature delivers the lethal blow, the timeline can retain the creature as the finisher and separately record verified hostile player pressure.
+- Expanded battleground diagnostics and preview controls support testing without altering saved scores or reputation. Existing histories remain available. Client restrictions can still leave participants, finishing blows or outcomes unknown.
+
 ## 2.0.1
 
 - Open the journal on your most recent rival after login or reload. The list stays alphabetical and scrolls to the selected rival. Reopening keeps your current view.
