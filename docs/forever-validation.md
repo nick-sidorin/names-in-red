@@ -3318,11 +3318,12 @@ pixels. The 812 × 670 book has a 65-unit header, 5-unit bottom inset
 and 5 / 7-unit left / right insets. The 800 × 600 content pane is the
 full-size card viewport. The card shares this pane's bounds. Warsong
 places overlays at native font sizes and scales its source-image anchors
-to the pane. Draft cards retain their 400 × 300 reference frame at scale
-2. Physical pixel size depends on UI scale.
+to the pane. Arathi and Darkspear use the same illustrated display scale.
+The remaining Alterac draft uses its 400 × 300 reference frame at scale 2.
+Physical pixel size depends on UI scale.
 The sidebar retains the localized page tooltip.
 
-The three draft maps keep their 500 × 350 art in 512 × 512 TGAs.
+The Alterac draft keeps its 500 × 350 art in a 512 × 512 TGA.
 The Warsong artwork is 1448 × 1086, so the complete 4:3 image fills the
 800 × 600 content pane at a uniform scale. The native-size rectangle
 sits at the top-left of a 2048 × 2048 texture. The visible UV extent is
@@ -3357,7 +3358,7 @@ A custom fill texture can be supplied separately if the final art needs
 one. Its visible content must fit the 280 × 16 opening and its alpha can
 define the desired highlights and edges.
 
-The three other packaged underlays are geometric drafts. Tests check four
+The remaining Alterac underlay is a geometric draft. Tests check four
 separate textures and their UVs, absence of a scroll frame, card bounds, overlay
 positions, and zero, partial, unavailable and maximum progress. Open the
 preview in Forever to evaluate actual glyph fit, texture loading and fill
@@ -3384,7 +3385,7 @@ rectangle decodes pixel-for-pixel against the supplied PNG. Comparison
 with the preceding underlay confirmed identical rows 178–739 and exact
 17-pixel moves of the title and statistic windows up and down respectively.
 
-| Warsong placement | Source pixel coordinates (top-left origin) |
+| Shared illustrated placement (Warsong, Arathi and Darkspear) | Source pixel coordinates (top-left origin) |
 | --- | --- |
 | Map title | x = 724 center, y = 62 top, 644 × 50 |
 | Wins and losses | x = 410 / 1038 centers, y = 278 top, 316 × 200 each |
@@ -3450,3 +3451,105 @@ progress tooltip. An explicit faction preview with inaccessible native
 reputation shows a Neutral emblem and 50% test progress, with the
 original character snapshot available again after resetting the preview. The existing PvP Rank tests still cover its own
 faction styling, rank and progress controls.
+
+
+##### Arathi Basin artwork
+
+The owner-supplied Arathi 1448 × 1086 PNG decodes pixel-for-pixel after
+packing into a 2048 × 2048 uncompressed 32-bit bottom-origin TGA.
+The visible UV rectangle and 800 × 600 display scale match Warsong.
+Both factions use the same background.
+
+Arathi uses the shared Warsong geometry above, including the 240 × 240
+emblem slot, Warsong rim mask, 198 × 198 fallback and full progress track.
+Map-specific configuration selects Arathor (509) or Defilers (510) emblems.
+Reactions 4–8 select the supplied 512 × 512 TGAs, which retain the
+original pixels and alpha. Lower and unavailable standings leave the
+medallion empty. The reputation tooltip and debug controls are shared.
+
+Side-by-side 800 × 600 offline composites use identical metric values
+on both cards. All ten Arathi emblems and the fill at 0%, 1%, 17%, 50%,
+75%, 99% and 100% were checked against the new underlay. The full fill
+alpha stayed inside the new rail. The Warsong comparison was pixel-exact. Lua tests cover the same fill fractions, both native
+faction IDs, all five preview levels, independent reset and the returning
+native tooltip. Existing Warsong layout and archive tests remain in
+the suite. Final in-client rendering remains a live check.
+
+##### Darkspear Islands illustrated underlay and emblems
+
+The supplied 1448 × 1086 underlay decodes pixel-for-pixel after
+packing into a 2048 × 2048 uncompressed 32-bit bottom-origin TGA.
+Darkspear uses the shared Warsong placement, medallion mask, fallback,
+green fill, reveal and glint. The existing faction IDs 2799 and 2798
+select the Theramore and Darkspear Raiders emblems respectively.
+Reactions 4–8 use the ten 512 × 512 artwork textures. Lower and
+unavailable standings retain the empty medallion state.
+
+The three-way offline composite used identical fixture values at
+800 × 600 per map. All ten Darkspear emblems and the fill at 0%, 1%,
+17%, 50%, 75%, 99% and 100% were checked. The source has a faint
+horizontal tonal boundary below the rail. The full-width fill touches
+small areas of the inner gold trim near both rounded ends. The supplied
+art and shared coordinates were retained for client review. Warsong
+and Arathi reference composites matched the preceding preview exactly.
+
+Lua tests compare anchors and dimensions across the illustrated cards,
+verify all Darkspear standings and masks, and exercise progress, tab
+changes and reset to native data. Final in-client rendering remains a
+live check.
+
+##### Alterac Valley illustrated underlay and emblems
+
+The supplied 1448 × 1086 artwork round-trips pixel-for-pixel through
+the shared 2048 × 2048 uncompressed 32-bit bottom-origin TGA format.
+The visible UV rectangle fills the 800 × 600 card. Alterac uses the
+same Warsong overlay geometry, medallion mask, green fill, reveal and
+glint as the other three maps. Faction IDs 730 and 729 select the
+existing Stormpike and Frostwolf textures for reactions 4–8.
+
+The [four-map comparison](validation-assets/battleground-comparison.png)
+uses an 800 × 600 render of each page with identical fixture values.
+The offline review checked both five-emblem sets and the fill at
+0%, 1%, 17%, 50%, 75%, 99% and 100%. The winter background reduces
+contrast behind the standing label compared with the other cards.
+The label remained readable in the composite. Final readability and
+texture rendering require a live Forever check.
+
+The book regression tests check the Alterac texture and UVs, shared
+anchors and sizes, both faction overrides, all five reactions, fill
+and glint, switching tabs, and restoration of real reputation.
+
+##### Battleground medallion fit, fill colors, and names
+
+The approved preview was `a92f9fb`. The updated artwork comparison uses
+the same four 800 × 600 slots with the same fixture stats and 75% progress.
+The four underlays and all 40 emblem textures retain their original bytes.
+
+The old 240-pixel slot exposed about 225 × 215 source pixels at the
+shared mask's 50% alpha bounds. The 512 × 512 Darkspear and Alterac
+textures reach all four sides at 50% alpha, so transparent padding does
+not explain the seam. Ray sampling of the painted inner rim at 3° intervals
+gave horizontal spans of about 240 px for Darkspear and 235 px for
+Alterac. Top-to-bottom spans beside the pointed ornaments were about
+239–240 px and 237–239 px respectively. Darkspear is visibly asymmetric
+vertically. Both apertures now use a 264-pixel square centered on the same
+(724, 353) source point and a traced alpha mask fitted to their inner
+rims. The masks retain the upper and lower ornament cut-ins. The shared
+fallback remains available and neither Warsong nor Arathi changes fit.
+
+Arathi, Darkspear and Alterac use separate color versions of the Warsong
+fill based on #D6AE43, #40B9B2 and #A2B1CD. Each version preserves the
+source per-pixel alpha and HSV value. The shared bar still reveals fixed
+artwork and uses the active map's fill alpha for the white additive glint.
+Warsong and PvP Rank retain their existing textures and behavior.
+
+- [Four pages at 800 × 600 each](validation-assets/battleground-comparison.png)
+- [Both factions and all five reactions on both adjusted maps](validation-assets/battleground-medallion-fit.png)
+- [Four fills at 0%, 1%, 17%, 50%, 75%, 99% and 100%, top to bottom](validation-assets/battleground-progress-colors.png)
+- [Full and short names across the 12 supported locales](battleground-name-audit.md)
+
+The book tests exercise the common anchors, both new mask paths, fill
+and glint selection, the seven progress samples, tab and faction changes
+and return to native reputation. The archive test checks that a confirmed
+Forever 2997/1157 native name supersedes its fallback. Live rendering and
+the localized queue strings remain separate from this offline validation.
