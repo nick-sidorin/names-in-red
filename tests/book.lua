@@ -2352,20 +2352,15 @@ local function CheckBookLifecycle()
         for index, id in ipairs({ 889, 510, 2798, 729 }) do
             bgTabs.Tabs[index].scripts.OnClick(bgTabs.Tabs[index])
             local activeCard = assert(FindText(book, fullNames[index])).parent.parent
-            local activeFill = assert(FindRegion(activeCard, "texture",
-                index <= 3 and fillPath or "Interface\\TargetingFrame\\UI-StatusBar"))
+            local activeFill = assert(FindRegion(activeCard, "texture", fillPath))
             local activeTrack = activeFill.parent
             activeTrack.scripts.OnEnter(activeTrack)
             assert(GameTooltip.title == "Faction " .. id)
             assert(tooltipLines[#tooltipLines] == addon.L.overviewTestProgress:format(50))
             activeTrack.scripts.OnLeave(activeTrack)
-            if index == 2 then
-                assert(FindRegion(activeCard, "texture", "Interface\\AddOns\\NamesInRed\\Art\\DefilersReputation6.tga"))
-            elseif index == 3 then
-                assert(FindRegion(activeCard, "texture", "Interface\\AddOns\\NamesInRed\\Art\\DarkspearRaidersReputation6.tga"))
-            elseif index == 4 then
-                assert(FindRegion(activeCard, "texture", "Interface\\Icons\\Achievement_Reputation_06"))
-            end
+            local family = ({ "WarsongOutriders", "Defilers", "DarkspearRaiders", "Frostwolf" })[index]
+            assert(FindRegion(activeCard, "texture",
+                "Interface\\AddOns\\NamesInRed\\Art\\" .. family .. "Reputation6.tga"))
         end
         bgTabs.Tabs[1].scripts.OnClick(bgTabs.Tabs[1])
         addon.SetBattlegroundReputationDebug(0)
@@ -2488,56 +2483,63 @@ local function CheckBookLifecycle()
         addon.RebuildBattlegroundSummary(addon.db)
         bgTabs.Tabs[1].scripts.OnClick(bgTabs.Tabs[1])
         assert(emblem.shown and emblem.texture == emblemPath .. "SilverwingReputation5.tga")
-        do
-            bgTabs.Tabs[3].scripts.OnClick(bgTabs.Tabs[3])
-            local darkspearCard = assert(FindText(book, addon.L.battlegroundDarkspear)).parent.parent
-            local darkspearEmblem = assert(FindRegion(darkspearCard, "texture", emblemPath .. "TheramoreReputation5.tga"))
-            SameGeometry(emblem, darkspearEmblem)
-            assert(darkspearEmblem.mask.bounds == darkspearEmblem
-                and darkspearEmblem.mask.texture == emblem.mask.texture)
-            local darkspearArt = assert(FindRegion(darkspearCard, "texture", emblemPath .. "BattlegroundDarkspear.tga"))
-            assert(darkspearArt.texcoords[2] == texture.texcoords[2] and darkspearArt.texcoords[4] == texture.texcoords[4])
-            SameGeometry(title, assert(FindText(darkspearCard, addon.L.battlegroundDarkspear)))
-            SameGeometry(standingLabel, assert(FindText(darkspearCard, "Friendly fixture")))
+        for _, fixture in ipairs({
+            { 3, "Darkspear", 2997, 2799, "Theramore", 2798, "DarkspearRaiders" },
+            { 4, "Alterac", 30, 730, "Stormpike", 729, "Frostwolf" },
+        }) do
+            local index, key, map, allianceID, allianceArt, hordeID, hordeArt = unpack(fixture)
+            local tab = bgTabs.Tabs[index]
+            tab.scripts.OnClick(tab)
+            local name = fullNames[index]
+            local allianceEmblem = emblemPath .. allianceArt .. "Reputation5.tga"
+            local mapCard = assert(FindText(book, name)).parent.parent
+            local mapEmblem = assert(FindRegion(mapCard, "texture", allianceEmblem))
+            SameGeometry(emblem, mapEmblem)
+            assert(mapEmblem.mask.bounds == mapEmblem
+                and mapEmblem.mask.texture == emblem.mask.texture)
+            local mapArt = assert(FindRegion(mapCard, "texture", emblemPath .. "Battleground" .. key .. ".tga"))
+            assert(mapArt.texcoords[2] == texture.texcoords[2] and mapArt.texcoords[4] == texture.texcoords[4])
+            SameGeometry(title, assert(FindText(mapCard, name)))
+            SameGeometry(standingLabel, assert(FindText(mapCard, "Friendly fixture")))
             for _, sample in ipairs({
                 { wins, addon.L.wins }, { losses, addon.L.losses }, { honor, addon.L.honor },
                 { battles, addon.L.overviewTotal }, { hk, addon.L.honorableKills },
             }) do
-                local label = assert(FindText(darkspearCard, sample[2]))
+                local label = assert(FindText(mapCard, sample[2]))
                 SameGeometry(sample[1], label.parent)
                 SameGeometry(assert(FindText(sample[1], sample[2])), label)
             end
-            local darkspearFill = assert(FindRegion(darkspearCard, "texture", fillPath))
-            local darkspearGlint = assert(FindRegion(darkspearFill.parent, "texture", glint.texture))
-            SameGeometry(fill, darkspearFill)
-            SameGeometry(track, darkspearFill.parent)
-            assert(darkspearFill.mask.texture == reveal.texture and darkspearGlint.mask.texture == fillPath)
-            CheckIllustratedFill(darkspearFill, darkspearGlint)
-            local saved = addon.db.battlegroundSummary.reputation[2997]
-            for _, sample in ipairs({ { "Alliance", 2799, "Theramore" }, { "Horde", 2798, "DarkspearRaiders" } }) do
+            local mapFill = assert(FindRegion(mapCard, "texture", fillPath))
+            local mapGlint = assert(FindRegion(mapFill.parent, "texture", glint.texture))
+            SameGeometry(fill, mapFill)
+            SameGeometry(track, mapFill.parent)
+            assert(mapFill.mask.texture == reveal.texture and mapGlint.mask.texture == fillPath)
+            CheckIllustratedFill(mapFill, mapGlint)
+            local saved = addon.db.battlegroundSummary.reputation[map]
+            for _, sample in ipairs({ { "Alliance", allianceID, allianceArt }, { "Horde", hordeID, hordeArt } }) do
                 addon.SetOverviewDebugValue("overviewfaction", sample[1])
                 for level = 1, 5 do
                     addon.SetBattlegroundReputationDebug(level)
-                    assert(darkspearEmblem.shown and darkspearEmblem.texture ==
+                    assert(mapEmblem.shown and mapEmblem.texture ==
                         ("%s%sReputation%d.tga"):format(emblemPath, sample[3], level + 3))
-                    darkspearFill.parent.scripts.OnEnter(darkspearFill.parent)
+                    mapFill.parent.scripts.OnEnter(mapFill.parent)
                     assert(tooltipLines[#tooltipLines] == addon.L.overviewTestProgress:format(level == 5 and 100 or 50))
-                    assert(darkspearEmblem.parent.reputation.factionID == sample[2])
-                    darkspearFill.parent.scripts.OnLeave(darkspearFill.parent)
+                    assert(mapEmblem.parent.reputation.factionID == sample[2])
+                    mapFill.parent.scripts.OnLeave(mapFill.parent)
                 end
             end
             addon.SetOverviewDebugValue("overviewfaction", nil)
             addon.SetBattlegroundReputationDebug(0)
-            assert(addon.db.battlegroundSummary.reputation[2997] == saved)
-            assert(darkspearEmblem.texture == emblemPath .. "TheramoreReputation5.tga")
-            darkspearFill.parent.scripts.OnEnter(darkspearFill.parent)
+            assert(addon.db.battlegroundSummary.reputation[map] == saved)
+            assert(mapEmblem.texture == allianceEmblem)
+            mapFill.parent.scripts.OnEnter(mapFill.parent)
             assert(tooltipLines[#tooltipLines] == "4000 / 4000")
-            darkspearFill.parent.scripts.OnLeave(darkspearFill.parent)
+            mapFill.parent.scripts.OnLeave(mapFill.parent)
             for _, reaction in ipairs({ 3, 0 }) do
                 standing = reaction
                 addon.RebuildBattlegroundSummary(addon.db)
                 addon.RefreshBattlegroundSummary()
-                assert(not darkspearEmblem.shown)
+                assert(not mapEmblem.shown)
             end
             standing = 5
             addon.RebuildBattlegroundSummary(addon.db)
@@ -2569,7 +2571,7 @@ local function CheckBookLifecycle()
             for other, name in ipairs(fullNames) do assert((FindText(book, name) ~= nil) == (other == index)) end
             local card = assert(FindText(book, fullNames[index])).parent.parent
             local bg = assert(FindRegion(card, "texture", "Interface\\AddOns\\NamesInRed\\Art\\Battleground" .. key .. ".tga"))
-            assert(card.bounds == canvas and bg.parent.scale == (index <= 3 and 1 or 2) and not card.scripts.OnMouseUp)
+            assert(card.bounds == canvas and bg.parent.scale == 1 and not card.scripts.OnMouseUp)
             if index == 2 then assert(FindText(card, "13") and FindText(card, "-")) end
         end
         assert(#scrollFrames == scrollCount)

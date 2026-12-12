@@ -3497,3 +3497,24 @@ Lua tests compare anchors and dimensions across the illustrated cards,
 verify all Darkspear standings and masks, and exercise progress, tab
 changes and reset to native data. Final in-client rendering remains a
 live check.
+
+##### Alterac Valley illustrated underlay and emblems
+
+The supplied 1448 × 1086 artwork round-trips pixel-for-pixel through
+the shared 2048 × 2048 uncompressed 32-bit bottom-origin TGA format.
+The visible UV rectangle fills the 800 × 600 card. Alterac uses the
+same Warsong overlay geometry, medallion mask, green fill, reveal and
+glint as the other three maps. Faction IDs 730 and 729 select the
+existing Stormpike and Frostwolf textures for reactions 4–8.
+
+The [four-map comparison](validation-assets/battleground-comparison.png)
+uses an 800 × 600 render of each page with identical fixture values.
+The offline review checked both five-emblem sets and the fill at
+0%, 1%, 17%, 50%, 75%, 99% and 100%. The winter background reduces
+contrast behind the standing label compared with the other cards.
+The label remained readable in the composite. Final readability and
+texture rendering require a live Forever check.
+
+The book regression tests check the Alterac texture and UVs, shared
+anchors and sizes, both faction overrides, all five reactions, fill
+and glint, switching tabs, and restoration of real reputation.
