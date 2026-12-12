@@ -95,6 +95,18 @@ remain pending. Shared forest underlay for both factions. No runtime merge
 or release.
 
 
+### Battlegrounds artwork geometry — 10 December 2026
+
+The owner compared the Warsong and Arathi pages in Forever and accepted Warsong as the fixed visual geometry master; Arathi was rejected for displaced and differently sized components, heavier decoration and distracting scenery. PR #87 remains open at the audited preview revision 95dce6514c61e24e3d3288551bbc7bd41cfd3503; the owner screenshots show the earlier native-handshake Arathi state, so they do not validate the latest reputation emblems. The packaged underlays and runtime layout confirm geometry differences. All future underlays must match the Warsong title, medallion opening, outcome and standing clearances, rail/fill and footer geometry, with one shared dynamic layout. Preserve Warsong unchanged. Arathi retains its map-specific architecture and wheat/timber theme, with subdued sunny scenery. See the fixed geometry contract in battleground-product-direction.md. All eight five-stage reputation illustration families have been prepared; integration and real-client acceptance remain separate. Next redesign Arathi against the locked master, then Darkspear and Alterac; holiday banner art remains deferred pending reference confirmation. No runtime merge or release authorized by this audit.
+
+### Four-map live preview acceptance — 13 December 2026
+
+The owner supplied eight live screenshots showing all four illustrated pages for both factions at Revered and roughly half progress. The improved Darkspear and Alterac emblem fit, map-specific green/gold/turquoise/snow-blue fill palette, consistent placement and undimmed Alterac artwork are visually accepted at the shown UI scale. Keep turquoise for Darkspear; no further art iteration requested. Exact preview revision, other standings, fill endpoints and localization audit remain to be verified against engineering evidence. The open implementation PR must be reviewed at its exact head with green Checks and reconciled with this documentation before merge; no release authorization.
+
+### Integrated release candidate — 13 December 2026
+
+The full four-map preview is on `feature/alterac-underlay-preview` at `cc7aac74a2fac14752ee9bb7b09f7995bec7259d`, nine commits ahead of main and five ahead of #87 with no divergence from either. Push CI run 49021537183 passed Checks and produced the matching preview artifact. The owner visually accepted both faction sets and palette at Revered in the client; installed SHA remains unconfirmed. Keep the existing artwork. The stale #85 documentation branch diverged from main and includes earlier runtime history despite its docs-only title; preserve its independent preview-control requirements (now reconciled in battleground-product-direction.md), check for any remaining unique changes and retire only once accounted for. Consolidate #87 and its descendant preview branch in one reviewed integration PR rather than reapplying intermediate artwork. Main is sixteen commits ahead of v2.0.1 at the review checkpoint, including #86 world-skirmish continuity and mixed-meter recovery (automated tests passed; live verification still open). The owner requests one stable release containing all approved unreleased work after exact-head checks, integrated regression/preview verification, and the established owner-authorized publishing workflow. No merge or publication has yet occurred in this review.
+
 ### World continuity and late intervention follow-up
 
 #78 handles the confirmed 1.241-second gap with delayed hostile combat flag,
