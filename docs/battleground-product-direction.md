@@ -90,8 +90,7 @@ for the character's side. Use a prominent standing emblem with a themed
 progress bar below it, following the illustrated PvP Rank asset approach.
 Create four separate equal-dimension painted UI underlays, not a single
 combined sheet and not an assembly of generic runtime decorative panels.
-All four share the same content hierarchy and safe text areas, with geometry fitted to the actual artwork; they
-have distinct map-specific artwork and decorative progress-bar containers.
+All four share one fixed geometry, taken from the owner-approved Warsong Gulch layout at 1448 × 1086 visible source pixels (800 × 600 content pane). Map-specific art changes the theme, not the layout. Keep the title niche, central medallion opening and outer envelope, outcome slots, standing-label clearance, progress rail and fill opening, footer boundary and dividers, and all dynamic anchors and sizes identical. Do not fit per-map anchors to newly generated art; fit the art to the master. Preserve comparable frame thickness, decorative mass and negative space. Use subdued, low-detail scenery in the text and marker zones; bright daylight may be suggested by the scene, with grading only if needed for legibility; preserve the accepted undimmed Alterac variant. Arathi retains its wheat, timber, stone and settlement motifs with sunny daylight, not gloomy storm clouds. No changes to the approved Warsong art or geometry.
 Bake the frame and empty bar channel into each underlay; draw the actual
 progress fill, current standing emblem, localized text and all numeric
 values dynamically. Do not bake data, labels or the filled progress state
@@ -99,9 +98,7 @@ into the artwork. Use the existing PvP Rank textures and layered rendering
 as the technical reference. The Warsong master candidate has a wide title
 niche integrated into the upper border, a compact central emblem surround,
 a clear standing-label area, a wooden leafy empty rail and one calm footer
-for three metrics. Fit runtime anchors to the approved painted apertures;
-validate actual localized glyphs and fill endpoints in the client before
-freezing common geometry for the remaining three underlays. Preserve the
+for three metrics. Use the existing Warsong runtime anchors as the fixed master for every illustrated map; validate actual localized glyphs and fill endpoints in the client. Preserve the
 original art rather than regenerating it during engineering integration.
 The owner selected the 1536 × 1152 text-free, muted 4:3 Warsong illustration with the
 Silverwing Sentinels banner on the left and Horde banner on the right, no
@@ -129,6 +126,13 @@ Do not commission negative-standing art. Unknown standing must remain
 unknown and must not be presented as earned Neutral reputation.
 The shared map art and existing PvP Rank remain unchanged.
 
+
+**Fixed geometry contract (10 December 2026).** The reference is `BattlegroundWarsong.tga` and its `Warsong` layout in `BattlegroundSummary.lua` (as packaged in PR #87 preview `95dce6514c61e24e3d3288551bbc7bd41cfd3503`). Slots are `(center x, top y, width, height)` in visible 1448 × 1086 pixels, except fill `(left x, top y, width, height)`: title `(724,62,644,50)`; emblem `(724,233,240,240)`; standing `(724,522,600,78)`; wins `(410,278,316,200)`; losses `(1038,278,316,200)`; rail `(723,630,754,80)`; fill `(346,647,754,46)`; honor `(272,863,372,112)`; battles `(718,863,372,112)`; HK `(1164,863,372,112)`. The visible circular aperture is smaller than the emblem texture slot; reproduce the approved rim and mask fit, including fallback alignment. These are shared, not per-map adjustable defaults. Validate artwork apertures independently of Lua coordinates. Compare overlay composites and same-scale in-game switching with representative values, both factions, all standings, localized labels, and progress endpoints. Do not approve on CI alone.
+
+**Live four-map polish (12 December 2026).** The owner supplied client screenshots of all four illustrated pages. Preserve the existing underlays and shared layout: the Darkspear and Alterac standing images appear undersized relative to their painted openings. Measure the actual packaged alpha bounds, texture coordinates, mask and aperture before changing anything. Normalize source padding first when present; if needed, allow only a centered artwork-fit/mask parameter for those maps (not a different shared slot or changed frame). Apply consistently to both factions and all five standings, preserve aspect ratio and avoid a visible gap or artwork covering the rim. Preserve Warsong and Arathi fit. Progress fill colors are map themes, not faction or standing colors: preserve Warsong green, use warm wheat gold for Arathi, marine turquoise for Darkspear (initial trial), and light desaturated snow blue-gray for Alterac (sampled art reference approximately #A2B1CD). Reuse the existing fill geometry, shading, mask, highlight and progressive reveal; reset the color/texture on tab changes. In the owner's 13 December live visual review, all four pages were shown for both factions at Revered and roughly half progress. The tighter Darkspear and Alterac emblem fit, map-specific palette, shared placement and undimmed Alterac scenery were visually acceptable at the shown UI scale. Retain the marine turquoise Darkspear fill for now; no further art iteration is requested. This is visual acceptance, not verification of other standings, endpoint behavior, all locales or exact build provenance. Full map names must follow actual Forever client localization by stable map/list identity, with source-verified localized fallback names for unavailable/locked maps. Short tab labels are separately authored localized abbreviations of those canonical names; check all supported locales for meaning, fit and full-name hover. Do not invent a custom-map translation when evidence is unavailable; report unresolved locales and distinguish native evidence from fallback. These are presentation corrections, not changes to stored statistics, reputation, or map identity.
+
+For visual testing, keep the existing session-only `/nirdebug overviewfaction alliance|horde|reset` switch shared with PvP Rank, and independent `/nirdebug reputation 1–5` (native reactions 4–8), with `0` or `reset` restoring live standing. Both controls work with the book closed, survive view changes and ordinary refreshes, and clear on reload. Use presentation-only snapshots; any mock standing/progress must be visibly distinguished as test data in the reputation tooltip. Never mutate character faction, native reputation, saved aggregates or rival scores. A faction-only preview may show unavailable reputation. The title uses a stable, moderately sized localized font baseline and fits long names without accumulating scale across refreshes.
+
 The card also includes recorded Battles, Victories, Defeats, Honorable Kills
 and earned Honor. The owner explicitly retained victories and defeats after
 the initial reputation-focused discussion; they should be more prominent
@@ -137,7 +141,7 @@ Remove the battle counter from the title area. The footer has three equal
 slots: Honor left, Total battles (ruRU: «Всего сражений») center, Honorable
 Kills right, consistent with PvP Rank's reward order. All four Forever maps
 have faction reputation tracks. When native reputation is unavailable, do
-not fabricate standing. Exact geometry and art await visual review. Do not
+not fabricate standing. Warsong geometry is the fixed master; the four-map artwork is visually accepted at the shown UI scale. Do not
 add damage, healing or objective totals to this overview.
 
 Reputation is live native faction standing and progress, including activity
@@ -161,11 +165,7 @@ is not another battle. The archive is the source of truth for the five counters.
 The card itself is informational, not a clickable history filter. The
 separate battle history remains independently accessible. PR #80's tabbed
 prototype reuses the approved subdued Warsong artwork, green masked fill
-and the tested uncompressed bottom-origin TGA convention. The other three
-underlays remain drafts. Verify native tab fit, localization, full-size
-readability, reputation rendering and fill endpoints in Forever before
-locking the template and commissioning the remaining art. No live acceptance
-or release of the progression page yet.
+and the tested uncompressed bottom-origin TGA convention. The owner accepted the Warsong master on 10 December and the corrected four-map artwork on 13 December. Preserve the accepted artwork, including the undimmed Alterac landscape. Shared dynamic anchors remain fixed; only the measured centered Darkspear and Alterac artwork fit is an approved size exception. Engineering and release verification remain separate from visual acceptance.
 
 ## 4. Rival profiles and personal BG score
 
