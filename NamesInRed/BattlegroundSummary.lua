@@ -262,9 +262,20 @@ local illustratedArt = { __index = {
 } }
 local layouts = {
     Warsong = setmetatable({ reputationArt = { [890] = "Silverwing", [889] = "WarsongOutriders" } }, illustratedArt),
-    Arathi = setmetatable({ reputationArt = { [509] = "Arathor", [510] = "Defilers" } }, illustratedArt),
-    Darkspear = setmetatable({ reputationArt = { [2799] = "Theramore", [2798] = "DarkspearRaiders" } }, illustratedArt),
-    Alterac = setmetatable({ reputationArt = { [730] = "Stormpike", [729] = "Frostwolf" } }, illustratedArt),
+    Arathi = setmetatable({
+        reputationArt = { [509] = "Arathor", [510] = "Defilers" },
+        fillArt = "BattlegroundArathiFill.tga",
+    }, illustratedArt),
+    Darkspear = setmetatable({
+        reputationArt = { [2799] = "Theramore", [2798] = "DarkspearRaiders" },
+        emblemSize = 264, emblemMask = "BattlegroundDarkspearMedallionMask.tga",
+        fillArt = "BattlegroundDarkspearFill.tga",
+    }, illustratedArt),
+    Alterac = setmetatable({
+        reputationArt = { [730] = "Stormpike", [729] = "Frostwolf" },
+        emblemSize = 264, emblemMask = "BattlegroundAlteracMedallionMask.tga",
+        fillArt = "BattlegroundAlteracFill.tga",
+    }, illustratedArt),
 }
 local draftMetric = {
     labelFont = "GameFontNormalSmall", valueFont = "GameFontHighlight", outcomeFont = "GameFontHighlightLarge",
@@ -325,7 +336,7 @@ local function ProgressTrack(card, Place, scaleX, scaleY, tint, hasArt, layout)
     local mask, setGlint
     if layout.illustratedFill then
         local reveal = track:CreateMaskTexture()
-        local fillPath = artPath .. "BattlegroundWarsongFill.tga"
+        local fillPath = artPath .. (layout.fillArt or "BattlegroundWarsongFill.tga")
         if reveal:SetTexture(artPath .. "AllianceProgressMask.tga", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
             and fill:SetTexture(fillPath) then
             mask = reveal
@@ -425,7 +436,13 @@ function addon.CreateBattlegroundSummaryCard(parent, map)
         titleFile, titleSize, titleFlags = file, baseSize * layout.titleScale, flags
     end
     local icon = art:CreateTexture(nil, "ARTWORK")
-    Place(icon, layout.emblem)
+    local emblemSlot = layout.emblem
+    if layout.emblemSize then
+        local x, y, _, height = unpack(emblemSlot)
+        local size = layout.emblemSize
+        emblemSlot = { x, y + (height - size) / 2, size, size }
+    end
+    Place(icon, emblemSlot)
     if layout.emblemMask then
         local mask = art:CreateMaskTexture()
         if mask:SetTexture(artPath .. layout.emblemMask, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE") then

@@ -3518,3 +3518,38 @@ texture rendering require a live Forever check.
 The book regression tests check the Alterac texture and UVs, shared
 anchors and sizes, both faction overrides, all five reactions, fill
 and glint, switching tabs, and restoration of real reputation.
+
+##### Battleground medallion fit, fill colors, and names
+
+The approved preview was `a92f9fb`. The updated artwork comparison uses
+the same four 800 × 600 slots with the same fixture stats and 75% progress.
+The four underlays and all 40 emblem textures retain their original bytes.
+
+The old 240-pixel slot exposed about 225 × 215 source pixels at the
+shared mask's 50% alpha bounds. The 512 × 512 Darkspear and Alterac
+textures reach all four sides at 50% alpha, so transparent padding does
+not explain the seam. Ray sampling of the painted inner rim at 3° intervals
+gave horizontal spans of about 240 px for Darkspear and 235 px for
+Alterac. Top-to-bottom spans beside the pointed ornaments were about
+239–240 px and 237–239 px respectively. Darkspear is visibly asymmetric
+vertically. Both apertures now use a 264-pixel square centered on the same
+(724, 353) source point and a traced alpha mask fitted to their inner
+rims. The masks retain the upper and lower ornament cut-ins. The shared
+fallback remains available and neither Warsong nor Arathi changes fit.
+
+Arathi, Darkspear and Alterac use separate color versions of the Warsong
+fill based on #D6AE43, #40B9B2 and #A2B1CD. Each version preserves the
+source per-pixel alpha and HSV value. The shared bar still reveals fixed
+artwork and uses the active map's fill alpha for the white additive glint.
+Warsong and PvP Rank retain their existing textures and behavior.
+
+- [Four pages at 800 × 600 each](validation-assets/battleground-comparison.png)
+- [Both factions and all five reactions on both adjusted maps](validation-assets/battleground-medallion-fit.png)
+- [Four fills at 0%, 1%, 17%, 50%, 75%, 99% and 100%, top to bottom](validation-assets/battleground-progress-colors.png)
+- [Full and short names across the 12 supported locales](battleground-name-audit.md)
+
+The book tests exercise the common anchors, both new mask paths, fill
+and glint selection, the seven progress samples, tab and faction changes
+and return to native reputation. The archive test checks that a confirmed
+Forever 2997/1157 native name supersedes its fallback. Live rendering and
+the localized queue strings remain separate from this offline validation.

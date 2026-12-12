@@ -75,6 +75,14 @@ assert(#empty == 4 and empty[1].map == 489 and empty[2].map == 529
 assert(addon.BattlegroundSummaryName(empty[1]) == "Native Warsong")
 assert(addon.BattlegroundSummaryName(empty[2]) == addon.L.battlegroundArathi)
 assert(addon.BattlegroundSummaryName(empty[3]) == addon.L.battlegroundDarkspear)
+local previousGetBattlegroundInfo = C_PvP.GetBattlegroundInfo
+C_PvP.GetBattlegroundInfo = function(index)
+    if index == 3 then return { mapID = 2997, battlegroundID = 1157, name = "Native Darkspear" } end
+    return previousGetBattlegroundInfo(index)
+end
+summaryFrame.dispatch(summaryFrame, "PLAYER_ENTERING_WORLD")
+assert(addon.BattlegroundSummaryName(empty[3]) == "Native Darkspear")
+assert(empty[3].tab == addon.L.battlegroundDarkspearTab)
 assert(empty[1].reputation.factionID == 890 and empty[2].reputation.factionID == 509
     and empty[3].reputation.factionID == 2799 and empty[4].reputation.factionID == 730)
 assert(empty[1].reputation.current == -5500 and empty[1].reputation.minimum == -6000)

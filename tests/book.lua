@@ -2347,12 +2347,15 @@ local function CheckBookLifecycle()
                 track.scripts.OnLeave(track)
             end
         end
-        local fillPath = "Interface\\AddOns\\NamesInRed\\Art\\BattlegroundWarsongFill.tga"
+        local function FillPath(map)
+            return "Interface\\AddOns\\NamesInRed\\Art\\Battleground" .. map .. "Fill.tga"
+        end
+        local mapKeys = { "Warsong", "Arathi", "Darkspear", "Alterac" }
         addon.SetBattlegroundReputationDebug(3)
         for index, id in ipairs({ 889, 510, 2798, 729 }) do
             bgTabs.Tabs[index].scripts.OnClick(bgTabs.Tabs[index])
             local activeCard = assert(FindText(book, fullNames[index])).parent.parent
-            local activeFill = assert(FindRegion(activeCard, "texture", fillPath))
+            local activeFill = assert(FindRegion(activeCard, "texture", FillPath(mapKeys[index])))
             local activeTrack = activeFill.parent
             activeTrack.scripts.OnEnter(activeTrack)
             assert(GameTooltip.title == "Faction " .. id)
@@ -2408,7 +2411,7 @@ local function CheckBookLifecycle()
         local arathiCard = assert(FindText(book, addon.L.battlegroundArathi)).parent.parent
         local arathiArt = assert(FindRegion(arathiCard, "texture",
             "Interface\\AddOns\\NamesInRed\\Art\\BattlegroundArathi.tga"))
-        local arathiFill = assert(FindRegion(arathiCard, "texture", fillPath))
+        local arathiFill = assert(FindRegion(arathiCard, "texture", FillPath("Arathi")))
         local arathiTrack = arathiFill.parent
         local arathiGlint = assert(FindRegion(arathiTrack, "texture", glint.texture))
         local arathiWidth, arathiHeight = openingWidth, openingHeight
@@ -2494,9 +2497,12 @@ local function CheckBookLifecycle()
             local allianceEmblem = emblemPath .. allianceArt .. "Reputation5.tga"
             local mapCard = assert(FindText(book, name)).parent.parent
             local mapEmblem = assert(FindRegion(mapCard, "texture", allianceEmblem))
-            SameGeometry(emblem, mapEmblem)
-            assert(mapEmblem.mask.bounds == mapEmblem
-                and mapEmblem.mask.texture == emblem.mask.texture)
+            assert(mapEmblem.width == 264 * scale and mapEmblem.height == mapEmblem.width)
+            assert(mapEmblem.anchor[4] == emblem.anchor[4])
+            assert(math.abs(mapEmblem.anchor[5] - mapEmblem.height / 2
+                - (emblem.anchor[5] - emblem.height / 2)) < 0.001)
+            assert(mapEmblem.mask.bounds == mapEmblem and mapEmblem.mask.texture ==
+                emblemPath .. "Battleground" .. key .. "MedallionMask.tga")
             local mapArt = assert(FindRegion(mapCard, "texture", emblemPath .. "Battleground" .. key .. ".tga"))
             assert(mapArt.texcoords[2] == texture.texcoords[2] and mapArt.texcoords[4] == texture.texcoords[4])
             SameGeometry(title, assert(FindText(mapCard, name)))
@@ -2509,11 +2515,11 @@ local function CheckBookLifecycle()
                 SameGeometry(sample[1], label.parent)
                 SameGeometry(assert(FindText(sample[1], sample[2])), label)
             end
-            local mapFill = assert(FindRegion(mapCard, "texture", fillPath))
+            local mapFill = assert(FindRegion(mapCard, "texture", FillPath(key)))
             local mapGlint = assert(FindRegion(mapFill.parent, "texture", glint.texture))
             SameGeometry(fill, mapFill)
             SameGeometry(track, mapFill.parent)
-            assert(mapFill.mask.texture == reveal.texture and mapGlint.mask.texture == fillPath)
+            assert(mapFill.mask.texture == reveal.texture and mapGlint.mask.texture == FillPath(key))
             CheckIllustratedFill(mapFill, mapGlint)
             local saved = addon.db.battlegroundSummary.reputation[map]
             for _, sample in ipairs({ { "Alliance", allianceID, allianceArt }, { "Horde", hordeID, hordeArt } }) do
