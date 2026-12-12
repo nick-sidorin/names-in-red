@@ -12,6 +12,7 @@ Queue eligibility does not control tab visibility. The four short tab labels are
 | Alterac Valley | 30 | 1 | 2597 |
 
 The English `BattlemasterList.db2` (FileDataID 1360265, extracted from the Forever CASC snapshot) contains all four names under the listed battle list IDs.
+The English and Korean `Map.db2` records (FileDataID 1349477) independently confirm all four Map IDs and their actual localized map names.
 The installed research UI dump is Forever 1.60.1.71091. The matching
 [DB2 layout](https://github.com/wowdev/WoWDBDefs/blob/master/definitions/BattlemasterList.dbd)
 and the native UI call in `HonorFrameSpecificList_Update` identify the fields used for the lookup.
@@ -30,7 +31,7 @@ The non-English queue strings were unavailable for direct comparison.
 | esMX | Garganta Grito de Guerra / Grito de Guerra | Cuenca de Arathi / Arathi | Islas Lanza Negra / Lanza Negra | Valle de Alterac / Alterac | [WG](https://www.wowhead.com/mx/zone=3277), [AB](https://www.wowhead.com/mx/zone=3358), [AV](https://www.wowhead.com/mx/zone=2597); [Forever Darkspear](https://worldofwarcraft.blizzard.com/es-mx/news/24307308/battle-for-the-darkspear-islands-in-world-of-warcraft-forever) | 34 |
 | itIT | Forra dei Cantaguerra / Cantaguerra | Bacino d’Arathi / Arathi | Darkspear Islands / Darkspear | Valle d’Alterac / Alterac | [WG](https://www.wowhead.com/it/zone=3277), [AB](https://www.wowhead.com/it/zone=3358), [AV](https://www.wowhead.com/it/zone=2597); [Forever Darkspear](https://worldofwarcraft.blizzard.com/it-it/news/24307308/battle-for-the-darkspear-islands-in-world-of-warcraft-forever) | 92 |
 | ptBR | Ravina Brado Guerreiro / Brado Guerreiro | Bacia Arathi / Arathi | Ilhas Lançanegra / Lançanegra | Vale Alterac / Alterac | [WG](https://www.wowhead.com/pt/zone=3277), [AB](https://www.wowhead.com/pt/zone=3358), [AV](https://www.wowhead.com/pt/zone=2597); [Forever Darkspear](https://worldofwarcraft.blizzard.com/pt-br/news/24307308/battle-for-the-darkspear-islands-in-world-of-warcraft-forever) | 81 |
-| koKR | 전쟁노래 협곡 / 전쟁노래 | 아라시 분지 / 아라시 | 검은창 군도 / 검은창 | 알터랙 계곡 / 알터랙 | [WG](https://www.wowhead.com/ko/zone=3277), [AB](https://www.wowhead.com/ko/zone=3358), [AV](https://www.wowhead.com/ko/zone=2597); [Forever Darkspear](https://worldofwarcraft.blizzard.com/ko-kr/news/24307308/battle-for-the-darkspear-islands-in-world-of-warcraft-forever) | 216 |
+| koKR | 전쟁노래 협곡 / 전쟁노래 | 아라시 분지 / 아라시 | 검은창 군도 / 검은창 | 알터랙 계곡 / 알터랙 | Korean client map data; [WG](https://www.wowhead.com/ko/zone=3277), [AB](https://www.wowhead.com/ko/zone=3358), [AV](https://www.wowhead.com/ko/zone=2597); [Forever Darkspear](https://worldofwarcraft.blizzard.com/ko-kr/news/24307308/battle-for-the-darkspear-islands-in-world-of-warcraft-forever) | 216 |
 | zhCN | 战歌峡谷 / 战歌 | 阿拉希盆地 / 阿拉希 | 暗矛群岛 / 暗矛 | 奥特兰克山谷 / 奥特兰克 | [WG](https://www.wowhead.com/cn/zone=3277), [AB](https://www.wowhead.com/cn/zone=3358), [AV](https://www.wowhead.com/cn/zone=2597); Darkspear fallback unverified | 194 |
 | zhTW | 戰歌峽谷 / 戰歌 | 阿拉希盆地 / 阿拉希 | 暗矛島嶼 / 暗矛 | 奧特蘭克山谷 / 奧特蘭克 | [WG](https://www.wowhead.com/tw/zone=3277), [AB](https://www.wowhead.com/tw/zone=3358), [AV](https://www.wowhead.com/tw/zone=2597); [Forever Darkspear](https://worldofwarcraft.blizzard.com/zh-tw/news/24307308/battle-for-the-darkspear-islands-in-world-of-warcraft-forever) | 194 |
 
