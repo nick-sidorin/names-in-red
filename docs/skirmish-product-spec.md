@@ -300,6 +300,10 @@ A missing recorded count displays zero. Unavailable native data retains its
 placeholder. The final scoreboard retains the original roster. See
 [Battleground product direction](battleground-product-direction.md).
 
+**Terminal duplicate observations (13 December 2026).** A readable terminal death and a repeated notification of that same life ending must not create another encounter. A harmful-aura observation around combat closure, without independent post-revival engagement evidence, belongs to the existing terminal encounter if its association is proven; retain uncertain evidence without manufacturing a second skirmish. Repair historical split artifacts only when the same life, scope, opponent and terminal observation are established by retained evidence. Preserve the confirmed loss, chronology, evidence and rewards; do not merge a genuine later rematch after resurrection. Recovery must be idempotent and preserve ambiguous records. Do not solve duplicate records by filtering Unknown outcomes in the UI.
+
+**Rival Skirmishes history cards.** Remove the repeated aggregate personal-score footer and its divider from each compact history card; use the existing compact card height and preserve per-encounter outcome/qualifier, participants, date, location, rewards and actions. Aggregate rival statistics belong in Information. Do not change the separate Battlegrounds history or its per-battle personal score.
+
 ### History retention
 
 **Permanent Battle History** retains every rival and skirmish indefinitely.
