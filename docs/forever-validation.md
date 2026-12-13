@@ -3553,3 +3553,41 @@ and glint selection, the seven progress samples, tab and faction changes
 and return to native reputation. The archive test checks that a confirmed
 Forever 2997/1157 native name supersedes its fallback. Live rendering and
 the localized queue strings remain separate from this offline validation.
+
+### Terminal aura after a world skirmish closes
+
+A private Forever capture contained a terminal loss, an aura-only Unknown
+record and a later independent victory after resurrection. The native
+session retained one combat window for the first two records and two
+`PLAYER_DEAD` notifications 0.474 seconds apart with the same readable
+lethal stamp and source. An anonymized event replay reproduced the mechanism
+on the previous code. The aura delivered 0.132 seconds after combat closure
+created an unpaired window, the second death signal wrote an observed death
+to it, and recap deduplication declined the previously recorded lethal event.
+
+The world recorder now retains the bound window through the local death and
+spirit release. A terminal aura for an already linked opponent can append its
+timed observation inside the existing late-event interval. It does not open a
+new encounter or restart outcome settlement. A readable return clears that
+binding. The battleground path is unchanged.
+
+Historical recovery requires the owned native combat window, matching
+scope, roster and lethal recap, both readable local death notifications,
+and a short aura-only fragment with no independent combat, contribution
+or reward. It transfers the timed aura and a corroborated spirit release
+to the original record. It retains the original death, its event order,
+the native segment duration and the personal outcome. Missing or
+conflicting evidence leaves both records available.
+
+The full private replay changed three records for the reported opponent
+to two. The contribution score stayed 1:1, the direct finish score stayed
+0:1, and the independent victory retained 1 HK and 10 Honor. The remaining
+fights, battleground archive, journal totals (197 HK and 782 Honor) and
+recorded Honor (1134) matched the previous code. Three SavedVariables
+reloads, including one without diagnostic rows, preserved the result.
+The repository fixture uses invented identities, map and clocks.
+
+Rival Skirmishes now use the existing compact card height and per-card
+result without the extra aggregate footer. Mock tests check footer
+absence, scrolling and existing profile totals. Live rendering and new
+live terminal capture still require verification in Forever.

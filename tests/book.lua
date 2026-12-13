@@ -1262,6 +1262,7 @@ local function CheckBookLifecycle()
         end
         if template == "ScrollFrameTemplate" then
             frame.ScrollBar = MockRegion(frame)
+            function frame:SetScrollChild(content) self.content = content end
             scrollFrames[#scrollFrames + 1] = frame
         end
         if template == "PanelTopTabButtonTemplate" then
@@ -1551,11 +1552,12 @@ local function CheckBookLifecycle()
     assert(scrollFrames[3]:GetWidth() == 738 and scrollFrames[4]:GetWidth() == 738)
     assert(#profileTabs == 3 and profileTabs[3]:GetText() == addon.L.rivalBattlesTab)
     do
-        local firstCard = assert(FindText(details, addon.L.personalScore)).parent.parent
+        assert(not FindText(details, addon.L.personalScore))
+        local firstCard = details.content.children[1]
         local content = firstCard.parent
         local count = #addon.RivalEncounters(addon.db, duelGUID)
         local height, gap = firstCard:GetHeight(), 8
-        assert(height == addon.compactEncounterCardHeight + 30)
+        assert(height == addon.compactEncounterCardHeight)
         assert(content:GetHeight() == count * (height + gap) - gap)
         assert(content.children[2].anchor[3] == -(height + gap))
         details:SetVerticalScroll(content:GetHeight())
@@ -1738,14 +1740,7 @@ local function CheckBookLifecycle()
     end
     addon.Ledger.Remove(addon.db, emptyProfile)
     profileTabs[2].scripts.OnClick(profileTabs[2])
-    local worldCardLabel = assert(FindText(book, addon.L.personalScore))
-    assert(not FindText(book, addon.L.rivalBattlegroundStats))
-    local worldCard = worldCardLabel.parent.parent
-    assert(worldCard:GetHeight() == addon.compactEncounterCardHeight + 30)
-    assert(worldCard:GetHeight() == addon.rivalEncounterCardHeight)
-    local row = worldCardLabel.parent
-    assert(row:GetHeight() == 24 and row.anchor[3] == -addon.compactEncounterCardHeight - 3)
-    assert(FindText(row, addon.FormatRivalCounters(1, 2, false, 1, true)))
+    assert(not FindText(book, addon.L.personalScore) and not FindText(book, addon.L.rivalBattlegroundStats))
     profileTabs[1].scripts.OnClick(profileTabs[1])
     addon.db.battlegroundArchive = nil
     addon.RefreshBook()

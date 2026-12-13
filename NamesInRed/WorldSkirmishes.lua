@@ -1,7 +1,7 @@
 local _, addon = ...
 local Readable = addon.Readable
 local Ledger = addon.Ledger
-local open, tail, lastRecord
+local open, tail, lastRecord, worldDeath
 local spiritHealerInRange
 local generation, area = 0, 0
 local lateEvent = 2.5
@@ -44,7 +44,7 @@ end
 function addon.ResetWorldTracking()
     if addon.CancelPendingWorldKills then addon.CancelPendingWorldKills() end
     generation = generation + 1
-    open, tail, lastRecord = nil, nil, nil
+    open, tail, lastRecord, worldDeath = nil, nil, nil, nil
 end
 
 local appearanceFields = { "race", "raceLabel", "sex", "class", "classLabel" }
@@ -834,19 +834,32 @@ function addon.HonorWorldWindow()
     return LateWindow(place)
 end
 
-function addon.WorldDeathWindow(place)
-    if not Origin() then return end
-    if Valid(open) and (not open.record or Pending(open.record)) and SameScope(open.place, place) then return open end
-    local window = LateWindow(place)
-    if window and (not window.record or Pending(window.record)) then return window end
-    window = NewWindow(place, "death")
-    if not window then return end
-    if Readable(InCombatLockdown()) == true then
-        open = window
-    else
-        tail = window
-        Close(window, place, "standalone-event")
+local function BoundWorldDeath(place)
+    if Valid(worldDeath) and worldDeath.place.zone == place.zone
+        and (not worldDeath.place.mapID or not place.mapID or worldDeath.place.mapID == place.mapID) then
+        return worldDeath
     end
+end
+
+function addon.WorldDeathWindow(place)
+    local origin = Origin()
+    if not origin then return end
+    local bound = origin == "world" and BoundWorldDeath(place)
+    if bound then return bound end
+    local window = Valid(open) and (not open.record or Pending(open.record)) and SameScope(open.place, place) and open
+        or LateWindow(place)
+    if window and window.record and not Pending(window.record) then window = nil end
+    if not window then
+        window = NewWindow(place, "death")
+        if not window then return end
+        if Readable(InCombatLockdown()) == true then
+            open = window
+        else
+            tail = window
+            Close(window, place, "standalone-event")
+        end
+    end
+    if origin == "world" then worldDeath = window end
     return window
 end
 
@@ -1327,6 +1340,18 @@ local function ObserveHarmfulAura(targetUnit, aura)
         NewActivity(latest, actor, target, "harmful-aura")
         return
     end
+    if not record and friendly == self and Origin() == "world" and (Valid(worldDeath)
+        or UnitIsDeadOrGhost and Readable(UnitIsDeadOrGhost("player")) == true) then
+        -- A late aura can describe the death window without opening a new fight.
+        local terminal = BoundWorldDeath(addon.EncounterContext())
+        local fight = terminal and terminal.record
+        if fight and terminal == tail and terminal.ended and GetTime() - terminal.ended <= lateEvent
+            and Present(fight.battle.enemies, hostile) then
+            TimelinePair(terminal, actor, target, "harmful-aura", spell, petEndpoint)
+            if not fight.id then terminal.dirty = true end
+        end
+        return
+    end
     if (not record or not Present(record.battle.enemies, hostile))
         and (Readable(UnitCanAttack("player", enemy)) ~= true
             or (UnitIsPVP and Readable(UnitIsPVP(enemy)) == false)) then return end
@@ -1458,6 +1483,7 @@ end
 function handlers.PLAYER_REGEN_DISABLED()
     if not Origin() then return end
     local place = addon.EncounterContext()
+    if worldDeath and UnitIsDeadOrGhost and Readable(UnitIsDeadOrGhost("player")) == false then worldDeath = nil end
     if Valid(open) and not open.localStart and open.segment.startReason == "harmful-aura" and SameScope(open.place, place) then
         open.segment.localCombatAt = place.time
         open.localStart = GetTime()
@@ -1488,7 +1514,8 @@ local function Life(kind, source)
     if not SameScope(window.place, place) then return end
     local record = window.record
     local life = record and record.battle.observation.life or window.life or {}
-    if life[#life] and life[#life].state == kind then return end
+    local last = life[#life]
+    if last and (last.state == kind or kind == "dead" and last.state == "ghost" and window == worldDeath) then return end
     local now = GetTime()
     local offset = now - (record and record.began or window.began)
     life[#life + 1] = { state = kind, at = place.time, offset = offset, source = source }
@@ -1529,6 +1556,7 @@ local function LocalAlive(source)
         end
         spiritHealerInRange = nil
     end
+    worldDeath = nil
     Life("alive", source)
 end
 function handlers.PLAYER_ALIVE()
@@ -1571,7 +1599,7 @@ Leave = function(reason, discardUnsaved)
     if lastRecord then Finalize(lastRecord, reason, discardUnsaved) end
     if addon.CancelPendingWorldKills then addon.CancelPendingWorldKills() end
     area = area + 1
-    open, tail, lastRecord = nil, nil, nil
+    open, tail, lastRecord, worldDeath = nil, nil, nil, nil
 end
 
 function handlers.ZONE_CHANGED_NEW_AREA()

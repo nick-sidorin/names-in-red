@@ -3,7 +3,7 @@ local L, Readable, HideTooltip = addon.L, addon.Readable, addon.HideOwnedTooltip
 local window, names, details, heading, profilePortrait, summary, wins, losses, status, selected, empty
 local search, tabBar, latestCard, latestHeading, historyEmpty
 local honorableKills, honor
-local worldStats, battlegroundStats, setBattlegroundStats
+local battlegroundStats, setBattlegroundStats
 local honorIcon
 local deletePopup = "NAMES_IN_RED_DELETE_RIVAL"
 local lower = strlower or string.lower
@@ -212,10 +212,10 @@ local function ShowDetails()
         for _, entry in ipairs(addon.RivalEncounters(addon.db, selected)) do
             if addon.Ledger.IsWorldRivalEncounter(addon.db, entry) then history[#history + 1] = entry end
         end
-        worldStats = addon.Ledger.WorldRivalStats(addon.db, selected)
         battlegroundStats, matches = addon.Ledger.BattlegroundRivalStats(addon.db, selected)
     end
     if showInfo then
+        local worldStats = addon.Ledger.WorldRivalStats(addon.db, selected)
         heading:SetText(rival.displayName)
         local manual = rival.addedManually or selected:match("^manual:") or selected:match("^seed:manual:")
         local description = {}
@@ -647,12 +647,12 @@ end
 local function CreateRivalHistoryCards(right, cardWidth, rightHeight)
     local historyTop = 16
     local function CreateRivalCard(parent, width, onMapShown)
-        return addon.CreateCompactEncounterCard(parent, width, onMapShown, OpenSkirmish, true)
+        return addon.CreateCompactEncounterCard(parent, width, onMapShown, OpenSkirmish)
     end
     details = CardList(right, profileInset, -historyTop, cardWidth, rightHeight - historyTop - 12,
         CreateRivalCard, function(card, encounter)
-            card:SetEncounter(encounter, addon.db.rivals[selected], selected, worldStats)
-        end, function() return addon.rivalEncounterCardHeight end)
+            card:SetEncounter(encounter, addon.db.rivals[selected], selected)
+        end, function() return addon.compactEncounterCardHeight end)
     historyEmpty = right:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     historyEmpty:SetPoint("CENTER", 0, 5)
     historyEmpty:SetWidth(cardWidth)

@@ -529,43 +529,8 @@ local function LocationLabel(encounter)
     return zone
 end
 
-local rivalStatsRowHeight, rivalStatsPadding = 24, 3
-
-local function CreateRivalStatsRow(parent, x, y, width)
-    local row = CreateFrame("Frame", nil, parent)
-    row:SetPoint("TOPLEFT", x, y)
-    row:SetSize(width, rivalStatsRowHeight)
-    row:SetMouseMotionEnabled(true)
-    local label = Label(row, "GameFontNormalSmall", "LEFT", 0, 0, width - 122)
-    label:SetText(L.personalScore)
-    label:SetWordWrap(true)
-    label:SetMaxLines(2)
-    local value = Label(row, "GameFontHighlightSmall", "RIGHT", -4, 0, 120)
-    row:SetScript("OnEnter", function(self)
-        local tooltip = GetAppropriateTooltip and GetAppropriateTooltip() or GameTooltip
-        tooltip:SetOwner(self, "ANCHOR_TOP")
-        tooltip:SetText(L.personalScore, nil, nil, nil, nil, true)
-        tooltip:AddLine(L.rivalSkirmishHint, 1, 1, 1, true)
-        tooltip:AddLine(L.rivalRecordedHint, 1, 1, 1, true)
-        tooltip:Show()
-    end)
-    row:SetScript("OnLeave", HideTooltip)
-    row:SetScript("OnHide", HideTooltip)
-    return function(stats)
-        HideTooltip(row)
-        local first, second
-        if stats and stats.available then
-            first, second = stats.wins, stats.losses
-        end
-        value:SetText(addon.FormatRivalCounters(first, second, false, 1, true))
-    end
-end
-
-addon.rivalEncounterCardHeight = addon.compactEncounterCardHeight + rivalStatsRowHeight + 2 * rivalStatsPadding
-
-function addon.CreateCompactEncounterCard(parent, width, onMapShown, openSkirmish, showRivalStats)
-    local cardHeight = showRivalStats and addon.rivalEncounterCardHeight or addon.compactEncounterCardHeight
-    local card = CreateCard(parent, width, cardHeight)
+function addon.CreateCompactEncounterCard(parent, width, onMapShown, openSkirmish)
+    local card = CreateCard(parent, width, addon.compactEncounterCardHeight)
     local zone = Label(card, "GameFontHighlight", "LEFT", cardInset, compactHeaderCenter, width - 167, "TOPLEFT")
     zone:SetWordWrap(true)
     zone:SetMaxLines(2)
@@ -582,14 +547,7 @@ function addon.CreateCompactEncounterCard(parent, width, onMapShown, openSkirmis
     mine:SetPoint("TOPLEFT", cardInset, compactRosterTop)
     theirs:SetPoint("TOPRIGHT", -cardInset, compactRosterTop)
     local setResult = CreateSkirmishResult(card, true)
-    local setRewards = CreateRewardSummary(card, "BOTTOMRIGHT",
-        sectionPadding + cardHeight - addon.compactEncounterCardHeight)
-    local setWorld
-    if showRivalStats then
-        local top = -addon.compactEncounterCardHeight
-        Divider(card, top)
-        setWorld = CreateRivalStatsRow(card, cardInset, top - rivalStatsPadding, width - 2 * cardInset)
-    end
+    local setRewards = CreateRewardSummary(card, "BOTTOMRIGHT", sectionPadding)
 
     local map = MapAction(card, function()
         if card.encounter then ActivateWaypoint(card.encounter, onMapShown) end
@@ -614,7 +572,7 @@ function addon.CreateCompactEncounterCard(parent, width, onMapShown, openSkirmis
         end
     end)
 
-    function card:SetEncounter(encounter, rival, rivalID, world)
+    function card:SetEncounter(encounter, rival, rivalID)
         local changed = self.encounter ~= encounter
         if changed then
             HideTooltip(map)
@@ -632,9 +590,6 @@ function addon.CreateCompactEncounterCard(parent, width, onMapShown, openSkirmis
         local result, qualifier, wins, losses = CompactResult(encounter, rivalID)
         setResult(result, changed, compactRosterTop - rosterRowHeight / 2, qualifier, wins, losses)
         if not encounter then return end
-        if showRivalStats then
-            setWorld(world)
-        end
 
         local skirmishes = addon.db and addon.db.skirmishes
         local battle = skirmishes and skirmishes[encounter.skirmishID]

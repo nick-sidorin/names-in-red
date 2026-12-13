@@ -2900,3 +2900,98 @@ if not arg[1] or arg[1] == "world-evidence" then
     end
     print("Aura preludes, cumulative Current deltas, and mixed world damage evidence passed")
 end
+
+if not arg[1] or arg[1] == "terminal-duplicate" then
+    Reset()
+    units.party1, units.target = nil, first
+    Begin()
+    Advance(32.151)
+    localPlayer.dead = true
+    recap = { { sourceGUID = one, sourceFlags = 0x440, timestamp = now + 0.762,
+        overkill = 35, amount = 45, event = "SPELL_PERIODIC_DAMAGE", spellId = 7651 } }
+    Fire("PLAYER_DEAD")
+    End()
+    Advance(0.132)
+    Aura("player", "target")
+    Advance(0.342)
+    Fire("PLAYER_DEAD")
+    Advance(2.1)
+    local defeat = assert(addon.db.skirmishes["world:1"])
+    local duplicate = addon.db.skirmishes["world:2"]
+    assert(not duplicate and #defeat.events == 1 and #defeat.observation.segments == 1)
+    local action = assert(defeat.observation.segments[1].actions[1])
+    assert(action.first > defeat.observation.segments[1].duration and action.targetID == one)
+    ghost = true
+    Fire("PLAYER_ALIVE")
+    Advance(30)
+    assert(addon.Ledger.JournalOutcome(defeat) == "loss")
+    ghost, localPlayer.dead = false, false
+    Fire("PLAYER_UNGHOST")
+    Aura("player", "target")
+    Begin()
+    Advance(2)
+    recap = { { sourceGUID = one, sourceFlags = 0x440, timestamp = GetServerTime(),
+        overkill = 5, amount = 30, event = "SPELL_DAMAGE" } }
+    localPlayer.dead = true
+    Fire("PLAYER_DEAD")
+    End()
+    Advance(2)
+    local secondLoss = assert(addon.db.skirmishes["world:2"])
+    assert(#secondLoss.events == 1 and secondLoss.events[1].recapTimestamp ~= defeat.events[1].recapTimestamp)
+    assert(secondLoss.observation.segments[1].startReason == "harmful-aura")
+    assert(not addon.db.skirmishes["world:3"])
+    print("Terminal aura and repeated death stay on the original fight; a post-resurrection aura and death remain separate")
+end
+
+
+if not arg[1] or arg[1] == "terminal-duplicate" then
+    local fixture = "tests/fixtures/terminal-aura-anonymized.lua"
+    local ledger = addon.Ledger
+    local db, log, enemy = dofile(fixture)
+    for _ = 1, 3 do
+        ledger.Open(db, log)
+        local loss, win = db.skirmishes["world:1"], db.skirmishes["world:3"]
+        assert(loss and not db.skirmishes["world:2"] and win and db.encounterSequence == 3)
+        assert(ledger.JournalOutcome(loss) == "loss" and ledger.JournalOutcome(win) == "win")
+        assert(#ledger.RivalSkirmishes(db, enemy) == 2 and #loss.events == 1)
+        local segments = loss.observation.segments
+        assert(#segments == 1 and #segments[1].actions == 1)
+        assert(math.abs(segments[1].actions[1].first - 32.283) < 0.001)
+        assert(#loss.observation.life == 2 and loss.observation.life[2].state == "ghost")
+        local wins, losses = ledger.RivalContributionScore(db, enemy)
+        local kills, deaths = ledger.PersonalCombatScore(db, enemy)
+        local hk, honor = ledger.SkirmishRewards(win)
+        assert(wins == 1 and losses == 1 and kills == 1 and deaths == 1 and hk == 1 and honor == 10)
+        db = SavedCopy(db)
+    end
+    for _, modify in ipairs({
+        function(_, trace) trace.rows[6].events[1].timestamp = 2033.4 end,
+        function(_, trace) trace.rows[6].status.events = "secret" end,
+        function(_, trace)
+            local different = SavedCopy(trace.rows[6])
+            different.events[1].timestamp = 2033.4
+            trace.rows[#trace.rows + 1] = different
+        end,
+        function(_, trace)
+            trace.rows[#trace.rows + 1] = { kind = "COMBAT_START", session = 4, combatSequence = 20, uptime = 732.45 }
+        end,
+        function(_, trace)
+            trace.rows[8].uptime, trace.rows[8].time = 732.4, 2032
+        end,
+        function(fragment) fragment.observation.segments[1].localCombatAt = 2032 end,
+        function(fragment) fragment.observation.segments[1].actions[1].targetID = "Player-other" end,
+        function(fragment) fragment.mapID = 601 end,
+        function(fragment) fragment.unassignedRewards = { honor = 2 } end,
+    }) do
+        local saved, trace = dofile(fixture)
+        local fragment = saved.skirmishes["world:2"]
+        modify(fragment, trace)
+        ledger.Open(saved, trace)
+        assert(saved.skirmishes["world:2"] == fragment)
+        assert(not saved.skirmishes["world:1"].observation.segments[1].actions)
+    end
+    local noDiagnostics = dofile(fixture)
+    ledger.Open(noDiagnostics)
+    assert(noDiagnostics.skirmishes["world:2"])
+    print("Historical terminal artifact repair is idempotent and preserves uncertain and independent fights")
+end
