@@ -10,6 +10,10 @@
 - World skirmishes better retain confirmed early and late allies and join supported pursuits across brief combat gaps. Historical recovery can restore sufficiently documented rosters, outcomes, rewards and battle segments without duplicating them after reload.
 - Mixed PvE and PvP Damage Meter data now uses corroborated player activity. When a creature delivers the lethal blow, the timeline can retain the creature as the finisher and separately record verified hostile player pressure.
 - Expanded battleground diagnostics and preview controls support testing without altering saved scores or reputation. Existing histories remain available. Client restrictions can still leave participants, finishing blows or outcomes unknown.
+- Late harmful auras and repeated death notifications no longer create an extra world skirmish when combat ends.
+- Repair saved duplicate skirmishes when the original death and combat window can be verified. Preserve the real fight, outcome and rewards without counting the death twice.
+- Opponent Skirmishes cards are more compact. Overall skirmish statistics remain on the Information tab.
+
 
 ## 2.0.1
 
