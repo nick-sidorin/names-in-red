@@ -202,20 +202,21 @@ local function CardList(parent, x, y, width, height, createCard, bindCard, measu
 end
 
 local function ShowDetails()
-    local rival = selected and addon.db.rivals[selected]
+    local db = addon.JournalDatabase()
+    local rival = selected and db.rivals[selected]
     local activeTab = PanelTemplates_GetSelectedTab(tabBar)
     local showInfo = rival ~= nil and activeTab == infoTab
     local showHistory = rival ~= nil and activeTab == historyTab
     summary:SetShown(showInfo)
     local history, matches = {}, {}
     if rival then
-        for _, entry in ipairs(addon.RivalEncounters(addon.db, selected)) do
-            if addon.Ledger.IsWorldRivalEncounter(addon.db, entry) then history[#history + 1] = entry end
+        for _, entry in ipairs(addon.RivalEncounters(db, selected)) do
+            if addon.Ledger.IsWorldRivalEncounter(db, entry) then history[#history + 1] = entry end
         end
-        battlegroundStats, matches = addon.Ledger.BattlegroundRivalStats(addon.db, selected)
+        battlegroundStats, matches = addon.Ledger.BattlegroundRivalStats(db, selected)
     end
     if showInfo then
-        local worldStats = addon.Ledger.WorldRivalStats(addon.db, selected)
+        local worldStats = addon.Ledger.WorldRivalStats(db, selected)
         heading:SetText(rival.displayName)
         local manual = rival.addedManually or selected:match("^manual:") or selected:match("^seed:manual:")
         local description = {}
@@ -285,6 +286,10 @@ end
 
 local recentReportRefs
 
+local function GalleryWorldEntry(entry)
+    return entry.skirmish and entry.skirmish.origin == "world"
+end
+
 local function SetBookView(view)
     activeView = view
     overviewPage:SetShown(view == overviewView)
@@ -307,6 +312,7 @@ function addon.RefreshBook(resetSearch)
     if not window or not window:IsShown() then
         return
     end
+    local db = addon.JournalDatabase()
     if activeView == overviewView then
         overviewPage:Refresh()
         return
@@ -320,7 +326,7 @@ function addon.RefreshBook(resetSearch)
         return
     end
     if activeView == battleView then
-        local battle = addon.db.skirmishes and addon.db.skirmishes[selectedSkirmishID]
+        local battle = db.skirmishes and db.skirmishes[selectedSkirmishID]
         if battle then
             battleList:SetEntries({ battle })
             return
@@ -330,7 +336,7 @@ function addon.RefreshBook(resetSearch)
     end
     if activeView == recentView then
         local entries
-        entries, recentReportRefs = addon.RecentSkirmishes(addon.db, recentLimit)
+        entries, recentReportRefs = addon.RecentSkirmishes(db, recentLimit, addon.gallery and GalleryWorldEntry or nil)
         recentEmpty:SetShown(#entries == 0)
         recentList:SetShown(#entries > 0)
         recentList:SetEntries(entries)
@@ -340,13 +346,13 @@ function addon.RefreshBook(resetSearch)
     if firstRivalsVisit then
         firstRivalsVisit = false
         if not selected then
-            initialRival = addon.LatestRival(addon.db)
+            initialRival = addon.LatestRival(db)
             selected = initialRival
         end
     end
     local query = lower(search:GetText():match("^%s*(.-)%s*$"))
     local entries, selectionVisible = {}, false
-    for guid, rival in pairs(addon.db.rivals) do
+    for guid, rival in pairs(db.rivals) do
         if addon.IsRosterRival(guid, rival) and NameMatches(rival.displayName, query) then
             entries[#entries + 1] = { id = guid, name = rival.displayName }
             if guid == selected then selectionVisible = true end
@@ -474,7 +480,8 @@ function addon.UseJournalWindowBehavior(frame)
 end
 
 local function OpenSkirmish(id)
-    if not (addon.db.skirmishes and addon.db.skirmishes[id]) then return end
+    local db = addon.JournalDatabase()
+    if not (db.skirmishes and db.skirmishes[id]) then return end
     selectedSkirmishID = id
     battleList:SetVerticalScroll(0)
     SetBookView(battleView)
@@ -514,7 +521,7 @@ local function SelectRivalTab(id)
 end
 
 local function OpenRival(id)
-    local rival = addon.Ledger.Find(addon.db, id)
+    local rival = addon.Ledger.Find(addon.JournalDatabase(), id)
     if not rival or not addon.IsRosterRival(id, rival) then return end
     selected = id
     SelectRivalTab(infoTab)
@@ -558,7 +565,7 @@ local function CreateBattlegroundSummaryPage(leftInset, contentTop, contentWidth
     local page = Pane(window, leftInset, -contentTop, contentWidth, contentHeight)
     battlegroundSummaryPage = page
     function page:Refresh()
-        local rows = addon.BattlegroundSummaryRows(addon.db)
+        local rows = addon.BattlegroundSummaryRows(addon.JournalDatabase())
         local bar = CreateFrame("Frame", nil, self)
         -- The native 62-unit portrait starts 5 units outside the left frame edge.
         local headerLeft, reportGap = 76, 20
@@ -599,7 +606,7 @@ local function CreateBattlegroundSummaryPage(leftInset, contentTop, contentWidth
         end
 
         function self:Refresh()
-            local row = addon.BattlegroundSummaryRows(addon.db)[current]
+            local row = addon.BattlegroundSummaryRows(addon.JournalDatabase())[current]
             local card = cards[current] or addon.CreateBattlegroundSummaryCard(self, row.map)
             cards[current] = card
             card:SetSummary(row)
@@ -651,7 +658,7 @@ local function CreateRivalHistoryCards(right, cardWidth, rightHeight)
     end
     details = CardList(right, profileInset, -historyTop, cardWidth, rightHeight - historyTop - 12,
         CreateRivalCard, function(card, encounter)
-            card:SetEncounter(encounter, addon.db.rivals[selected], selected)
+            card:SetEncounter(encounter, addon.JournalDatabase().rivals[selected], selected)
         end, function() return addon.compactEncounterCardHeight end)
     historyEmpty = right:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     historyEmpty:SetPoint("CENTER", 0, 5)
@@ -841,6 +848,7 @@ local function OpenBook()
         end)
         add:SetScript("OnLeave", HideTooltip)
         add:SetScript("OnClick", function()
+            if addon.gallery then return end
             StaticPopup_Hide(deletePopup)
             if not openDialog then
                 openDialog = addon.CreateManualDialog(window, function(id)
@@ -862,6 +870,7 @@ local function OpenBook()
             whileDead = true,
             hideOnEscape = true,
             OnAccept = function(_, id)
+                if addon.gallery then return end
                 addon.Ledger.Remove(addon.db, id)
                 addon.RefreshBook()
                 if addon.RefreshNameplates then addon.RefreshNameplates() end
@@ -892,6 +901,7 @@ local function OpenBook()
         remove:SetScript("OnMouseDown", function() removeIcon:SetPoint("TOPLEFT", 1, -1) end)
         remove:SetScript("OnMouseUp", function() removeIcon:SetPoint("TOPLEFT", 0, 0) end)
         remove:SetScript("OnClick", function(self)
+            if addon.gallery then return end
             local rival = selected and addon.Ledger.Find(addon.db, selected)
             if rival then
                 ResetRemove(self)
@@ -935,6 +945,19 @@ local function OpenBook()
     end
     window:Show()
     if activeView == overviewView then overviewPage:RefreshCharacter() else addon.RefreshBook() end
+end
+
+function addon.RefreshGalleryBook()
+    if addon.CloseBattlegroundResults then addon.CloseBattlegroundResults() end
+    if addon.RefreshBattlegroundArchive then addon.RefreshBattlegroundArchive() end
+    if addon.gallery then
+        OpenBook()
+        OpenRival(addon.gallery.rivals[1])
+    elseif window and window:IsShown() then
+        selected = nil
+        SetBookView(overviewView)
+        overviewPage:RefreshCharacter()
+    end
 end
 
 function addon.OpenBattlegroundJournal()

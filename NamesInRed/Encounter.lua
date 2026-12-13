@@ -348,6 +348,11 @@ function addon.HasFullName(name)
     return type(name) == "string" and name:find("%S %S") ~= nil
 end
 
+-- Gallery records are session-local and read only by the journal.
+function addon.JournalDatabase()
+    return addon.gallery and addon.gallery.db or addon.db
+end
+
 function addon.IsRosterRival(id, rival)
     return not id:match("^Player%-") or addon.HasFullName(rival.displayName)
 end
@@ -488,8 +493,8 @@ local function LegacySkirmish(db, entry, playerAppearance)
     }
 end
 
-function addon.RecentSkirmishes(db, limit)
-    local battles = addon.RecentEncounters(db, limit)
+function addon.RecentSkirmishes(db, limit, accept)
+    local battles = addon.RecentEncounters(db, limit, accept)
     local playerAppearance
     local reportRefs = {}
     for index, entry in ipairs(battles) do

@@ -584,14 +584,15 @@ function addon.CreateCompactEncounterCard(parent, width, onMapShown, openSkirmis
             end
         end
         self.encounter = encounter
-        self.reportRef = encounter and (encounter.skirmishID
+        self.reportRef = not addon.gallery and encounter and (encounter.skirmishID
             or (addon.LegacyReportRef and addon.LegacyReportRef(rivalID, encounter)))
         self:SetShown(encounter ~= nil)
         local result, qualifier, wins, losses = CompactResult(encounter, rivalID)
         setResult(result, changed, compactRosterTop - rosterRowHeight / 2, qualifier, wins, losses)
         if not encounter then return end
 
-        local skirmishes = addon.db and addon.db.skirmishes
+        local db = addon.JournalDatabase()
+        local skirmishes = db and db.skirmishes
         local battle = skirmishes and skirmishes[encounter.skirmishID]
         if battle then
             local honorableKills, honor = addon.Ledger.SkirmishRewards(battle)
@@ -680,7 +681,7 @@ local function CreateSkirmishSide(card, x, width, caption, isOpponent, openRival
                 tile:ClearAllPoints()
                 tile:SetPoint("TOP", side, "TOP", (column - (count + 1) / 2) * slotWidth, top)
                 local player = players[index]
-                local rival = player.rivalID and addon.db.rivals[player.rivalID]
+                local rival = player.rivalID and addon.JournalDatabase().rivals[player.rivalID]
                 local known = rival or (player.isSelf and addon.UnitAppearance("player")) or {}
                 local revived = life[player.id] and life[player.id].kind == "revive"
                 BindParticipantTile(tile, player, known, player.level, casualties[player.id] ~= nil, selectedRivalID, revived)
@@ -818,7 +819,7 @@ function addon.CreateSkirmishCard(parent, width, onMapShown, openRival, toggleTi
             HideTooltip(report)
         end
         self.skirmish = battle
-        self.reportRef = battle and reportRef
+        self.reportRef = not addon.gallery and battle and reportRef
         self:SetShown(battle ~= nil)
         if not battle then
             setResult(nil, changed)

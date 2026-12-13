@@ -220,6 +220,13 @@ end
 
 local function PresentedReputation(item, snapshot)
     local side = addon.OverviewDebugFaction()
+    local gallery = addon.gallery
+    local preview = gallery and gallery.reputation[item.map]
+    if preview then
+        local standing = previewStanding or preview.standing
+        local percent = previewStanding and (standing == 8 and 100 or 50) or preview.progress
+        return { factionID = item[side or gallery.faction], standing = standing }, percent
+    end
     local factionID = side and item[side]
     if factionID and (not snapshot or snapshot.factionID ~= factionID) then
         snapshot = ReadReputation(item, side)
