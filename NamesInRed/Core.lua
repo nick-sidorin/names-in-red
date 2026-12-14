@@ -16,12 +16,11 @@ function addon.IsHonorCurrency(id)
         or id == currencies.HONOR_CURRENCY_ID or id == currencies.ACCOUNT_WIDE_HONOR_CURRENCY_ID))
 end
 
-local function CurrencyIcon(info, fromList)
+local function CurrencyIcon(info)
     info = addon.Readable(info)
     if type(info) ~= "table" or (canaccesstable and not canaccesstable(info)) then return end
-    if fromList and not addon.IsHonorCurrency(addon.Readable(info.currencyID)) then return end
     local icon = addon.Readable(info.iconFileID)
-    if type(icon) == "number" and icon > 0 then return icon end
+    if type(icon) == "number" and icon > 0 then return icon, addon.Readable(info.currencyID) end
 end
 
 function addon.HonorIconTexture(faction)
@@ -29,14 +28,21 @@ function addon.HonorIconTexture(faction)
     local currency = (not actualFaction or faction == actualFaction) and C_CurrencyInfo
     if currency then
         -- The Currency tab uses the iconFileID supplied by the currency list.
+        local otherHonorIcon
         local size = currency.GetCurrencyListSize and addon.Readable(currency.GetCurrencyListSize())
         if type(size) == "number" and currency.GetCurrencyListInfo then
             for index = 1, size do
-                local icon = CurrencyIcon(currency.GetCurrencyListInfo(index), true)
-                if icon then return icon end
+                local icon, id = CurrencyIcon(currency.GetCurrencyListInfo(index))
+                if icon and id == addon.characterHonorCurrencyID then return icon end
+                if icon and addon.IsHonorCurrency(id) then otherHonorIcon = otherHonorIcon or icon end
             end
         end
-        -- The category can be collapsed or the currency hidden from the list.
+        -- Forever can hide the character Honor row when its category is collapsed.
+        if currency.GetCurrencyInfo then
+            local icon = CurrencyIcon(currency.GetCurrencyInfo(addon.characterHonorCurrencyID))
+            if icon then return icon end
+        end
+        if otherHonorIcon then return otherHonorIcon end
         local currencies = Constants and Constants.CurrencyConsts
         local honorID = currencies and currencies.CLASSIC_HONOR_CURRENCY_ID
         local icon = honorID and currency.GetCurrencyInfo and CurrencyIcon(currency.GetCurrencyInfo(honorID))

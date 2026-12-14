@@ -280,6 +280,20 @@ assert(addon.db.rivals["Player-existing"] == existing)
 assert(addon.db.rivals["manual:existing"] == existingManual)
 C_Map, C_CreatureInfo, LOCALIZED_CLASS_NAMES_MALE = nil, nil, nil
 GetServerTime = originalServerTime
+local galleryRefreshes = 0
+local live = addon.db
+addon.BuildGallerySeed = function(anchor, side) return { anchor = anchor, faction = side } end
+addon.RefreshGalleryBook = function() galleryRefreshes = galleryRefreshes + 1 end
+SlashCmdList.NAMESINREDDEBUG("seed gallery alliance")
+local anchor = addon.gallery.anchor
+assert(addon.gallery.faction == "Alliance" and addon.db == live and galleryRefreshes == 1)
+SlashCmdList.NAMESINREDDEBUG("seed gallery horde")
+assert(addon.gallery.faction == "Horde" and addon.gallery.anchor == anchor and galleryRefreshes == 2)
+SlashCmdList.NAMESINREDDEBUG("seed gallery wrong")
+assert(addon.gallery.faction == "Horde" and galleryRefreshes == 2)
+SlashCmdList.NAMESINREDDEBUG("seed gallery off")
+assert(not addon.gallery and addon.db == live and galleryRefreshes == 3)
+addon.BuildGallerySeed, addon.RefreshGalleryBook = nil, nil
 print("Debug seed checks passed")
 
 local inCombat, groupSize = false, 1

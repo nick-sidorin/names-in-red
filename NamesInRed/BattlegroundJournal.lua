@@ -372,6 +372,10 @@ local function DemoMatches()
     return matches
 end
 
+function addon.CloseBattlegroundResults()
+    if resultsWindow then resultsWindow:Hide() end
+end
+
 function addon.RefreshBattlegroundArchive()
     dirty = true
     if page and page:IsVisible() then page:Refresh() end
@@ -653,13 +657,14 @@ function addon.CreateBattlegroundJournal(parent, list, owner)
     empty:SetText(L.noBattlegroundMatches)
     local wasDemo, previousArchive, demoMatches
     function parent:Refresh()
-        local archive = addon.db.battlegroundArchive
-        if not dirty and showingDemo == wasDemo and archive == previousArchive then return end
-        if wasDemo ~= showingDemo then list:SetVerticalScroll(0) end
+        local archive = addon.JournalDatabase().battlegroundArchive
+        local useDemo = showingDemo and not addon.gallery
+        if not dirty and useDemo == wasDemo and archive == previousArchive then return end
+        if wasDemo ~= useDemo then list:SetVerticalScroll(0) end
         dirty, previousArchive = false, archive
-        if showingDemo and not demoMatches then demoMatches = DemoMatches() end
-        local rows = showingDemo and demoMatches or addon.SortedBattlegroundMatches(archive)
-        local text = showingDemo and L.battlegroundDemo or L.battlegroundHistory
+        if useDemo and not demoMatches then demoMatches = DemoMatches() end
+        local rows = useDemo and demoMatches or addon.SortedBattlegroundMatches(archive)
+        local text = useDemo and L.battlegroundDemo or L.battlegroundHistory
         title:SetText(text)
         title:SetWidth(parent:GetWidth() - 62)
         title:SetJustifyH("LEFT")
@@ -671,6 +676,6 @@ function addon.CreateBattlegroundJournal(parent, list, owner)
             for _, match in ipairs(rows) do if match == shownMatch then found = match; break end end
             if found then resultsWindow:ShowMatch(found, true) else resultsWindow:Hide() end
         end
-        wasDemo = showingDemo
+        wasDemo = useDemo
     end
 end

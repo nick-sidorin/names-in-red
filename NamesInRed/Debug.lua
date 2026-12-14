@@ -2054,11 +2054,31 @@ frame:SetScript("OnEvent", function(self, event, ...)
             end
             return
         end
+        if command == "seed" and (argument == "gallery" or argument:match("^gallery%s")) then
+            if not addon.db or not addon.BuildGallerySeed then return end
+            local choice = argument:match("^gallery%s+(%a+)$")
+            if choice == "off" then
+                if not addon.gallery then return end
+                addon.gallery = nil
+            elseif argument == "gallery" or debugFactions[choice] then
+                local anchor = addon.gallery and addon.gallery.anchor or GetServerTime()
+                addon.gallery = addon.BuildGallerySeed(anchor, debugFactions[choice])
+            else
+                print(addon.title, "/nirdebug seed gallery [alliance | horde | off]")
+                return
+            end
+            if addon.RefreshGalleryBook then addon.RefreshGalleryBook() end
+            return
+        end
         local faction = normalized:match("^faction%s+(%a+)%s*$")
         local demoFaction = faction and debugFactions[faction]
         local seed = message == "seed" or demoFaction ~= nil or faction == "auto"
         if seed or message == "clear-seed" then
             if not addon.db then return end
+            if addon.gallery then
+                addon.gallery = nil
+                if addon.RefreshGalleryBook then addon.RefreshGalleryBook() end
+            end
             local update = addon[seed and "AddDebugSeeds" or "ClearDebugSeeds"]
             if type(update) ~= "function" then return end
             local count = update(seed and GetServerTime() or nil, demoFaction)
