@@ -156,6 +156,7 @@ C_CurrencyInfo = {
         return { currencyID = 1901, iconFileID = listedHonorIcon }
     end,
     GetCurrencyInfo = function(id)
+        if id == 1792 then return { iconFileID = secret } end
         assert(id == 1901)
         return { iconFileID = 900103 }
     end,
@@ -168,6 +169,18 @@ assert(addon.HonorIconTexture("Alliance") == 900102 and addon.HonorIconTexture("
 UnitFactionGroup = nil
 listedHonorIcon = secret
 assert(addon.HonorIconTexture("Horde") == 900103)
+C_CurrencyInfo.GetCurrencyListInfo = function(index)
+    if index == 1 then return { currencyID = 1901, iconFileID = 463450 } end
+    return { currencyID = 1792, iconFileID = 900104 }
+end
+assert(addon.HonorIconTexture("Alliance") == 900104)
+C_CurrencyInfo.GetCurrencyListSize = function() return 0 end
+C_CurrencyInfo.GetCurrencyInfo = function(id)
+    assert(id == 1792)
+    return { iconFileID = 900105 }
+end
+assert(addon.HonorIconTexture("Alliance") == 900105)
+assert(addon.HonorIconTexture("Horde") == 900105)
 Constants, C_CurrencyInfo = nil, nil
 assert(loadfile("NamesInRed/Book.lua"))("NamesInRed", addon)
 addon.db.rivals["Player-test"] = { displayName = "Test Rival", encounters = { { outcome = "win" }, { outcome = "win" }, { outcome = "loss" } } }

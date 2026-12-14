@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.1
+
+- Fixed an issue where rival profiles and skirmish rewards could show the wrong Honor Points icon when the character's Honor currency was hidden in the currency list.
+
 ## 2.1.0
 
 - **PvP Rank** is the journal's landing page. See your current rank, progress, earned Honor and lifetime Honorable Kills. Battlegrounds played and won use the game's lifetime statistics. Unavailable totals display a dash.

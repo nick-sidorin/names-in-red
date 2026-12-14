@@ -976,9 +976,9 @@ half the preview.39 adjustment. Check the chevron's centering and legibility
 in Forever at normal and reduced UI scales. The
 Honor Points stat follows
 `TokenEntryMixin:Initialize` in `Blizzard_TokenUI/Camelot/Blizzard_TokenUI.lua`
-and displays the `iconFileID` from the native currency list. A hidden currency
-can still supply its icon via `C_CurrencyInfo.GetCurrencyInfo` for Classic
-Honor. The generated `PVP_CURRENCY_HONOR_*_INV_ICON` constants provide faction
+and displays the `iconFileID` from the native currency list. The profile and miniature reward
+prefer the character Honor row (1792). When hidden, query that ID directly
+before other listed Honor currencies and Classic Honor (1901). The generated `PVP_CURRENCY_HONOR_*_INV_ICON` constants provide faction
 fallbacks. Compare the artwork with the Currency tab on Alliance and Horde,
 including a collapsed PvP category. Check that the stat labels keep their
 left edge as the counts change.
