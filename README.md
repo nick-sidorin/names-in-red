@@ -19,7 +19,7 @@ Victory uses crossed swords, and defeat uses a broken shield. Both icons
 are unframed. A draw or unknown result uses a circular marker. The defeat
 count uses the shield on a painted square background. A small
 skull on a portrait marks a recorded death. Honorable Kills uses a gold chevron
-for both factions. The Honor Points counter uses the character's faction banner.
+for both factions. The Honor Points counter uses the Currency tab's icon.
 Alliance is blue and Horde is red. Use the information icon on a linked card
 to see both sides, levels, classes, and the finishing blows
 in the same window. **Back** returns to the rival and the same place in their
