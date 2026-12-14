@@ -154,7 +154,10 @@ than silently carrying old PRs into subsequent work.
   the revenge theme; the short summary naturally includes vendetta and revenge
   alongside PvP and rival statistics. Keep the permanent listing evergreen:
   feature bullets first, then topical details, no addon release numbers or
-  changelog sections. The owner plays a night elf hunter in Forever with a
+  changelog sections. Preserve the established readable Markdown styling of the
+  public listing: emoji-led section headings and feature bullets, bold feature
+  names, and the original tagline. Updating feature content for a release is
+  not permission to strip this presentation style. The owner plays a night elf hunter in Forever with a
   brother (druid in Gnomeregan); also consider pure healer and solo play.
 - Talk to the owner in Russian; repository docs/code/PRs in English. Read root
   [AGENTS.md](AGENTS.md), pinned [standards](docs/standards/AGENTS.md),
