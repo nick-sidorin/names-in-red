@@ -20,7 +20,8 @@ documentation in GitHub; this responsibility is not delegated to Codex.
 
 Product-owned documents include `PROJECT_CONTEXT.md`,
 `docs/skirmish-product-spec.md`, `docs/battleground-product-direction.md`,
-`docs/future-ideas.md`, and any future product vision, roadmap or product
+`docs/future-ideas.md`, `docs/curseforge-description.md`,
+`docs/curseforge-summary.txt`, and any future product vision, roadmap or product
 specification. Codex reads them as requirements. Codex must not edit them,
 reinterpret an implementation limitation as a product decision, or change
 scope or acceptance criteria on its own. If implementation reveals a gap,
@@ -42,6 +43,21 @@ with active implementation PRs to avoid simultaneous edits to the same
 files. An active implementation is not a reason to delegate product
 documentation to Codex. If a collision cannot be safely resolved yet,
 record the decision and explicitly report the outstanding reconciliation.
+
+## Public listing ownership and presentation
+
+The owner and ChatGPT own both CurseForge listing texts. Codex reports
+verified release facts and uses the approved copy verbatim in handoffs; it
+must not rewrite either listing file as part of release preparation. If the
+copy needs an update, flag it for ChatGPT before the handoff.
+Follow the feature-first reference in [No Quest Hints](https://github.com/nick-sidorin/no-quest-hints-forever/blob/main/CURSEFORGE_DESCRIPTION.md)
+and its listing style rules in [AGENTS.md](https://github.com/nick-sidorin/no-quest-hints-forever/blob/main/AGENTS.md).
+Preserve the tagline, emoji-led headings and bullets, bold feature names,
+and support links. Order benefits by product purpose: open-world rival
+memory, personal score, skirmish history and rival recognition first;
+rank progression, battleground reputation and match archives second.
+New secondary features must not displace the core benefits. The owner
+publishes the approved copy manually on CurseForge.
 
 ## Keep project documentation current during discussion
 
