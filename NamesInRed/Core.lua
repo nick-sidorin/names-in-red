@@ -16,35 +16,10 @@ function addon.IsHonorCurrency(id)
         or id == currencies.HONOR_CURRENCY_ID or id == currencies.ACCOUNT_WIDE_HONOR_CURRENCY_ID))
 end
 
-local function CurrencyIcon(info, fromList)
-    info = addon.Readable(info)
-    if type(info) ~= "table" or (canaccesstable and not canaccesstable(info)) then return end
-    if fromList and not addon.IsHonorCurrency(addon.Readable(info.currencyID)) then return end
-    local icon = addon.Readable(info.iconFileID)
-    if type(icon) == "number" and icon > 0 then return icon end
-end
-
 function addon.HonorIconTexture(faction)
-    local actualFaction = addon.PlayerFaction()
-    local currency = (not actualFaction or faction == actualFaction) and C_CurrencyInfo
-    if currency then
-        -- The Currency tab uses the iconFileID supplied by the currency list.
-        local size = currency.GetCurrencyListSize and addon.Readable(currency.GetCurrencyListSize())
-        if type(size) == "number" and currency.GetCurrencyListInfo then
-            for index = 1, size do
-                local icon = CurrencyIcon(currency.GetCurrencyListInfo(index), true)
-                if icon then return icon end
-            end
-        end
-        -- The category can be collapsed or the currency hidden from the list.
-        local currencies = Constants and Constants.CurrencyConsts
-        local honorID = currencies and currencies.CLASSIC_HONOR_CURRENCY_ID
-        local icon = honorID and currency.GetCurrencyInfo and CurrencyIcon(currency.GetCurrencyInfo(honorID))
-        if icon then return icon end
-    end
-    local currencies = Constants and Constants.CurrencyConsts
-    if faction == "Horde" then return currencies and currencies.PVP_CURRENCY_HONOR_HORDE_INV_ICON or 463451 end
-    return currencies and currencies.PVP_CURRENCY_HONOR_ALLIANCE_INV_ICON or 463450
+    -- Use the faction banners instead of the currency wallet's artwork.
+    -- INV_Misc_Tournaments_Banner_Human / INV_Misc_Tournaments_Banner_Orc
+    return faction == "Horde" and 255132 or 255130
 end
 
 function addon.AreNameplateIconsEnabled()

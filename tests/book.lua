@@ -146,28 +146,18 @@ assert(loadfile("NamesInRed/BattlegroundSummary.lua"))("NamesInRed", addon)
 assert(loadfile("NamesInRed/BattlegroundJournal.lua"))("NamesInRed", addon)
 assert(loadfile("NamesInRed/Core.lua"))("NamesInRed", addon)
 assert(loadfile("NamesInRed/Overview.lua"))("NamesInRed", addon)
-assert(addon.HonorIconTexture("Alliance") == 463450 and addon.HonorIconTexture("Horde") == 463451)
+assert(addon.HonorIconTexture("Alliance") == 255130 and addon.HonorIconTexture("Horde") == 255132)
 Constants = { CurrencyConsts = { CLASSIC_HONOR_CURRENCY_ID = 1901 } }
-local listedHonorIcon = 900101
 C_CurrencyInfo = {
-    GetCurrencyListSize = function() return 2 end,
-    GetCurrencyListInfo = function(index)
-        if index == 1 then return { currencyID = 777, iconFileID = 900100 } end
-        return { currencyID = 1901, iconFileID = listedHonorIcon }
-    end,
-    GetCurrencyInfo = function(id)
-        assert(id == 1901)
-        return { iconFileID = 900103 }
-    end,
+    GetCurrencyListSize = function() return 1 end,
+    GetCurrencyListInfo = function() return { currencyID = 1901, iconFileID = 463450 } end,
+    GetCurrencyInfo = function() return { iconFileID = 463450 } end,
 }
-assert(addon.HonorIconTexture("Alliance") == 900101)
-listedHonorIcon = 900102
-assert(addon.HonorIconTexture("Horde") == 900102)
 UnitFactionGroup = function() return "Alliance" end
-assert(addon.HonorIconTexture("Alliance") == 900102 and addon.HonorIconTexture("Horde") == 463451)
+assert(addon.HonorIconTexture("Alliance") == 255130 and addon.HonorIconTexture("Horde") == 255132)
+UnitFactionGroup = function() return "Horde" end
+assert(addon.HonorIconTexture("Alliance") == 255130 and addon.HonorIconTexture("Horde") == 255132)
 UnitFactionGroup = nil
-listedHonorIcon = secret
-assert(addon.HonorIconTexture("Horde") == 900103)
 Constants, C_CurrencyInfo = nil, nil
 assert(loadfile("NamesInRed/Book.lua"))("NamesInRed", addon)
 addon.db.rivals["Player-test"] = { displayName = "Test Rival", encounters = { { outcome = "win" }, { outcome = "win" }, { outcome = "loss" } } }
@@ -695,7 +685,7 @@ local function CheckRewards(card, kills, honor, currencyTexture)
     return honorIcon
 end
 card:SetSkirmish(large, "Player-test")
-local rewardIcon = CheckRewards(card, "3", "4010", 463450)
+local rewardIcon = CheckRewards(card, "3", "4010", 255130)
 local collapsedHeight = card.height
 assert(collapsedHeight == addon.SkirmishCardHeight(large) and not FindText(card, "0:11"))
 local timelineTitle = assert(FindText(card, addon.L.finishingBlows))
@@ -708,7 +698,7 @@ assert(not timelineHeader.highlight and timelineHeader.width < card.width / 2)
 timelineTitle.parent.scripts.OnClick(timelineTitle.parent)
 assert(timelineRequested == large)
 card:SetSkirmish(large, "Player-test", true)
-assert(CheckRewards(card, "3", "4010", 463450) == rewardIcon)
+assert(CheckRewards(card, "3", "4010", 255130) == rewardIcon)
 local largeHeight = card.height
 assert(largeHeight == addon.SkirmishCardHeight(large, true) and collapsedHeight < largeHeight)
 assert(FindText(card, "2 × 2") and FindText(card, "Ally Warrior") and FindText(card, "0:11"))
@@ -755,7 +745,7 @@ CheckFactionColors(allyHeading, enemyHeading)
 large.demoFaction = "Horde"
 card:SetSkirmish(large, "Player-test")
 CheckFactionColors(enemyHeading, allyHeading)
-CheckRewards(card, "3", "4010", 463451)
+CheckRewards(card, "3", "4010", 255132)
 assert(faction == "Alliance" and allyEmblem.atlas == hordeAtlas and enemyEmblem.atlas == allianceAtlas)
 large.demoFaction = nil
 faction = "Horde"
@@ -781,7 +771,7 @@ local finished = { allies = { allies[1] }, enemies = { enemies[1] }, rosterCompl
     personalOutcome = { lifecycle = "finalized", outcome = "win" },
     events = { { kind = "kill", actorID = "me", targetID = "enemy" } } }
 card:SetSkirmish(finished)
-CheckRewards(card, "0", "0", 463450)
+CheckRewards(card, "0", "0", 255130)
 assert(allyEmblem.shown and allyEmblem.atlas == allianceAtlas and enemyEmblem.atlas == hordeAtlas)
 local fullVictory = assert(FindRegion(card, "texture", addon.swordsIconPath)).parent
 local fullOutcome = fullVictory.parent
@@ -792,7 +782,7 @@ assert(not FindRegion(fullVictory, "texture", addon.levelBadgePath))
 assert(not fullVictory.scripts.OnEnter)
 card:SetSkirmish({ allies = finished.allies, enemies = finished.enemies,
     personalOutcome = { lifecycle = "finalized", outcome = "loss" }, events = {} })
-assert(CheckRewards(card, "0", "0", 463450) == rewardIcon)
+assert(CheckRewards(card, "0", "0", 255130) == rewardIcon)
 assert(not FindText(card, addon.L.finishingBlows) and not FindText(card, "0:11"))
 assert(not GameTooltip.shown and not fullVictory.shown)
 local fullDefeat = assert(FindRegion(card, "texture", addon.defeatShieldPath)).parent
@@ -912,10 +902,10 @@ assert(longLabel == shortLabel and longLabel.maxLines == 2 and CheckPortraitCent
 allies[1].name = shortName
 compact:SetEncounter(first)
 assert(CheckPortraitCenter(shortLabel) == shortPadding)
-assert(CheckRewards(compact, "0", "0", 463450).anchor[1] == "BOTTOMRIGHT")
+assert(CheckRewards(compact, "0", "0", 255130).anchor[1] == "BOTTOMRIGHT")
 addon.db.skirmishes[first.skirmishID] = large
 compact:SetEncounter(first)
-CheckRewards(compact, "3", "4010", 463450)
+CheckRewards(compact, "3", "4010", 255130)
 addon.db.skirmishes[first.skirmishID] = nil
 assert(FindText(compact, "Hillsbrad Foothills") and FindText(compact, date("%x", first.time)))
 assert(FindText(compact, "Hillsbrad Foothills").anchor[1] == "LEFT")
@@ -1091,7 +1081,7 @@ end
 local unitRace = UnitRace
 UnitRace = nil
 compact:SetEncounter({ direction = "killsAgainstThem", honorableKills = 1 }, { displayName = "Legacy Rival" })
-CheckRewards(compact, "1", "0", 463450)
+CheckRewards(compact, "1", "0", 255130)
 assert(FindText(compact, "Legacy Rival") and loadedSelfPortrait and not open.shown)
 UnitRace = unitRace
 assert(rivalPortrait.texture == "Interface\\Icons\\INV_Misc_QuestionMark")
@@ -1879,7 +1869,7 @@ local function CheckBookLifecycle()
     card:SetSkirmish(assisted, druid, true)
     assert(FindText(card, addon.L.winTooltip) and FindText(card, assisted.allies[2].name))
     assert(not FindRegion(card, "atlas", "Waypoint-MapPin-Untracked"))
-    CheckRewards(card, "1", "4", 463450)
+    CheckRewards(card, "1", "4", 255130)
     openProfile(druid)
     ProfileStat(addon.L.wins, 1)
     ProfileStat(addon.L.losses, 0)
@@ -2811,6 +2801,11 @@ local function CheckBookLifecycle()
     local world, bg = addon.Ledger.WorldRivalStats(gallery.db, featured), addon.Ledger.BattlegroundRivalStats(gallery.db, featured)
     assert(world.wins == 5 and world.losses == 2 and world.honorableKills == 5 and world.honor == 48)
     assert(bg.matches == 6 and bg.kills == 5 and bg.deaths == 4)
+    local function CheckProfileHonor(texture, amount)
+        local label = assert(FindText(book, addon.L.statValue:format(addon.L.honor, amount)))
+        assert(FindRegion(label.parent, "texture", texture))
+    end
+    CheckProfileHonor(255130, world.honor)
     local galleryHistoryTab = assert(FindText(book, addon.L.historyTab))
     galleryHistoryTab.scripts.OnClick(galleryHistoryTab)
     assert(FindText(book, "Winterspring") and not FindText(book, addon.L.personalScore))
@@ -2850,6 +2845,10 @@ local function CheckBookLifecycle()
         track.scripts.OnLeave(track)
     end
     addon.SetOverviewDebugValue("overviewfaction", nil)
+    addon.gallery = addon.BuildGallerySeed(1000000000, "Horde")
+    addon.RefreshGalleryBook()
+    local hordeWorld = addon.Ledger.WorldRivalStats(addon.gallery.db, addon.gallery.rivals[1])
+    CheckProfileHonor(255132, hordeWorld.honor)
     addon.gallery = nil
     addon.RefreshGalleryBook()
     assert(addon.JournalDatabase() == real and addon.db.battlegroundArchive == realArchive)

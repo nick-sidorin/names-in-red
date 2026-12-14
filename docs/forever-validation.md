@@ -973,15 +973,14 @@ of background on each side. `ProfessionsButtonMixin:OnLoad` positions the
 frame separately from the icon. The preview.38 and preview.39 screenshots
 showed opposite imbalances. The square crop samples 0.75 texel farther right,
 half the preview.39 adjustment. Check the chevron's centering and legibility
-in Forever at normal and reduced UI scales. The
-Honor Points stat follows
-`TokenEntryMixin:Initialize` in `Blizzard_TokenUI/Camelot/Blizzard_TokenUI.lua`
-and displays the `iconFileID` from the native currency list. A hidden currency
-can still supply its icon via `C_CurrencyInfo.GetCurrencyInfo` for Classic
-Honor. The generated `PVP_CURRENCY_HONOR_*_INV_ICON` constants provide faction
-fallbacks. Compare the artwork with the Currency tab on Alliance and Horde,
-including a collapsed PvP category. Check that the stat labels keep their
-left edge as the counts change.
+in Forever at normal and reduced UI scales. The Honor Points stat and skirmish rewards share
+the Alliance and Horde banner textures (255130 and 255132). The former wallet
+lookup used `TokenEntryMixin:Initialize` as a reference and allowed currency
+list rows or the inventory fallback to substitute different artwork. The
+Alliance inventory fallback (463450) is the silver lion seen in the gallery
+screenshot. Verify both banners in the rival Information panel and skirmish
+rewards, including a gallery faction different from the character's faction.
+Check that stat labels keep their left edge as the counts change.
 `PVPMatchStyle.GetLocalPlayerFactionTheme` uses the first return from
 `UnitFactionGroup("player")`. The skirmish cards use the same faction tag to
 order the existing blue and red palette. `Blizzard_UnitFrame/Camelot/TargetFrame.lua`
