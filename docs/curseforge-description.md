@@ -6,12 +6,12 @@ Your personal PvP journal for **World of Warcraft: Forever**. Every rival has a 
 
 ## ✨ Features at a Glance
 
+- 📖 **Your personal rival book** — Remember enemies you've fought in the open world, track your personal wins and losses, and revisit your history with each rival.
+- 📜 **Skirmish History** — Revisit open-world fights with observed participants, outcomes, casualties, finishing blows, rewards and map waypoints when available.
+- 👀 **Recognize old enemies** — See your open-world personal score on familiar rivals' nameplates and in their unit tooltips.
 - 🏅 **PvP Rank** — See your rank, progress, earned Honor, lifetime Honorable Kills and the battleground counters provided by the game.
 - 🚩 **Battlegrounds** — Explore four illustrated pages with your faction's reputation, standing emblems and totals from your saved battles.
 - 📊 **Battle History** — Revisit completed battlegrounds and open their saved, sortable scoreboards with combat and map objective statistics when available.
-- 📖 **Your personal rival book** — Browse separate open-world and battleground histories, with confirmed personal scores and direct finishing blows.
-- 📜 **Skirmish History** — Revisit open-world fights with observed participants, outcomes, casualties, finishing blows, rewards and map waypoints when available.
-- 👀 **Recognize old enemies** — See your open-world personal score on familiar rivals' nameplates and in their unit tooltips.
 
 ## ⚔️ How Your Personal Score Works
 
