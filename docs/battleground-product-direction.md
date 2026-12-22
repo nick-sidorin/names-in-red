@@ -228,14 +228,26 @@ and preserves the profile’s scroll position when it closes.
 
 The illustrated PvP Rank tab retains the accepted Alliance and Horde artwork,
 native rank emblem, energy bar, earned Honor and Honorable Kills. Its lower
-panel shows lifetime character battleground statistics from Forever's native
-catalog. Statistic 840 supplies wins and 839 supplies matches played, including
-activity before installation. The page shows a dash for unavailable figures.
-There is no verified lifetime loss counter, and the two totals do not establish
-how draws, abandoned matches, or every queue type are counted. The wins
-tooltip shows wins divided by matches played whenever both are available,
-the denominator is positive and wins do not exceed matches played. Global
-earned Honor and lifetime HK keep their existing scope.
+panel currently shows native lifetime wins (840) and matches played (839),
+including activity before installation, and a dash for losses because no
+verified native lifetime loss counter was found. The two native totals do
+not establish how draws, abandoned matches or every queue type are counted.
+
+**Planned correction (22 December 2026):** use the completed-match archive
+and its shared summary projection for all three lower metrics. The rank
+overview must agree with the recorded BG history and per-map summary
+cards: count each archived completed match once; count only confirmed
+victories and defeats as such. Draws and unknown results may make their
+sum smaller than the total. Show zero for an empty archive; never infer
+defeats by subtraction or mix native lifetime counters with archive
+counters. The wins tooltip uses recorded victories divided by recorded
+completed matches when the denominator is positive and describes archive
+coverage, not lifetime coverage. Keep the existing archive behavior for
+abandoned or unfinished matches: no fabricated match or automatic loss.
+This intentionally changes the lower panel's scope; pre-installation
+matches absent from the archive are not counted. Global earned Honor
+and lifetime HK remain separate, with the login Honor correction described
+in the skirmish product specification.
 
 ## 6. Verified feasibility and remaining research
 
