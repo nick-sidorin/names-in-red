@@ -416,9 +416,10 @@ Use focused tests and preview acceptance for the actual fixes; avoid changing th
   toward the next rank. Exact current / required values appear on hover only.
   The upper metrics show earned Honor and Honorable Kills. The shipped
   lower panel reads native lifetime wins (840) and matches played (839);
-  the lifetime losses value is unavailable. The planned correction is
-  to use the completed-match archive for all three lower counters, as
-  specified in [Battlegrounds product direction](battleground-product-direction.md#5-pvp-rank).
+  the lifetime losses value is unavailable. Preserve native lifetime scope
+  and prefer a native defeats statistic, otherwise derive it from native
+  played minus wins only if its meaning is validated, as specified in
+  [Battlegrounds product direction](battleground-product-direction.md#5-pvp-rank).
   Keep the numerator and denominator of the win-rate tooltip in the same scope.
 - Reuse the existing honor/HK icon language, shared widgets and native typography.
   The functional layout uses the existing defeat icon and puts the large
