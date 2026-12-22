@@ -414,12 +414,12 @@ Use focused tests and preview acceptance for the actual fixes; avoid changing th
   The latest eligible rival remains the initial selection when entering Opponents.
 - The hero is the official current PvP rank emblem and title, with a progress bar
   toward the next rank. Exact current / required values appear on hover only.
-  The upper metrics show earned Honor and Honorable Kills. The lower metrics
-  show lifetime Native Statistics battleground wins (840), matches played
-  (839), and losses (currently unavailable). Use a dash for unavailable
-  values. Show wins divided by matches played in the wins tooltip when both
-  values are available, played is positive and wins do not exceed played.
-  Refresh from the native catalog when the page opens and on criteria updates.
+  The upper metrics show earned Honor and Honorable Kills. The shipped
+  lower panel reads native lifetime wins (840) and matches played (839);
+  the lifetime losses value is unavailable. The planned correction is
+  to use the completed-match archive for all three lower counters, as
+  specified in [Battlegrounds product direction](battleground-product-direction.md#5-pvp-rank).
+  Keep the numerator and denominator of the win-rate tooltip in the same scope.
 - Reuse the existing honor/HK icon language, shared widgets and native typography.
   The functional layout uses the existing defeat icon and puts the large
   rank block and two result totals above the three smaller totals.
@@ -458,14 +458,20 @@ Use focused tests and preview acceptance for the actual fixes; avoid changing th
   tooltip. Count separately observed grants once each when signals agree.
   Unexplained changes to the wallet do not establish an award. Keep skirmish
   and rival attribution independent of this total.
-- Initialize Honor once from the greater of the existing recorded total
-  and the readable character wallet for currency 1792. Seed a missing
-  recorded total from unique historical reward records after recovery.
-  Settle observed awards before applying the wallet floor. Preserve any
-  higher recorded total and defer the migration while the wallet is
-  unreadable. Spending, season changes, reload, attribution changes and
-  overview recalculation leave the cumulative total intact. The confirmed
-  full journal reset clears the total and completes initialization so the
-  wallet cannot restore cleared statistics. This metric can omit Honor
-  earned before observation. Official match and character statistics remain
-  separate from Character POV results.
+- The shipped Honor balance initialization is versioned and one-time.
+  Extend it to reconcile upward on each character login/initialization:
+  use the greater of the existing cumulative recorded Honor and the
+  readable character wallet for currency 1792. Seed a missing recorded
+  total from unique historical reward records after recovery. Settle
+  observed awards before applying the wallet floor, including late login
+  notifications, to prevent double counting; defer while the wallet is
+  unreadable. The floor is an unattributed correction to the global
+  cumulative total, not a new grant or a fabricated skirmish, rival or
+  battleground reward. Do not reconcile on every zone or currency update
+  once login reconciliation completes. Spending, season changes,
+  attribution changes and overview recalculation must never reduce the
+  cumulative total. Preserve the existing deliberate full-journal-reset
+  contract: the wallet must not silently restore deliberately cleared
+  statistics. A reset-specific guard must survive reload and relog.
+  The metric can still omit Honor earned and spent before observation.
+  Official character statistics remain separate from Character POV results.
