@@ -233,21 +233,25 @@ including activity before installation, and a dash for losses because no
 verified native lifetime loss counter was found. The two native totals do
 not establish how draws, abandoned matches or every queue type are counted.
 
-**Planned correction (22 December 2026):** use the completed-match archive
-and its shared summary projection for all three lower metrics. The rank
-overview must agree with the recorded BG history and per-map summary
-cards: count each archived completed match once; count only confirmed
-victories and defeats as such. Draws and unknown results may make their
-sum smaller than the total. Show zero for an empty archive; never infer
-defeats by subtraction or mix native lifetime counters with archive
-counters. The wins tooltip uses recorded victories divided by recorded
-completed matches when the denominator is positive and describes archive
-coverage, not lifetime coverage. Keep the existing archive behavior for
-abandoned or unfinished matches: no fabricated match or automatic loss.
-This intentionally changes the lower panel's scope; pre-installation
-matches absent from the archive are not counted. Global earned Honor
-and lifetime HK remain separate, with the login Honor correction described
-in the skirmish product specification.
+**Corrected requirement (22 December 2026):** preserve the native character
+lifetime scope of the lower panel, including activity before installation.
+Use native Statistics wins (840) and played (839). Seek a directly readable
+native lifetime defeats statistic first, validating its ID and scope. If it
+is not available, use played minus wins when both are valid same-scope
+counts and evidence establishes that the remainder represents defeats.
+Investigate native treatment of draws, abandoned matches and other queue
+types; do not silently label other non-wins as defeats. If semantics or
+values remain unavailable, report the limitation and show an unavailable
+value, not zero or an archive substitute. A readable native zero is valid.
+Use native wins divided by native played for the win-rate tooltip when the
+denominator is positive and the inputs are consistent. Retain native refresh
+on page opening and criteria updates. Never silently mix lifetime and local
+archive scopes. Keep the existing separate per-map archive summaries and
+battle history, with no records fabricated for abandoned or unfinished
+matches. Thus their totals need not equal the native rank overview. Global
+earned Honor and lifetime HK remain separate, with the login Honor correction
+described in the skirmish product specification. Session-only gallery data
+must remain isolated from live character statistics.
 
 ## 6. Verified feasibility and remaining research
 
