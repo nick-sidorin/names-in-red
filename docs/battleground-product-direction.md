@@ -233,16 +233,22 @@ including activity before installation, and a dash for losses because no
 verified native lifetime loss counter was found. The two native totals do
 not establish how draws, abandoned matches or every queue type are counted.
 
-**Corrected requirement (22 December 2026):** preserve the native character
+**Clarified requirement (22 December 2026):** preserve the native character
 lifetime scope of the lower panel, including activity before installation.
-Use native Statistics wins (840) and played (839). Seek a directly readable
-native lifetime defeats statistic first, validating its ID and scope. If it
-is not available, use played minus wins when both are valid same-scope
-counts and evidence establishes that the remainder represents defeats.
-Investigate native treatment of draws, abandoned matches and other queue
-types; do not silently label other non-wins as defeats. If semantics or
-values remain unavailable, report the limitation and show an unavailable
-value, not zero or an archive substitute. A readable native zero is valid.
+Use native Statistics wins (840) and played (839). No separate native
+lifetime defeats counter was established. Keep the existing Defeats label
+and icon; its numeric value is defined for this panel as native played
+minus native wins (all counted non-wins). This is a derived statistic,
+not an independently confirmed count of lost completed matches. The
+localized tooltip must explain the calculation and that draws or early
+exits contribute if the client counts them as played without a win.
+Unknown server accounting of these cases must not block display of the
+remainder: 8 played and 4 wins displays 4 defeats; 0 and 0, or 4 and 4,
+displays 0 defeats. Both inputs must be readable, finite nonnegative
+integers and wins must not exceed played. Only missing or inconsistent
+inputs produce an unavailable value; do not fabricate zero, clamp an
+invalid result, or substitute archive statistics. Revisit the definition
+separately if a verified direct native defeats counter becomes available.
 Use native wins divided by native played for the win-rate tooltip when the
 denominator is positive and the inputs are consistent. Retain native refresh
 on page opening and criteria updates. Never silently mix lifetime and local
