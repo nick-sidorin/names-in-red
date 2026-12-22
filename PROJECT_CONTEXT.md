@@ -8,6 +8,22 @@ before acting. The authoritative target behavior is
 GitHub 2.0.1 is published. CurseForge availability and listing updates have
 separate verification status.
 
+### Post-release rank overview correction (22 December 2026)
+
+The 2.1.1 main overview displays 5397 earned Honor while the live wallet
+shows 5400, and a dash for BG losses alongside eight native played and four
+native wins. The exact missing grant and actual archive counts are not
+established by the screenshot. The current one-time Honor initialization
+and explicit `layout.losses(nil)` explain the observed behavior. Plan
+upward-only per-login Honor reconciliation with safe settlement and
+preserved deliberate-reset behavior. For the lower rank panel, use the
+same completed-match archive projection for wins, defeats and total,
+not mixed native lifetime values or inferred losses. Keep abandoned and
+unfinished matches out of the archive. This is target behavior, not a
+shipped fix. The open gallery seed PR #94 touches related runtime files;
+coordinate integration and preserve seed isolation. See the relevant
+product specifications.
+
 ## Current product checkpoint — 9 December 2026
 
 Read [World PvP and Battlegrounds product direction](docs/battleground-product-direction.md) before continuing BG work. The owner favors separate world skirmishes, one record per BG match, a unified rival identity with separate world/BG statistics and Information / Skirmishes / Battles profile tabs. BG personal score focuses on reliably attributed direct finishing blows and deaths, not full skirmish reconstruction. PR #69 introduced the illustrated PvP Rank page with native lifetime battleground totals; #71 merged the Honor repair and paused automatic BG skirmish capture. Merged PR #73 adds the standalone completed-match archive with automatic native scoreboard capture and a diagnostic import. The Battle history tab uses full-width cards for the character’s match results, combat totals and objectives. Each card opens a separate scoreboard. The approved polish shares the Skirmishes header and journal window behavior, uses icon-only counters with anchored tooltips and gives Warsong flag captures the opposing team's banner. The final pass centers a larger result in its own sector, uses K for large
