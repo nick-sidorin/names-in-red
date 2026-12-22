@@ -16,13 +16,18 @@ native wins. The exact missing grant and actual archive counts are not
 established by the screenshot. The current one-time Honor initialization
 and explicit `layout.losses(nil)` explain the observed behavior. Plan
 upward-only per-login Honor reconciliation with safe settlement and
-preserved deliberate-reset behavior. For the lower rank panel, use the
-same completed-match archive projection for wins, defeats and total,
-not mixed native lifetime values or inferred losses. Keep abandoned and
-unfinished matches out of the archive. This is target behavior, not a
-shipped fix. The open gallery seed PR #94 touches related runtime files;
-coordinate integration and preserve seed isolation. See the relevant
-product specifications.
+preserved deliberate-reset behavior. The owner corrected the lower rank
+panel requirement: retain the native lifetime wins (840) and played (839)
+statistics and seek a native defeats counter first. If none is available,
+derive defeats from played minus wins after validating that the statistics
+have the same scope and the remainder represents losses; report any
+unresolved draw/leave semantics rather than silently substituting archive
+counts. The separate per-map summaries and battle history remain archive-based;
+keep abandoned and unfinished matches out of that archive. Open PR #99
+implements the superseded archive-based rank projection and must be revised
+before merge while retaining its Honor correction. The gallery seed PR #94
+touches related runtime files; preserve seed isolation. This is target
+behavior, not a shipped fix. See the relevant product specifications.
 
 ## Current product checkpoint — 9 December 2026
 
