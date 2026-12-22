@@ -16,18 +16,19 @@ native wins. The exact missing grant and actual archive counts are not
 established by the screenshot. The current one-time Honor initialization
 and explicit `layout.losses(nil)` explain the observed behavior. Plan
 upward-only per-login Honor reconciliation with safe settlement and
-preserved deliberate-reset behavior. The owner corrected the lower rank
-panel requirement: retain the native lifetime wins (840) and played (839)
-statistics and seek a native defeats counter first. If none is available,
-derive defeats from played minus wins after validating that the statistics
-have the same scope and the remainder represents losses; report any
-unresolved draw/leave semantics rather than silently substituting archive
-counts. The separate per-map summaries and battle history remain archive-based;
-keep abandoned and unfinished matches out of that archive. Open PR #99
-implements the superseded archive-based rank projection and must be revised
-before merge while retaining its Honor correction. The gallery seed PR #94
-touches related runtime files; preserve seed isolation. This is target
-behavior, not a shipped fix. See the relevant product specifications.
+preserved deliberate-reset behavior. The owner clarified the lower rank
+panel requirement after #99 restored native lifetime wins (840) and played
+(839) but still displayed a dash for defeats. The defeats slot must display
+played minus wins for valid native counts, e.g. 8 played and 4 wins gives
+4 non-wins. Explain this derived definition in its tooltip; draws or early
+exits are included if the client counts them as played without a win.
+Their unresolved server accounting is not a blocker for displaying the
+remainder. Reserve unavailable for missing or inconsistent native inputs.
+The separate per-map summaries and battle history remain archive-based;
+keep abandoned and unfinished matches out of that archive. Revise open
+PR #99 (be57712) before merge, retaining its Honor correction and preserving
+the gallery seed PR #94 isolation. This is target behavior, not a shipped
+fix. See the relevant product specifications.
 
 ## Current product checkpoint — 9 December 2026
 
