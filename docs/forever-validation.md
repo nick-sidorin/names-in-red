@@ -2577,7 +2577,8 @@ PvP Rank retains the approved illustrated layout for both factions.
 | Max or unavailable progress | `MajorFactionsDocumentation.lua` identifies `maxLevel` separately from weekly caps. Equal current and positive max rank gets a filled bar and maximum-rank tooltip. Show exact current/required values only with readable valid inputs. The tooltip reports unavailable progress when inputs cannot be established. |
 | Lifetime HK | `PlayerScriptDocumentation.lua` declares `GetPVPLifetimeStats()` with lifetime HK first and lifetime maximum PvP rank second. Only the first return feeds PvP Rank. The recorded journal HK total is the fallback. A readable native zero is valid. |
 | Earned Honor | The generated lifetime API has no Honor field. `CurrencyInfoDocumentation.lua` exposes `quantity` and `totalEarned`. `Blizzard_FrameXMLUtil/CurrencyContainer.lua` uses the latter in a cap check and `Blizzard_FrameXML/PVPUITemplates.lua` uses it for capped currency progress. This does not establish character-lifetime earned Honor for Forever. `UnitHonor` / `UnitHonorMax` serve honor-level progress in the native PvP UI, and arena season data is separate. Use the separate cumulative recorded Honor total described below. |
-| Battleground totals | Sum battles, confirmed victories and confirmed defeats across the archive summary maps. Draws and unresolved outcomes only increase the denominator of the win rate. An empty archive has three zeros and no percentage. Verify live completion, reopening and rebuilding against Battle History. |
+| Battleground matches and wins | Native Statistics IDs 839 (played) and 840 (won). These are character totals independent of when the journal was installed. Refresh on page open and `CRITERIA_UPDATE`. In the wins tooltip, divide wins by played when both are available, the denominator is positive and wins do not exceed played. |
+| Battleground losses | No verified lifetime counter. Display a dash pending evidence about draw, leave and queue semantics. |
 
 `Book.lua` shares its full-width `Pane`, native `common-insideframe` trim
 and `LargeSideTabButtonTemplate` navigation. The native rank frame has
@@ -2774,10 +2775,34 @@ readable counter with a promising label needs a live scope check.
 | Lifetime Honor earned | No verified lifetime total. The wallet fields and ranking progress have different semantics. A matching catalog entry, if present, still needs a controlled earn/spend check before it can replace the add-on total. |
 | World HK and battleground HK | `GetPVPLifetimeStats()` supplies lifetime HK overall, independent of the catalog. No split by activity is established from the frame source. |
 | Killing blows | `PvpInfoDocumentation.lua` exposes `killingBlows` in the current PvP scoreboard. The character-lifetime statistic ID and scope require catalog evidence. |
-| Battleground matches and wins | Earlier live catalog inspection found statistic ID **839** (played) and **840** (won). These native figures remain diagnostic only. PvP Rank uses the completed battle archive. |
+| Battleground matches and wins | Earlier live catalog inspection found statistic ID **839** (played) and **840** (won). PvP Rank reads them by ID through the category/index API, revalidating cached slots and rescanning when they move. |
 | Battleground losses and map-specific statistics | No verified lifetime loss or map-specific counter for this page. IDs 839 and 840 do not establish which played matches would count as losses. An ongoing match scoreboard describes that match only. |
 | Duel wins and losses | No verified catalog IDs, or evidence that a row includes both duel modes. |
 | Deaths to players and to the opposite faction | No verified catalog IDs or scope. These would be official death counters, independent of the add-on's encounter outcomes. |
+
+#### Lifetime defeats and non-wins
+
+Checked Forever 1.60.1.71542, UI source revision
+[`d3c9f5a`](https://github.com/Gethe/wow-ui-source/tree/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns).
+`Blizzard_Statistics/Camelot/StatisticsFrame.lua` enumerates rows supplied
+by the client. The earlier live catalog established 839 and 840. Neither
+that evidence nor the generated PvP API identifies a validated lifetime
+defeat total. `GetPVPLifetimeStats` returns honorable kills and maximum rank.
+`Blizzard_PVPMatch/Camelot/PVPMatchResults.lua` handles a separate
+`PVP_MATCH_DRAW` outcome. Leaving via `ConfirmOrLeaveBattlefield` can
+precede a winner. These UI paths do not define server-side criteria credit.
+
+With eight played and four wins, the win rate is 50%. Four non-wins would
+mean four defeats only if both IDs cover identical queues and every counted
+battle ends in a win or defeat for the player. A counted draw or unscored
+exit would break that inference. Keep the defeat value unavailable even
+when a local archive has known results.
+
+For live validation, retain separate catalog snapshots before and after a
+known win, loss, draw and naturally occurring early departure. Record queue,
+map and result, wait for criteria updates and recheck after the battle ends
+and after relogging. Compare both IDs and any candidate defeat row for the
+same character. No paired draw or exit observations were available here.
 
 With the preview in Forever, `/nirdebug stats` captures the catalog on demand.
 The latest `NATIVE_STATISTICS` row in the local `NamesInRedDebugDB` keeps the

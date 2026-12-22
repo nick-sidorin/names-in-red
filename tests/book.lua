@@ -1184,7 +1184,15 @@ local function CheckBookLifecycle()
     PVP_RANK_0_NAME = "Unranked"
     C_MajorFactions = { GetMajorFactionProgressionInfo = function() return rankProgress end }
     function GetPVPLifetimeStats() return lifetime end
-    assert(loadfile("NamesInRed/BattlegroundArchive.lua"))("NamesInRed", addon)
+    local played, matchWins, reordered, skipWins = "12", "5", false, false
+    function GetStatisticsCategoryList() return { [2] = 77, [5] = 88, [7] = 77 } end
+    function GetCategoryNumAchievements(category) return category == 77 and 3 or 1 end
+    function GetStatistic(category, index)
+        if category == 88 then error("temporarily unavailable") end
+        if index == 1 then return "1000", false, 841 end
+        if (index == 2) ~= reordered then return played, false, 839 end
+        return matchWins, skipWins, 840
+    end
     ColoredProgressBarMixin = {}
     local originalFaction = UnitFactionGroup
     local faction
@@ -1348,32 +1356,58 @@ local function CheckBookLifecycle()
     local wins = FindText(overview, addon.L.wins).parent
     local playedMetric = FindText(overview, addon.L.overviewTotal).parent
     local losses = FindText(overview, addon.L.losses).parent
-    assert(FindText(wins, "0") and FindText(playedMetric, "0") and FindText(losses, "0"))
+    assert(FindText(wins, "5") and FindText(playedMetric, "12") and FindText(losses, "—"))
     wins.scripts.OnEnter(wins)
-    assert(tooltipLines[#tooltipLines] == addon.L.overviewWinRateUnavailable)
-    wins.scripts.OnLeave(wins)
-    addon.db.battlegroundArchive = {
-        a = { map = 489, localTeam = 1, winner = 1 },
-        b = { map = 529, localTeam = 0, winner = 1 },
-        c = { map = 489, localTeam = 0, winner = 2 },
-        d = { map = 30, winner = 0 },
-    }
-    addon.RebuildBattlegroundSummary(addon.db)
-    addon.RefreshBattlegroundSummary()
-    assert(FindText(wins, "1") and FindText(playedMetric, "4") and FindText(losses, "1"))
-    wins.scripts.OnEnter(wins)
-    assert(tooltipLines[#tooltipLines] == addon.L.overviewWinRate:format(25))
+    assert(tooltipLines[#tooltipLines] == addon.L.overviewWinRate:format(100 * 5 / 12))
     wins.scripts.OnLeave(wins)
     losses.scripts.OnEnter(losses)
     assert(tooltipLines[#tooltipLines] == addon.L.overviewLossesHint)
     losses.scripts.OnLeave(losses)
+    assert(loadfile("NamesInRed/BattlegroundArchive.lua"))("NamesInRed", addon)
+    -- A confirmed local loss cannot fill the native lifetime loss slot.
+    do
+        local archive, summary = addon.db.battlegroundArchive, addon.db.battlegroundSummary
+        addon.db.battlegroundArchive = { saved = { map = 489, localTeam = 1, winner = 0 } }
+        local cache = addon.RebuildBattlegroundSummary(addon.db)
+        assert(cache.maps[489].losses == 1)
+        played, matchWins = 8, 4
+        overview.scripts.OnEvent(overview, "CRITERIA_UPDATE")
+        assert(FindText(wins, "4") and FindText(playedMetric, "8") and FindText(losses, "—"))
+        wins.scripts.OnEnter(wins)
+        assert(tooltipLines[#tooltipLines] == addon.L.overviewWinRate:format(50))
+        wins.scripts.OnLeave(wins)
+        played, matchWins = 0, 0
+        overview.scripts.OnEvent(overview, "CRITERIA_UPDATE")
+        assert(FindText(wins, "0") and FindText(playedMetric, "0") and FindText(losses, "—"))
+        played, matchWins = nil, secret
+        overview.scripts.OnEvent(overview, "CRITERIA_UPDATE")
+        assert(FindText(wins, "—") and FindText(playedMetric, "—") and FindText(losses, "—"))
+        addon.db.battlegroundArchive, addon.db.battlegroundSummary = archive, summary
+    end
+    played, matchWins, reordered = "13", "6", true
+    overview.scripts.OnEvent(overview, "CRITERIA_UPDATE")
+    assert(FindText(wins, "6") and FindText(playedMetric, "13"))
+    played, matchWins = "--", "0"
+    overview.scripts.OnEvent(overview, "CRITERIA_UPDATE")
+    assert(FindText(wins, "0") and FindText(playedMetric, "—"))
+    played, matchWins = secret, "7"
+    overview.scripts.OnEvent(overview, "CRITERIA_UPDATE")
+    assert(FindText(wins, "7") and FindText(playedMetric, "—"))
+    played, matchWins = "4", "5"
+    overview.scripts.OnEvent(overview, "CRITERIA_UPDATE")
+    wins.scripts.OnEnter(wins)
+    assert(tooltipLines[#tooltipLines] == addon.L.overviewWinRateUnavailable)
+    wins.scripts.OnLeave(wins)
+    played, matchWins, skipWins = "14", "7", true
+    overview.scripts.OnEvent(overview, "CRITERIA_UPDATE")
+    assert(FindText(wins, "—") and FindText(playedMetric, "14"))
     book:Hide()
-    addon.db.battlegroundArchive.d.localTeam = 0
-    addon.UpdateBattlegroundSummary(addon.db, "d", addon.db.battlegroundArchive.d)
+    played, matchWins, skipWins = "15", "8", false
     slash("")
-    assert(FindText(wins, "2") and FindText(playedMetric, "4") and FindText(losses, "1"))
-    addon.db.battlegroundArchive = nil
-    addon.RebuildBattlegroundSummary(addon.db)
+    assert(FindText(wins, "8") and FindText(playedMetric, "15"))
+    wins.scripts.OnEnter(wins)
+    assert(tooltipLines[#tooltipLines] == addon.L.overviewWinRate:format(100 * 8 / 15))
+    wins.scripts.OnLeave(wins)
     -- Keep the window lifecycle counters used below relative to first open.
     opened, closed = opened - 1, closed - 1
     faction, rankProgress.renownLevel = "Alliance", 0
@@ -1930,7 +1964,10 @@ local function CheckBookLifecycle()
         local reloadedFill = assert(FindRegion(book, "texture", fill.texture))
         assert(reloadedFill.mask.anchor[4] == reloadedFill.width * 0.4)
     end
-    assert(FindText(FindText(book, addon.L.overviewTotal).parent, "0"))
+    assert(FindText(FindText(book, addon.L.overviewTotal).parent, "15"))
+    played, matchWins = "0", nil
+    local activeOverview = FindText(book, addon.L.overviewTotal).parent.parent.parent
+    activeOverview.scripts.OnEvent(activeOverview, "CRITERIA_UPDATE")
     local noWins = FindText(book, addon.L.wins).parent
     noWins.scripts.OnEnter(noWins)
     assert(tooltipLines[#tooltipLines] == addon.L.overviewWinRateUnavailable)

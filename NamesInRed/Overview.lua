@@ -24,6 +24,52 @@ local function Format(value)
     return BreakUpLargeNumbers and BreakUpLargeNumbers(value) or ("%.0f"):format(value)
 end
 
+local battlegroundStats = { [839] = "played", [840] = "wins" }
+local statisticSlots = {}
+
+local function ReadStatistic(category, index)
+    if type(GetStatistic) ~= "function" then return end
+    local ok, quantity, skip, id = pcall(GetStatistic, category, index)
+    if not ok or (issecretvalue and issecretvalue(skip)) or skip then return end
+    quantity = addon.Readable(quantity)
+    if type(quantity) == "string" then quantity = tonumber(quantity) end
+    return Count(id), Count(quantity)
+end
+
+local function ReadBattlegroundStats()
+    local values, missing = {}, {}
+    for id, field in pairs(battlegroundStats) do
+        local slot = statisticSlots[id]
+        local readID, value
+        if slot then readID, value = ReadStatistic(slot.category, slot.index) end
+        if readID == id then
+            values[field] = value
+        else
+            missing[id] = true
+        end
+    end
+    if not next(missing) then return values end
+    local categories = Read(GetStatisticsCategoryList)
+    if not Accessible(categories) then return values end
+    local visited = {}
+    for _, category in pairs(categories) do
+        category = Count(category)
+        if category and not visited[category] then
+            visited[category] = true
+            local count = Count(Read(GetCategoryNumAchievements, category)) or 0
+            for index = 1, count do
+                local id, value = ReadStatistic(category, index)
+                if missing[id] then
+                    statisticSlots[id] = { category = category, index = index }
+                    values[battlegroundStats[id]], missing[id] = value, nil
+                    if not next(missing) then return values end
+                end
+            end
+        end
+    end
+    return values
+end
+
 local function RankAppearance(rank, faction)
     local knownFaction = faction == "Alliance" or faction == "Horde"
     if rank == 0 then
@@ -335,7 +381,7 @@ function addon.CreateOverviewPage(page, functionalPage, tabTexture)
             return L.overviewUnavailable
         end,
         wins = function()
-            return matches.played > 0
+            return matches.wins and matches.played and matches.played > 0 and matches.wins <= matches.played
                 and L.overviewWinRate:format(100 * matches.wins / matches.played)
                 or L.overviewWinRateUnavailable
         end,
@@ -349,9 +395,9 @@ function addon.CreateOverviewPage(page, functionalPage, tabTexture)
     local layout, honorTexture = functional
 
     function page:Refresh()
-        matches = addon.BattlegroundTotals(addon.db)
         layout.wins(matches.wins)
-        layout.losses(matches.losses)
+        -- The catalogue has no verified lifetime loss counter.
+        layout.losses(nil)
         layout.honor(addon.Ledger.RecordedHonor(addon.db), honorTexture)
         layout.hk(data.lifetimeHK or addon.Ledger.Overview(addon.db).honorableKills)
         layout.played(matches.played)
@@ -359,6 +405,7 @@ function addon.CreateOverviewPage(page, functionalPage, tabTexture)
 
     function page:RefreshCharacter()
         data = addon.ReadOverviewCharacter()
+        matches = ReadBattlegroundStats()
         local faction = mockFaction or data.faction
         if faction ~= artFaction then
             tabTexture:SetTexture(factionTabIcons[faction] or tabIcon)
@@ -377,13 +424,18 @@ function addon.CreateOverviewPage(page, functionalPage, tabTexture)
     end
 
     for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "UPDATE_FACTION", "MAJOR_FACTION_RENOWN_LEVEL_CHANGED",
-        "PLAYER_PVP_RANK_CHANGED", "PLAYER_PVP_KILLS_CHANGED", "PLAYER_REGEN_ENABLED" }) do
+        "PLAYER_PVP_RANK_CHANGED", "PLAYER_PVP_KILLS_CHANGED", "PLAYER_REGEN_ENABLED", "CRITERIA_UPDATE" }) do
         pcall(page.RegisterEvent, page, event)
     end
     page:SetScript("OnEvent", function(self, event, unit)
         unit = addon.Readable(unit)
         if self:IsVisible() and (event ~= "PLAYER_PVP_KILLS_CHANGED" or unit == nil or unit == "player") then
-            self:RefreshCharacter()
+            if event == "CRITERIA_UPDATE" then
+                matches = ReadBattlegroundStats()
+                self:Refresh()
+            else
+                self:RefreshCharacter()
+            end
         end
     end)
 end
