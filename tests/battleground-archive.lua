@@ -102,6 +102,11 @@ scores = {
     { name = secret, faction = 0, guid = secret, damageDone = 100 },
 }
 assert(not db.battlegroundArchive)
+Fire("PLAYER_LEAVING_WORLD")
+local emptyTotals = addon.BattlegroundTotals(db)
+assert(emptyTotals.played == 0 and emptyTotals.wins == 0 and emptyTotals.losses == 0)
+Fire("PLAYER_ENTERING_WORLD")
+Fire("PVP_MATCH_ACTIVE")
 completed = true
 Fire("PVP_MATCH_COMPLETE", 1, 600)
 local match = addon.SortedBattlegroundMatches(db.battlegroundArchive)[1]
@@ -161,6 +166,8 @@ Flush()
 local ordered = addon.SortedBattlegroundMatches(db.battlegroundArchive)
 assert(#ordered == 2 and ordered[2] == match and addon.BattlegroundMatchOutcome(ordered[1]) == "loss")
 assert(warsong.battles == 2 and warsong.wins == 1 and warsong.losses == 1 and warsong.honorKills == 28)
+local totals = addon.BattlegroundTotals(db)
+assert(totals.played == 2 and totals.wins == 1 and totals.losses == 1)
 assert(db.recordedHonor == 666 and db.skirmishes.saved and not next(db.rivals))
 
 -- The same completion exists in the rolling buffer and in the full research

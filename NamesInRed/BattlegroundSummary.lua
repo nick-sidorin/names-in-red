@@ -161,6 +161,16 @@ function addon.BattlegroundSummary(db)
     return cache
 end
 
+function addon.BattlegroundTotals(db)
+    local totals = { wins = 0, played = 0, losses = 0 }
+    for _, row in pairs(addon.BattlegroundSummary(db).maps) do
+        totals.played = totals.played + row.battles
+        totals.wins = totals.wins + row.wins
+        totals.losses = totals.losses + row.losses
+    end
+    return totals
+end
+
 function addon.UpdateBattlegroundSummary(db, key, match)
     local cache = db.battlegroundSummary
     if cache and cache.version == version then

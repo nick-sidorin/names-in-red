@@ -305,38 +305,9 @@ end
 
 local handlers = {}
 
-local function RecoverHistoricalQuest(balance)
-    local db, ledger = addon.db, addon.Ledger
-    if not balance or earned or db.honorQuestRecoveryChecked or ledger.NeedsHonorBalance(db) then return end
-    db.honorQuestRecoveryChecked = true
-    local log = NamesInRedDebugDB
-    if type(log) ~= "table" or log.version ~= 1 or type(log.rows) ~= "table" then return end
-    local before, missing
-    for _, row in ipairs(log.rows) do
-        if type(row) == "table" and row.kind == "HONOR_CURRENCY_UPDATE" and row.currencyID == addon.characterHonorCurrencyID then
-            local status = row.status or {}
-            local quantity = status.quantity == "readable" and Balance(row.quantity) or nil
-            local delta = status.quantityChange == "readable" and row.quantityChange or nil
-            if not before or not quantity or type(delta) ~= "number" or delta < 0 or quantity - before ~= delta then
-                missing = nil
-            elseif delta > 0 and row.instanceType == "none" and row.inCombat == false
-                and status.quantityGainSource == "readable" and row.quantityGainSource == questGainSource
-                and status.destroyReason == "readable" and row.destroyReason == observedGrantDestroyReason then
-                missing = missing == nil and delta or false
-            end
-            before = quantity
-        end
-    end
-    if missing and before == balance and ledger.RecordedHonor(db) + missing == balance then
-        ledger.RecordEarnedHonor(db, missing)
-        if addon.RefreshBook then addon.RefreshBook() end
-    end
-end
-
 function handlers.PLAYER_ENTERING_WORLD()
     addon.ResetHonorTracking()
     lastBalance = CurrencyBalance()
-    RecoverHistoricalQuest(lastBalance)
     currencyReady = true
     ScheduleHonorBalance(lastBalance)
 end

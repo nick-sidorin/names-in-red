@@ -5,7 +5,7 @@ local skirmishIndexes = setmetatable({}, { __mode = "k" })
 local legacyIndexes = setmetatable({}, { __mode = "k" })
 local UpdateIndex
 local UpdateLegacyOverview
-local honorBalanceVersion = 1
+local settledHonorDB
 
 local recapDamageEvents = { SWING_DAMAGE = true, RANGE_DAMAGE = true, SPELL_DAMAGE = true, SPELL_PERIODIC_DAMAGE = true }
 
@@ -140,6 +140,7 @@ local function RestoreMeterAggregates(battle)
 end
 
 function Ledger.Open(saved, diagnostics)
+    if saved == settledHonorDB then settledHonorDB = nil end
     if saved == nil then
         return { version = 1, rivals = {}, recordedHonor = 0 }
     end
@@ -181,8 +182,7 @@ function Ledger.Clear(db)
     db.lastDeathTimestamp = nil
     db.unassignedRewards = nil
     db.recordedHonor = 0
-    db.honorBalanceVersion = honorBalanceVersion
-    db.honorQuestRecoveryChecked = true
+    db.honorBalanceReset = true
     db.recoveredMeterWindows = nil
     db.battlegroundMatchTotals = nil
     db.battlegroundArchive, db.battlegroundLastComplete, db.battlegroundSummary = nil, nil, nil
@@ -692,13 +692,13 @@ function Ledger.RecordEarnedHonor(db, amount)
 end
 
 function Ledger.NeedsHonorBalance(db)
-    return type(db.honorBalanceVersion) ~= "number" or db.honorBalanceVersion < honorBalanceVersion
+    return db ~= settledHonorDB and not db.honorBalanceReset
 end
 
 function Ledger.InitializeHonorBalance(db, balance)
     if not Ledger.NeedsHonorBalance(db) then return end
     db.recordedHonor = math.max(Ledger.RecordedHonor(db), balance)
-    db.honorBalanceVersion = honorBalanceVersion
+    settledHonorDB = db
     return true
 end
 

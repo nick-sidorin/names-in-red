@@ -6,9 +6,11 @@ what happened, and where you last met. Every rival has a story.
 Names in Red targets Forever 1.60.1 (interface 16001). Click the crossed swords
 on the minimap or enter `/nir` to open the journal. The first opening after
 login or `/reload` shows **PvP Rank** with the character’s official PvP rank,
-earned Honor, Honorable Kills, and lifetime battlegrounds played and won, with
-artwork for Alliance and Horde. Unavailable totals display a dash. Forever’s
-native losses counter has not been verified.
+earned Honor and Honorable Kills. On login, a higher readable Honor balance
+raises the recorded total after pending rewards settle. A full reset disables
+this recovery. The lower panel counts completed battles in Battle History.
+Draws and unknown results count only toward the total. The win rate uses all
+saved battles, and an empty archive shows three zeros.
 Hover a metric to see its details and source. On the first visit to **Opponents**, the alphabetical list
 scrolls to the latest encounter’s eligible rival. Later openings in the
 same session restore your current view. Information shows your skirmish

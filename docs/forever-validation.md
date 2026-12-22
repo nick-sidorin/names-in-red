@@ -2577,8 +2577,7 @@ PvP Rank retains the approved illustrated layout for both factions.
 | Max or unavailable progress | `MajorFactionsDocumentation.lua` identifies `maxLevel` separately from weekly caps. Equal current and positive max rank gets a filled bar and maximum-rank tooltip. Show exact current/required values only with readable valid inputs. The tooltip reports unavailable progress when inputs cannot be established. |
 | Lifetime HK | `PlayerScriptDocumentation.lua` declares `GetPVPLifetimeStats()` with lifetime HK first and lifetime maximum PvP rank second. Only the first return feeds PvP Rank. The recorded journal HK total is the fallback. A readable native zero is valid. |
 | Earned Honor | The generated lifetime API has no Honor field. `CurrencyInfoDocumentation.lua` exposes `quantity` and `totalEarned`. `Blizzard_FrameXMLUtil/CurrencyContainer.lua` uses the latter in a cap check and `Blizzard_FrameXML/PVPUITemplates.lua` uses it for capped currency progress. This does not establish character-lifetime earned Honor for Forever. `UnitHonor` / `UnitHonorMax` serve honor-level progress in the native PvP UI, and arena season data is separate. Use the separate cumulative recorded Honor total described below. |
-| Battleground matches and wins | Native Statistics IDs 839 (played) and 840 (won). These are character totals independent of when the journal was installed. Refresh on page open and `CRITERIA_UPDATE`. In the wins tooltip, divide wins by played when both are available, the denominator is positive and wins do not exceed played. |
-| Battleground losses | No verified lifetime counter. Display a dash pending evidence about draw, leave and queue semantics. |
+| Battleground totals | Sum battles, confirmed victories and confirmed defeats across the archive summary maps. Draws and unresolved outcomes only increase the denominator of the win rate. An empty archive has three zeros and no percentage. Verify live completion, reopening and rebuilding against Battle History. |
 
 `Book.lua` shares its full-width `Pane`, native `common-insideframe` trim
 and `LargeSideTabButtonTemplate` navigation. The native rank frame has
@@ -2649,24 +2648,23 @@ character-specific wallet ID and do not provide lifetime earned Honor.
   with a corroborated wallet delta works when the quest reward table is unavailable.
 - After recovery, a missing recorded total is seeded from unique reward
   owners. Demo records and rival references to shared cards are excluded.
-  Version 1 of the wallet migration also applies to the earlier preview
-  that already stored `recordedHonor`. At the first readable wallet
-  settlement in-world, compare the recorded total, including the settled
-  grant batch, against the readable 1792 wallet. Keep the larger value
-  without adding the wallet. A valid initial wallet observation is retained
-  through the short settlement interval if spending lowers the current
-  balance. Restricted or missing reads leave migration pending. World
-  entry, a wallet update or leaving combat can retry it. Zero is a valid
-  balance. A full reset clears the total, cancels pending writes and marks
-  the migration complete. Global evidence remains separate from combat
-  attribution and no routine refresh re-seeds the total.
+  Each character database opening starts a new reconciliation. The first
+  quiet in-world settlement counts the observed awards, then raises the
+  global total to the larger of that total and the readable 1792 balance.
+  Retain a higher starting balance through spending during settlement.
+  Missing or restricted reads defer completion until a world entry, wallet
+  notification or combat exit permits a retry. Zero is valid. Once settled,
+  zoning and later wallet updates do not repeat reconciliation.
+  A full reset cancels pending awards and persists `honorBalanceReset` to
+  suppress recovery across sessions while still recording new grants.
+  Earlier builds used the same migration flags for normal initialization
+  and reset, so those flags alone cannot identify a previous reset.
 
 The 2 December archive records 343 before Warsong Gulch, 621 after the
-match, 651 after the +30 quest grant, and 666 after subsequent rewards.
-The installed add-on saved 636. On the first readable wallet after upgrade,
-recover a single matching missed quest delta only when the retained wallet
-chain is consistent and the current balance equals the recorded total plus
-that delta. This repair runs once and is disabled by a full reset.
+battle, 651 after the +30 quest grant, and 666 after subsequent rewards.
+The installed add-on saved 636. The general balance floor now covers that
+case after settlement. Applying the old diagnostic quest correction before
+late reward notifications could count the same grant twice.
 The old archive did not log `QUEST_TURNED_IN`, so it cannot establish that
 the event was delivered or that its reward data survived turn-in.
 `HONOR_QUEST_TURNED_IN` now records the quest ID, readable Honor amount and
@@ -2776,7 +2774,7 @@ readable counter with a promising label needs a live scope check.
 | Lifetime Honor earned | No verified lifetime total. The wallet fields and ranking progress have different semantics. A matching catalog entry, if present, still needs a controlled earn/spend check before it can replace the add-on total. |
 | World HK and battleground HK | `GetPVPLifetimeStats()` supplies lifetime HK overall, independent of the catalog. No split by activity is established from the frame source. |
 | Killing blows | `PvpInfoDocumentation.lua` exposes `killingBlows` in the current PvP scoreboard. The character-lifetime statistic ID and scope require catalog evidence. |
-| Battleground matches and wins | Earlier live catalog inspection found statistic ID **839** (played) and **840** (won). PvP Rank reads them by ID through the category/index API, revalidating cached slots and rescanning when they move. |
+| Battleground matches and wins | Earlier live catalog inspection found statistic ID **839** (played) and **840** (won). These native figures remain diagnostic only. PvP Rank uses the completed battle archive. |
 | Battleground losses and map-specific statistics | No verified lifetime loss or map-specific counter for this page. IDs 839 and 840 do not establish which played matches would count as losses. An ongoing match scoreboard describes that match only. |
 | Duel wins and losses | No verified catalog IDs, or evidence that a row includes both duel modes. |
 | Deaths to players and to the opposite faction | No verified catalog IDs or scope. These would be official death counters, independent of the add-on's encounter outcomes. |

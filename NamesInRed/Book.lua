@@ -610,6 +610,7 @@ local function CreateBattlegroundSummaryPage(leftInset, contentTop, contentWidth
 end
 
 function addon.RefreshBattlegroundSummary()
+    if overviewPage and overviewPage:IsVisible() then overviewPage:Refresh() end
     if battlegroundSummaryPage and battlegroundSummaryPage:IsVisible() then battlegroundSummaryPage:Refresh() end
 end
 
