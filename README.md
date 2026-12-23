@@ -8,8 +8,9 @@ on the minimap or enter `/nir` to open the journal. The first opening after
 login or `/reload` shows **PvP Rank** with the character’s official PvP rank,
 earned Honor, Honorable Kills, and the character’s lifetime battleground
 battles and victories from the game’s Statistics. These include battles
-before installation. Defeats display a dash until a reliable lifetime
-count is available. Battle History and individual battleground pages
+before installation. Defeats count battles without a win (played minus
+victories). Draws and early exits contribute only when the game counts
+them as played without a win. Battle History and individual battleground pages
 use the separate local archive.
 On login, a higher readable Honor balance raises the recorded total after
 pending rewards settle. A full reset disables this recovery.

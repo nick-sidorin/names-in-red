@@ -2578,7 +2578,7 @@ PvP Rank retains the approved illustrated layout for both factions.
 | Lifetime HK | `PlayerScriptDocumentation.lua` declares `GetPVPLifetimeStats()` with lifetime HK first and lifetime maximum PvP rank second. Only the first return feeds PvP Rank. The recorded journal HK total is the fallback. A readable native zero is valid. |
 | Earned Honor | The generated lifetime API has no Honor field. `CurrencyInfoDocumentation.lua` exposes `quantity` and `totalEarned`. `Blizzard_FrameXMLUtil/CurrencyContainer.lua` uses the latter in a cap check and `Blizzard_FrameXML/PVPUITemplates.lua` uses it for capped currency progress. This does not establish character-lifetime earned Honor for Forever. `UnitHonor` / `UnitHonorMax` serve honor-level progress in the native PvP UI, and arena season data is separate. Use the separate cumulative recorded Honor total described below. |
 | Battleground matches and wins | Native Statistics IDs 839 (played) and 840 (won). These are character totals independent of when the journal was installed. Refresh on page open and `CRITERIA_UPDATE`. In the wins tooltip, divide wins by played when both are available, the denominator is positive and wins do not exceed played. |
-| Battleground losses | No verified lifetime counter. Display a dash pending evidence about draw, leave and queue semantics. |
+| Battleground losses | Native played (839) minus wins (840), including all counted non-wins. |
 
 `Book.lua` shares its full-width `Pane`, native `common-insideframe` trim
 and `LargeSideTabButtonTemplate` navigation. The native rank frame has
@@ -2792,11 +2792,13 @@ defeat total. `GetPVPLifetimeStats` returns honorable kills and maximum rank.
 `PVP_MATCH_DRAW` outcome. Leaving via `ConfirmOrLeaveBattlefield` can
 precede a winner. These UI paths do not define server-side criteria credit.
 
-With eight played and four wins, the win rate is 50%. Four non-wins would
-mean four defeats only if both IDs cover identical queues and every counted
-battle ends in a win or defeat for the player. A counted draw or unscored
-exit would break that inference. Keep the defeat value unavailable even
-when a local archive has known results.
+PvP Rank defines Defeats as 839 minus 840. Eight played and four wins
+give four defeats and a 50% win rate. Four wins in four battles and zero
+wins in zero battles both give zero defeats. Count a draw or early exit
+only insofar as the client increments played without a win. This derived
+value does not classify individual outcomes. Show a dash if either input
+is unreadable, nonfinite, negative or fractional, or if wins exceed played.
+Never substitute the local archive.
 
 For live validation, retain separate catalog snapshots before and after a
 known win, loss, draw and naturally occurring early departure. Record queue,
