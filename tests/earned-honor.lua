@@ -185,8 +185,33 @@ for _, example in ipairs({
     assert(not ledger.NeedsHonorBalance(saved))
     LoadForBalance(saved, 700)
     Advance(3)
-    Check(example.expected)
+    Check(700)
+    LoadForBalance(saved, 100)
+    Advance(3)
+    Check(700)
 end
+local existing = { version = 1, rivals = {}, recordedHonor = 5397, honorBalanceVersion = 1 }
+LoadForBalance(existing, 5400)
+Advance(3)
+Check(5400)
+assert(not existing.unassignedRewards and not existing.skirmishes and not existing.battlegroundArchive)
+balance = 6000
+Fire("PLAYER_LEAVING_WORLD")
+Fire("PLAYER_ENTERING_WORLD")
+Fire("CURRENCY_DISPLAY_UPDATE", 1792, balance, nil)
+Advance(3)
+Check(5400)
+LoadForBalance(existing, 6000)
+Currency(-100, nil, 4)
+Advance(3)
+Check(6000)
+LoadForBalance(existing, secret)
+Advance(3)
+assert(ledger.NeedsHonorBalance(existing))
+balance = 6100
+Fire("PLAYER_REGEN_ENABLED")
+Advance(3)
+Check(6100)
 LoadForBalance(nil, secret)
 Advance(3)
 assert(ledger.NeedsHonorBalance(addon.db))
@@ -234,6 +259,9 @@ Currency(5, 5)
 CombatText(5)
 Advance(3)
 Check(5)
+LoadForBalance({ version = 1, rivals = {}, recordedHonor = 5, honorBalanceReset = addon.db.honorBalanceReset }, 346)
+Advance(3)
+Check(5)
 
 -- Observed Forever grant: source 3, non-nil loss sentinel and a real
 -- wallet delta. The quest event may arrive without a readable reward.
@@ -263,13 +291,14 @@ end
 NamesInRedDebugDB = { version = 1, rows = { CurrencyRow(621, 80, 49), CurrencyRow(651, 30, 3), CurrencyRow(666, 15, 6) } }
 local droppedQuest = { version = 1, rivals = {}, recordedHonor = 636, honorBalanceVersion = 1 }
 LoadForBalance(droppedQuest, 666)
+Check(636)
+Advance(1)
+CombatText(30)
+Advance(3)
 Check(666)
 LoadForBalance(droppedQuest, 666)
+Advance(3)
 Check(666)
-LoadForBalance({ version = 1, rivals = {}, recordedHonor = 610, honorBalanceVersion = 1 }, 666)
-Check(610) -- a different discrepancy does not justify a repair
-LoadForBalance({ version = 1, rivals = {}, recordedHonor = 666, honorBalanceVersion = 1 }, 666)
-Check(666) -- already recorded through another witness
 addon.ResetData()
 LoadForBalance(addon.db, 666)
 Check(0)

@@ -2578,7 +2578,7 @@ PvP Rank retains the approved illustrated layout for both factions.
 | Lifetime HK | `PlayerScriptDocumentation.lua` declares `GetPVPLifetimeStats()` with lifetime HK first and lifetime maximum PvP rank second. Only the first return feeds PvP Rank. The recorded journal HK total is the fallback. A readable native zero is valid. |
 | Earned Honor | The generated lifetime API has no Honor field. `CurrencyInfoDocumentation.lua` exposes `quantity` and `totalEarned`. `Blizzard_FrameXMLUtil/CurrencyContainer.lua` uses the latter in a cap check and `Blizzard_FrameXML/PVPUITemplates.lua` uses it for capped currency progress. This does not establish character-lifetime earned Honor for Forever. `UnitHonor` / `UnitHonorMax` serve honor-level progress in the native PvP UI, and arena season data is separate. Use the separate cumulative recorded Honor total described below. |
 | Battleground matches and wins | Native Statistics IDs 839 (played) and 840 (won). These are character totals independent of when the journal was installed. Refresh on page open and `CRITERIA_UPDATE`. In the wins tooltip, divide wins by played when both are available, the denominator is positive and wins do not exceed played. |
-| Battleground losses | No verified lifetime counter. Display a dash pending evidence about draw, leave and queue semantics. |
+| Battleground losses | Native played (839) minus wins (840), including all counted non-wins. |
 
 `Book.lua` shares its full-width `Pane`, native `common-insideframe` trim
 and `LargeSideTabButtonTemplate` navigation. The native rank frame has
@@ -2649,24 +2649,23 @@ character-specific wallet ID and do not provide lifetime earned Honor.
   with a corroborated wallet delta works when the quest reward table is unavailable.
 - After recovery, a missing recorded total is seeded from unique reward
   owners. Demo records and rival references to shared cards are excluded.
-  Version 1 of the wallet migration also applies to the earlier preview
-  that already stored `recordedHonor`. At the first readable wallet
-  settlement in-world, compare the recorded total, including the settled
-  grant batch, against the readable 1792 wallet. Keep the larger value
-  without adding the wallet. A valid initial wallet observation is retained
-  through the short settlement interval if spending lowers the current
-  balance. Restricted or missing reads leave migration pending. World
-  entry, a wallet update or leaving combat can retry it. Zero is a valid
-  balance. A full reset clears the total, cancels pending writes and marks
-  the migration complete. Global evidence remains separate from combat
-  attribution and no routine refresh re-seeds the total.
+  Each character database opening starts a new reconciliation. The first
+  quiet in-world settlement counts the observed awards, then raises the
+  global total to the larger of that total and the readable 1792 balance.
+  Retain a higher starting balance through spending during settlement.
+  Missing or restricted reads defer completion until a world entry, wallet
+  notification or combat exit permits a retry. Zero is valid. Once settled,
+  zoning and later wallet updates do not repeat reconciliation.
+  A full reset cancels pending awards and persists `honorBalanceReset` to
+  suppress recovery across sessions while still recording new grants.
+  Earlier builds used the same migration flags for normal initialization
+  and reset, so those flags alone cannot identify a previous reset.
 
 The 2 December archive records 343 before Warsong Gulch, 621 after the
-match, 651 after the +30 quest grant, and 666 after subsequent rewards.
-The installed add-on saved 636. On the first readable wallet after upgrade,
-recover a single matching missed quest delta only when the retained wallet
-chain is consistent and the current balance equals the recorded total plus
-that delta. This repair runs once and is disabled by a full reset.
+battle, 651 after the +30 quest grant, and 666 after subsequent rewards.
+The installed add-on saved 636. The general balance floor now covers that
+case after settlement. Applying the old diagnostic quest correction before
+late reward notifications could count the same grant twice.
 The old archive did not log `QUEST_TURNED_IN`, so it cannot establish that
 the event was delivered or that its reward data survived turn-in.
 `HONOR_QUEST_TURNED_IN` now records the quest ID, readable Honor amount and
@@ -2780,6 +2779,33 @@ readable counter with a promising label needs a live scope check.
 | Battleground losses and map-specific statistics | No verified lifetime loss or map-specific counter for this page. IDs 839 and 840 do not establish which played matches would count as losses. An ongoing match scoreboard describes that match only. |
 | Duel wins and losses | No verified catalog IDs, or evidence that a row includes both duel modes. |
 | Deaths to players and to the opposite faction | No verified catalog IDs or scope. These would be official death counters, independent of the add-on's encounter outcomes. |
+
+#### Lifetime defeats and non-wins
+
+Checked Forever 1.60.1.71542, UI source revision
+[`d3c9f5a`](https://github.com/Gethe/wow-ui-source/tree/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5/Interface/AddOns).
+`Blizzard_Statistics/Camelot/StatisticsFrame.lua` enumerates rows supplied
+by the client. The earlier live catalog established 839 and 840. Neither
+that evidence nor the generated PvP API identifies a validated lifetime
+defeat total. `GetPVPLifetimeStats` returns honorable kills and maximum rank.
+`Blizzard_PVPMatch/Camelot/PVPMatchResults.lua` handles a separate
+`PVP_MATCH_DRAW` outcome. Leaving via `ConfirmOrLeaveBattlefield` can
+precede a winner. These UI paths do not define server-side criteria credit.
+
+PvP Rank defines Defeats as `max(0, 839 − 840)` using the two counters.
+If wins exceed battles, show zero defeats. Eight played and four wins
+give four defeats and a 50% win rate. Four wins in four battles and zero
+wins in zero battles both give zero defeats. Count a draw or early exit
+only insofar as the client increments played without a win. This derived
+value does not classify individual outcomes. Show a dash if either input
+is unreadable, nonfinite, negative or fractional.
+Never substitute the local archive.
+
+For live validation, retain separate catalog snapshots before and after a
+known win, loss, draw and naturally occurring early departure. Record queue,
+map and result, wait for criteria updates and recheck after the battle ends
+and after relogging. Compare both IDs and any candidate defeat row for the
+same character. No paired draw or exit observations were available here.
 
 With the preview in Forever, `/nirdebug stats` captures the catalog on demand.
 The latest `NATIVE_STATISTICS` row in the local `NamesInRedDebugDB` keeps the

@@ -1356,34 +1356,64 @@ local function CheckBookLifecycle()
     local wins = FindText(overview, addon.L.wins).parent
     local playedMetric = FindText(overview, addon.L.overviewTotal).parent
     local losses = FindText(overview, addon.L.losses).parent
-    assert(FindText(wins, "5") and FindText(playedMetric, "12") and FindText(losses, "—"))
+    assert(FindText(wins, "5") and FindText(playedMetric, "12") and FindText(losses, "7"))
     wins.scripts.OnEnter(wins)
     assert(tooltipLines[#tooltipLines] == addon.L.overviewWinRate:format(100 * 5 / 12))
     wins.scripts.OnLeave(wins)
     losses.scripts.OnEnter(losses)
     assert(tooltipLines[#tooltipLines] == addon.L.overviewLossesHint)
     losses.scripts.OnLeave(losses)
+    assert(loadfile("NamesInRed/BattlegroundArchive.lua"))("NamesInRed", addon)
+    -- Local results must not override or supplement client-counted non-wins.
+    do
+        local archive, summary = addon.db.battlegroundArchive, addon.db.battlegroundSummary
+        addon.db.battlegroundArchive = { saved = { map = 489, localTeam = 1, winner = 0 } }
+        local cache = addon.RebuildBattlegroundSummary(addon.db)
+        assert(cache.maps[489].losses == 1)
+        played, matchWins = 8, 4
+        overview.scripts.OnEvent(overview, "CRITERIA_UPDATE")
+        assert(FindText(wins, "4") and FindText(playedMetric, "8") and FindText(losses, "4"))
+        wins.scripts.OnEnter(wins)
+        assert(tooltipLines[#tooltipLines] == addon.L.overviewWinRate:format(50))
+        wins.scripts.OnLeave(wins)
+        played, matchWins = 0, 0
+        overview.scripts.OnEvent(overview, "CRITERIA_UPDATE")
+        assert(FindText(wins, "0") and FindText(playedMetric, "0") and FindText(losses, "0"))
+        for _, case in ipairs({
+            { 4, 4, "0" }, { 4, 0, "4" }, { 4, -1, "—" }, { 4.5, 2, "—" },
+            { math.huge, 2, "—" }, { 4, secret, "—" },
+        }) do
+            played, matchWins = case[1], case[2]
+            overview.scripts.OnEvent(overview, "CRITERIA_UPDATE")
+            assert(FindText(losses, case[3]))
+        end
+        played, matchWins = nil, secret
+        overview.scripts.OnEvent(overview, "CRITERIA_UPDATE")
+        assert(FindText(wins, "—") and FindText(playedMetric, "—") and FindText(losses, "—"))
+        addon.db.battlegroundArchive, addon.db.battlegroundSummary = archive, summary
+    end
     played, matchWins, reordered = "13", "6", true
     overview.scripts.OnEvent(overview, "CRITERIA_UPDATE")
-    assert(FindText(wins, "6") and FindText(playedMetric, "13"))
+    assert(FindText(wins, "6") and FindText(playedMetric, "13") and FindText(losses, "7"))
     played, matchWins = "--", "0"
     overview.scripts.OnEvent(overview, "CRITERIA_UPDATE")
-    assert(FindText(wins, "0") and FindText(playedMetric, "—"))
+    assert(FindText(wins, "0") and FindText(playedMetric, "—") and FindText(losses, "—"))
     played, matchWins = secret, "7"
     overview.scripts.OnEvent(overview, "CRITERIA_UPDATE")
-    assert(FindText(wins, "7") and FindText(playedMetric, "—"))
+    assert(FindText(wins, "7") and FindText(playedMetric, "—") and FindText(losses, "—"))
     played, matchWins = "4", "5"
     overview.scripts.OnEvent(overview, "CRITERIA_UPDATE")
+    assert(FindText(losses, "0"))
     wins.scripts.OnEnter(wins)
     assert(tooltipLines[#tooltipLines] == addon.L.overviewWinRateUnavailable)
     wins.scripts.OnLeave(wins)
     played, matchWins, skipWins = "14", "7", true
     overview.scripts.OnEvent(overview, "CRITERIA_UPDATE")
-    assert(FindText(wins, "—") and FindText(playedMetric, "14"))
+    assert(FindText(wins, "—") and FindText(playedMetric, "14") and FindText(losses, "—"))
     book:Hide()
     played, matchWins, skipWins = "15", "8", false
     slash("")
-    assert(FindText(wins, "8") and FindText(playedMetric, "15"))
+    assert(FindText(wins, "8") and FindText(playedMetric, "15") and FindText(losses, "7"))
     wins.scripts.OnEnter(wins)
     assert(tooltipLines[#tooltipLines] == addon.L.overviewWinRate:format(100 * 8 / 15))
     wins.scripts.OnLeave(wins)
@@ -1963,7 +1993,6 @@ local function CheckBookLifecycle()
     assert(reveals == 2 and rivalList.entries[1].name == "Alpha Rival")
 
     function GetServerTime() return 100000 end
-    assert(loadfile("NamesInRed/BattlegroundArchive.lua"))("NamesInRed", addon)
     assert(loadfile("NamesInRed/BattlegroundAppearance.lua"))("NamesInRed", addon)
     local archiveScrolls, results
     archiveScrolls = {}
