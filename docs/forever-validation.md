@@ -2792,12 +2792,13 @@ defeat total. `GetPVPLifetimeStats` returns honorable kills and maximum rank.
 `PVP_MATCH_DRAW` outcome. Leaving via `ConfirmOrLeaveBattlefield` can
 precede a winner. These UI paths do not define server-side criteria credit.
 
-PvP Rank defines Defeats as 839 minus 840. Eight played and four wins
+PvP Rank defines Defeats as `max(0, 839 − 840)` using the two counters.
+If wins exceed battles, show zero defeats. Eight played and four wins
 give four defeats and a 50% win rate. Four wins in four battles and zero
 wins in zero battles both give zero defeats. Count a draw or early exit
 only insofar as the client increments played without a win. This derived
 value does not classify individual outcomes. Show a dash if either input
-is unreadable, nonfinite, negative or fractional, or if wins exceed played.
+is unreadable, nonfinite, negative or fractional.
 Never substitute the local archive.
 
 For live validation, retain separate catalog snapshots before and after a

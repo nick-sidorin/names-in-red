@@ -1403,7 +1403,7 @@ local function CheckBookLifecycle()
     assert(FindText(wins, "7") and FindText(playedMetric, "—") and FindText(losses, "—"))
     played, matchWins = "4", "5"
     overview.scripts.OnEvent(overview, "CRITERIA_UPDATE")
-    assert(FindText(losses, "—"))
+    assert(FindText(losses, "0"))
     wins.scripts.OnEnter(wins)
     assert(tooltipLines[#tooltipLines] == addon.L.overviewWinRateUnavailable)
     wins.scripts.OnLeave(wins)

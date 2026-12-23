@@ -398,7 +398,7 @@ function addon.CreateOverviewPage(page, functionalPage, tabTexture)
         layout.wins(matches.wins)
         -- Defeats on this page include all client-counted battles without a win.
         local played, wins = matches.played, matches.wins
-        layout.losses(played and wins and wins <= played and (played - wins) or nil)
+        layout.losses(played and wins and math.max(0, played - wins) or nil)
         layout.honor(addon.Ledger.RecordedHonor(addon.db), honorTexture)
         layout.hk(data.lifetimeHK or addon.Ledger.Overview(addon.db).honorableKills)
         layout.played(matches.played)
