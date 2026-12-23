@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.2
+
+- PvP Rank now checks your Honor Points balance on every login or UI reload. After pending rewards settle, a higher balance raises your recorded earned Honor. Spending Honor never lowers the total. A full statistics reset disables this recovery.
+- PvP Rank now shows Defeats using the game's lifetime battleground totals. It subtracts victories from battles played, with a minimum of zero. Draws and early exits count only if the game records them as battles played without a victory. Battle History and individual battleground pages still use your saved battles.
+
 ## 2.1.1
 
 - Fixed an issue where rival profiles and skirmish rewards could show the wrong Honor Points icon when the character's Honor currency was hidden in the currency list.
