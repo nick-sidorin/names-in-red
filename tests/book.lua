@@ -2805,6 +2805,98 @@ local function CheckBookLifecycle()
     local knownRace, knownSex, knownClass = addon.BattlegroundPlayerAppearance({ guid = "Player-verified" })
     assert(knownRace == "orc" and knownSex == 3 and knownClass == "SHAMAN")
 
+    assert(loadfile("NamesInRed/DebugSeeds.lua"))("NamesInRed", addon)
+    local real, realArchive = addon.db, addon.db.battlegroundArchive
+    for _, faction in ipairs({ "Alliance", "Horde" }) do
+        local sample = addon.BuildGallerySeed(1000000000, faction)
+        local rival = sample.rivals[1]
+        local fights, maps = {}, {}
+        for _, entry in ipairs(addon.RivalEncounters(sample.db, rival)) do
+            if entry.origin == "world" then fights[#fights + 1] = entry end
+        end
+        assert(#fights == 7 and fights[1].zone == "Winterspring" and fights[3].zone == "Un'Goro Crater")
+        local group = sample.db.skirmishes[fights[3].skirmishID]
+        assert(#group.allies == 3 and #group.enemies == 3 and #group.events == 4)
+        assert(addon.Ledger.JournalOutcome(group) == "win")
+        local hk, honor = addon.Ledger.SkirmishRewards(group)
+        assert(hk == 3 and honor == 24)
+        local identities, counts = {}, 0
+        for _, match in pairs(sample.db.battlegroundArchive) do
+            local sideKills, sideDeaths, seen = { [0] = 0, [1] = 0 }, { [0] = 0, [1] = 0 }, {}
+            for _, row in ipairs(match.players) do
+                assert(not seen[row.guid] and row.honorableKills >= row.killingBlows)
+                seen[row.guid] = true
+                sideKills[row.faction] = sideKills[row.faction] + row.killingBlows
+                sideDeaths[row.faction] = sideDeaths[row.faction] + row.deaths
+                local identity = table.concat({ row.name, row.faction, row.gender, row.raceFile, row.classToken }, ":")
+                assert(not identities[row.guid] or identities[row.guid] == identity)
+                identities[row.guid] = identity
+            end
+            assert(sideKills[0] == sideDeaths[1] and sideKills[1] == sideDeaths[0])
+            assert(#match.players == match.expectedCount and addon.BattlegroundLocalPlayer(match))
+            maps[match.map], counts = true, counts + 1
+        end
+        assert(maps[489] and maps[529] and maps[2997] and maps[30] and counts == 19)
+        assert(sample.matches.played == 19 and sample.matches.wins == 13 and sample.matches.losses == 6)
+        local copy = addon.BuildGallerySeed(1000000000, faction)
+        assert(copy.honor == sample.honor and copy.hk == sample.hk)
+        assert(copy.db.battlegroundArchive["gallery-489-1"].finishedAt ==
+            sample.db.battlegroundArchive["gallery-489-1"].finishedAt)
+    end
+    local gallery = addon.BuildGallerySeed(1000000000, "Alliance")
+    addon.gallery = gallery
+    addon.RefreshGalleryBook()
+    local featured = gallery.rivals[1]
+    assert(FindText(book, "Dargun Ironjaw"))
+    assert(addon.JournalDatabase() == gallery.db and addon.db == real)
+    assert(#rivalList.entries == 12)
+    local world, bg = addon.Ledger.WorldRivalStats(gallery.db, featured), addon.Ledger.BattlegroundRivalStats(gallery.db, featured)
+    assert(world.wins == 5 and world.losses == 2 and world.honorableKills == 5 and world.honor == 48)
+    assert(bg.matches == 6 and bg.kills == 5 and bg.deaths == 4)
+    local galleryHistoryTab = assert(FindText(book, addon.L.historyTab))
+    galleryHistoryTab.scripts.OnClick(galleryHistoryTab)
+    assert(FindText(book, "Winterspring") and not FindText(book, addon.L.personalScore))
+    local galleryBattlesTab = assert(FindText(book, addon.L.rivalBattlesTab))
+    galleryBattlesTab.scripts.OnClick(galleryBattlesTab)
+    assert(FindText(book, "Warsong Gulch") and not FindText(book, addon.L.noRivalBattles))
+    sideTabs[3].scripts.OnClick(sideTabs[3], "LeftButton", true)
+    assert(FindText(book, "Winterspring") and not FindText(book, "Warsong Gulch"))
+    sideTabs[5].scripts.OnClick(sideTabs[5], "LeftButton", true)
+    local showcase = assert(FindText(book, "Warsong Gulch")).parent
+    assert(showcase.match == gallery.db.battlegroundArchive["gallery-489-1"])
+    local detailsAction = assert(FindRegion(showcase, "template", "CommonSquareIconButtonTemplate"))
+    detailsAction.scripts.OnClick(detailsAction)
+    assert(#scoreboard.entries == 20 and FindText(results, "Flag Captures") and FindText(results, "Flag Returns"))
+    assert(FindText(results, "Mara Dawnward") and FindText(results, "Dargun Ironjaw"))
+    addon.CloseBattlegroundResults()
+
+    sideTabs[1].scripts.OnClick(sideTabs[1], "LeftButton", true)
+    assert(FindText(book, tostring(gallery.honor)) and FindText(book, tostring(gallery.hk)))
+    assert(FindText(book, "19") and FindText(book, "6"))
+    addon.SetOverviewDebugValue("overviewfaction", "Horde")
+    assert(FindRegion(book, "texture", "Interface\\AddOns\\NamesInRed\\Art\\HordeOverview.tga"))
+    sideTabs[4].scripts.OnClick(sideTabs[4], "LeftButton", true)
+    local galleryTabs = assert(FindText(book, addon.L.battlegroundWarsongTab)).parent
+    for index, expected in ipairs({
+        { "WarsongOutriders", 7, 72 }, { "Defilers", 6, 58 },
+        { "DarkspearRaiders", 5, 36 }, { "Frostwolf", 6, 29 },
+    }) do
+        galleryTabs.Tabs[index].scripts.OnClick(galleryTabs.Tabs[index])
+        local path = ("Interface\\AddOns\\NamesInRed\\Art\\%sReputation%d.tga"):format(expected[1], expected[2])
+        assert(FindRegion(book, "texture", path))
+        local key = ({ "Warsong", "Arathi", "Darkspear", "Alterac" })[index]
+        local fillPath = "Interface\\AddOns\\NamesInRed\\Art\\Battleground" .. key .. "Fill.tga"
+        local track = assert(FindRegion(book, "texture", fillPath)).parent
+        track.scripts.OnEnter(track)
+        assert(tooltipLines[#tooltipLines] == addon.L.overviewTestProgress:format(expected[3]))
+        track.scripts.OnLeave(track)
+    end
+    addon.SetOverviewDebugValue("overviewfaction", nil)
+    addon.gallery = nil
+    addon.RefreshGalleryBook()
+    assert(addon.JournalDatabase() == real and addon.db.battlegroundArchive == realArchive)
+    assert(not addon.db.rivals[featured] and not FindText(book, tostring(gallery.honor)))
+
 end
 CheckBookLifecycle()
 print("Journal opening, retained view state, profile, tooltip refresh, removal and reset checks passed")

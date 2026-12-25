@@ -121,6 +121,47 @@ Running the command again replaces the previous fixtures. Run
 `/nirdebug clear-seed` to remove them. Real and manual records stay in
 the journal and can appear alongside the demo data.
 
+### CurseForge gallery
+
+On an English client, run `/nirdebug seed gallery` to open the featured
+opponent's Information tab. The gallery uses the character's faction by
+default. Use `/nirdebug seed gallery alliance` or
+`/nirdebug seed gallery horde` to switch the whole cast. Alliance features
+**Dargun Ironjaw** and Horde features **Alden Dawnshield**. Both casts use
+fictional participants and the same authored fight chronology, relative to
+the first gallery command in the session.
+
+- **Opponents → Information** shows the featured profile, derived open-world
+  and battleground records and the latest Winterspring rematch. **Skirmishes**
+  contains seven encounters, headed by the rematch and a prior solo loss.
+  Open the third card, **Un'Goro Crater**, for the three-on-three fight, four
+  confirmed finishing blows and 3 HK / 24 Honor. **Skirmish History**
+  shows all 16 gallery world fights in the usual newest-first order.
+- **Opponents → Battles** shows six matches in which the featured rival was
+  on the other team. Its direct score is derived from the sample kill and
+  recap evidence, independently of final scoreboard totals.
+- **Battle History** opens on a winning **Warsong Gulch** entry. Use its
+  information button for the full 20-player table, including flag captures
+  and returns. There are 19 completed matches across the four maps, with
+  both outcomes on each map. Arathi has base objectives. The Darkspear and
+  Alterac fixtures supply scoreboard stats without unverified objective IDs.
+- **Battlegrounds** uses that same archive for totals. The gallery standings
+  are Revered (Warsong, 72%), Honored (Arathi, 58%), Friendly (Darkspear,
+  36%) and Honored (Alterac, 29%).
+- **PvP Rank** shows rank 10 at 68%, Honor and HK from the sample activity,
+  and 19 matches with 13 wins and 6 losses. Use
+  `/nirdebug overviewfaction alliance` and `/nirdebug overviewfaction horde`
+  for both screenshots. The existing native title lookup supplies the
+  faction-specific rank name. `/nirdebug overviewfaction reset` restores the
+  gallery cast's faction while the gallery is active.
+
+The gallery is kept in memory and appears only in the journal. Real
+SavedVariables, character standing, Honor, and live capture are unchanged.
+`/nirdebug seed gallery off` closes the gallery. `/reload` also clears it.
+The standard `/nirdebug seed` and `/nirdebug bgdemo` commands remain
+available for their existing uses. If previously set, the independent rank,
+progress or reputation preview commands still override the gallery values.
+
 ## PvP Rank faction, rank and progress
 
 Use `/nirdebug overviewfaction horde` on any character to preview the

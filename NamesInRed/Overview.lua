@@ -345,7 +345,8 @@ end
 
 local function UpdateRank(layout, data, faction)
     local title, atlas = data.rankTitle, data.rankAtlas
-    local previewRank = mockRank or (mockFaction and data.rank)
+    local gallery = addon.gallery
+    local previewRank = mockRank or (gallery and gallery.rank) or (mockFaction and data.rank)
     if previewRank then title, atlas = RankAppearance(previewRank, faction) end
     layout.title:SetText(title or L.overviewUnavailable)
     local info = atlas and Read(C_Texture and C_Texture.GetAtlasInfo, atlas)
@@ -362,7 +363,8 @@ local function UpdateRank(layout, data, faction)
     else
         layout.badge:Hide()
     end
-    local fraction = mockProgress and mockProgress / 100
+    local previewProgress = mockProgress or (gallery and gallery.progress)
+    local fraction = previewProgress and previewProgress / 100
         or (data.maxRank and 1 or (data.required and data.current / data.required) or 0)
     local progress = layout.progress
     progress:SetFillPercent(fraction)
@@ -371,30 +373,44 @@ end
 
 function addon.CreateOverviewPage(page, functionalPage, tabTexture)
     overviewPage = page
-    tabTexture:SetTexture(factionTabIcons[mockFaction or Read(UnitFactionGroup, "player")] or tabIcon)
+    tabTexture:SetTexture(factionTabIcons[mockFaction or (addon.gallery and addon.gallery.faction) or Read(UnitFactionGroup, "player")] or tabIcon)
     local data, matches = {}, {}
     local tips = {
         progress = function()
-            if mockProgress ~= nil then return L.overviewTestProgress:format(mockProgress) end
+            local percent = mockProgress or (addon.gallery and addon.gallery.progress)
+            if percent ~= nil then return L.overviewTestProgress:format(percent) end
             if data.maxRank then return L.overviewMaxRank end
             if data.required then return ("%s / %s"):format(Format(data.current), Format(data.required)) end
             return L.overviewUnavailable
         end,
         wins = function()
-            return matches.wins and matches.played and matches.played > 0 and matches.wins <= matches.played
-                and L.overviewWinRate:format(100 * matches.wins / matches.played)
+            local totals = addon.gallery and addon.gallery.matches or matches
+            return totals.wins and totals.played and totals.played > 0 and totals.wins <= totals.played
+                and L.overviewWinRate:format(100 * totals.wins / totals.played)
                 or L.overviewWinRateUnavailable
         end,
-        losses = function() return L.overviewLossesHint end,
-        honor = function() return L.overviewRecordedHonor end,
-        hk = function() return data.lifetimeHK ~= nil and L.overviewLifetimeHK or L.overviewJournalRewards end,
-        played = function() return L.overviewTotalHint end,
+        losses = function() return addon.gallery and L.battlegroundDemo or L.overviewLossesHint end,
+        honor = function() return addon.gallery and L.battlegroundDemo or L.overviewRecordedHonor end,
+        hk = function()
+            if addon.gallery then return L.battlegroundDemo end
+            return data.lifetimeHK ~= nil and L.overviewLifetimeHK or L.overviewJournalRewards
+        end,
+        played = function() return addon.gallery and L.battlegroundDemo or L.overviewTotalHint end,
     }
     local functional = FunctionalOverview(functionalPage, tips)
     local illustratedPage, illustrated, artFaction, useArt
     local layout, honorTexture = functional
 
     function page:Refresh()
+        local gallery = addon.gallery
+        if gallery then
+            layout.wins(gallery.matches.wins)
+            layout.losses(gallery.matches.losses)
+            layout.honor(gallery.honor, honorTexture)
+            layout.hk(gallery.hk)
+            layout.played(gallery.matches.played)
+            return
+        end
         layout.wins(matches.wins)
         -- Defeats on this page include all client-counted battles without a win.
         local played, wins = matches.played, matches.wins
@@ -407,7 +423,7 @@ function addon.CreateOverviewPage(page, functionalPage, tabTexture)
     function page:RefreshCharacter()
         data = addon.ReadOverviewCharacter()
         matches = ReadBattlegroundStats()
-        local faction = mockFaction or data.faction
+        local faction = mockFaction or (addon.gallery and addon.gallery.faction) or data.faction
         if faction ~= artFaction then
             tabTexture:SetTexture(factionTabIcons[faction] or tabIcon)
             artFaction, useArt = faction, false
